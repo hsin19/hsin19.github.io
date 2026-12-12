@@ -3,7 +3,7 @@
 ## Architecture
 
 ```text
-check.yml           workflow_call  -> format · lint · validate content · typecheck · build · wrangler dry-run
+check.yml           workflow_call  -> format · lint · validate content · typecheck · tests · build · wrangler dry-run · e2e (Playwright)
 pr.yml              pull_request   -> check.yml · dependency-review -> auto-merge (Dependabot)
 deploy.yml          push to main   -> check.yml -> deploy Cloudflare Workers (hsin19.com) -> smoke check
 pages-redirect.yml  redirect edits -> deploy static redirect to GitHub Pages (hsin19.github.io -> hsin19.com)

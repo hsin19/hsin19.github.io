@@ -12,11 +12,15 @@
     "build": "pnpm --filter @hsin19/web build",
     "preview": "pnpm --filter @hsin19/web preview",
     "validate": "pnpm --filter @hsin19/content validate",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm -r --if-present typecheck && tsc -p tsconfig.test.json --noEmit",
     "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "format": "dprint fmt",
     "format:check": "dprint check",
-    "check": "pnpm run format && pnpm run lint && pnpm run validate && pnpm run typecheck && pnpm run build && pnpm run deploy:dry",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "pnpm run lint:fix && pnpm run format && pnpm run validate && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run deploy:dry && E2E_SKIP_BUILD=1 pnpm run test:e2e",
     "deploy:cf": "wrangler deploy",
     "deploy:dry": "wrangler deploy --dry-run",
     "prepare": "simple-git-hooks"
@@ -29,10 +33,14 @@
     "*.{js,jsx,ts,tsx,mjs}": "oxlint --fix"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.12",
     "dprint": "^0.66.3",
     "lint-staged": "^17.7.0",
     "oxlint": "^1.97.0",
     "simple-git-hooks": "^2.14.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
   }
 }

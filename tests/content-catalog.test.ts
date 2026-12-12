@@ -1,0 +1,200 @@
+import {
+    mkdirSync,
+    mkdtempSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+    afterEach,
+    describe,
+    expect,
+    it,
+} from "vitest";
+import { validateContent } from "../packages/content/src/validate.ts";
+
+interface FixtureFiles {
+    profile?: unknown;
+    projects?: unknown;
+    experience?: unknown;
+    services?: unknown;
+    icons?: string[];
+}
+
+const validProfile = {
+    name: "Eric Yeh",
+    nativeName: "Eric",
+    romanizedName: "Hsin-Hsien Yeh",
+    handle: "hsin19",
+    role: "Backend Engineer",
+    location: "Taipei",
+    coordinates: "25.0330 N, 121.5654 E",
+    timezone: "UTC+8",
+    lead: "Building systems.",
+    bio: "Shipping reliable services.",
+    email: "eric@example.com",
+    github: "https://github.com/hsin19",
+    linkedin: "https://www.linkedin.com/in/hsin19/",
+    source: "https://github.com/hsin19/hsin19.github.io",
+    focus: ["Backend"],
+    skills: [{ group: "Core", items: ["Go"] }],
+};
+
+const validProjects = [
+    {
+        id: "demo",
+        name: "Demo",
+        category: "Tool",
+        kicker: "Test",
+        description: "Demo project.",
+        year: 2026,
+        stack: ["TypeScript"],
+        links: [{ label: "Source", href: "https://github.com/hsin19/demo" }],
+        featured: {
+            icon: "demo",
+            tint: "#ffffff",
+            visual: "demo",
+            proves: "End-to-end ownership",
+            architecture: "CLI -> API",
+        },
+    },
+];
+
+const validExperience = [
+    {
+        id: "role-a",
+        org: "Org A",
+        group: "Group One",
+        role: "Senior Engineer",
+        start: "2024",
+        summary: "Built things.",
+        kind: "work",
+    },
+    {
+        id: "role-b",
+        org: "Org B",
+        group: "Group One",
+        role: "Engineer",
+        start: "2022",
+        summary: "Shipped things.",
+        kind: "work",
+    },
+];
+
+const validServices = [
+    {
+        id: "site",
+        name: "Site",
+        note: "Main site",
+        href: "https://hsin19.com",
+        icon: "demo",
+        scope: "edge",
+    },
+];
+
+const createdDirs: string[] = [];
+
+function createCatalog(overrides: FixtureFiles = {}) {
+    const dir = mkdtempSync(join(tmpdir(), "hsin19-content-test-"));
+    createdDirs.push(dir);
+    const dataDir = join(dir, "data");
+    const iconsDir = join(dir, "icons");
+    mkdirSync(dataDir);
+    mkdirSync(iconsDir);
+
+    writeFileSync(join(dataDir, "profile.json"), JSON.stringify(overrides.profile ?? validProfile));
+    writeFileSync(join(dataDir, "projects.json"), JSON.stringify(overrides.projects ?? validProjects));
+    writeFileSync(join(dataDir, "experience.json"), JSON.stringify(overrides.experience ?? validExperience));
+    writeFileSync(join(dataDir, "services.json"), JSON.stringify(overrides.services ?? validServices));
+
+    for (const icon of overrides.icons ?? ["seal", "demo"]) {
+        writeFileSync(join(iconsDir, `${icon}.svg`), "<svg></svg>");
+    }
+
+    return { dataDir, iconsDir };
+}
+
+afterEach(() => {
+    for (const dir of createdDirs.splice(0)) {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+describe("content catalog integrity", () => {
+    it("published site content passes validation with zero errors", () => {
+        const result = validateContent();
+        expect(result.errors).toEqual([]);
+    });
+
+    it("rejects missing icon assets referenced by featured projects or services", () => {
+        const result = validateContent(createCatalog({ icons: ["seal"] }));
+        expect(result.errors).toContain('projects[0].featured.icon references missing icon "demo.svg"');
+        expect(result.errors).toContain('services[0].icon references missing icon "demo.svg"');
+    });
+
+    it("rejects duplicate project IDs and malformed external links", () => {
+        const result = validateContent(
+            createCatalog({
+                projects: [
+                    validProjects[0],
+                    {
+                        ...validProjects[0],
+                        links: [{ label: "Bad", href: "not-a-url" }],
+                    },
+                ],
+            }),
+        );
+        expect(result.errors).toContain('projects[1].id duplicate "demo"');
+        expect(result.errors).toContain('projects[1].links[0].href must be a valid URL (got "not-a-url")');
+    });
+
+    it("requires links on public projects while allowing linkless closed-source entries", () => {
+        const closedSource = validateContent(
+            createCatalog({
+                projects: [{ ...validProjects[0], links: [], private: true }],
+            }),
+        );
+        expect(closedSource.errors).toEqual([]);
+
+        const publicWithoutLinks = validateContent(
+            createCatalog({
+                projects: [{ ...validProjects[0], links: [] }],
+            }),
+        );
+        expect(publicWithoutLinks.errors).toContain(
+            'projects[0].links must be a non-empty array (or set "private": true for a closed-source project)',
+        );
+    });
+
+    it("rejects non-contiguous tenure groups that would split an intra-group transfer on the timeline", () => {
+        const result = validateContent(
+            createCatalog({
+                experience: [
+                    validExperience[0],
+                    {
+                        id: "middle",
+                        org: "Other Co",
+                        role: "Engineer",
+                        start: "2023",
+                        summary: "In between.",
+                        kind: "work",
+                    },
+                    validExperience[1],
+                ],
+            }),
+        );
+        expect(result.errors).toContain(
+            'experience[2].group "Group One" must sit next to the other entries of that group, or the timeline splits the tenure in two',
+        );
+    });
+
+    it("rejects unknown service deployment scopes", () => {
+        const result = validateContent(
+            createCatalog({
+                services: [{ ...validServices[0], scope: "lan" }],
+            }),
+        );
+        expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
+    });
+});
