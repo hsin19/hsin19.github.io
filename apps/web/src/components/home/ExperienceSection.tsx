@@ -138,28 +138,28 @@ export default function ExperienceSection() {
     return (
         <section id="path" ref={sectionRef} className="border-t border-white/[0.08] py-20 sm:py-28">
             <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
-                <div className="space-y-8 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+                <div className="space-y-6 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
                     <div>
                         <p className="font-mono text-[11px] tracking-[0.2em] text-signal uppercase">Experience Path</p>
-                        <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
+                        <h2 className="mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
                             Where I&apos;ve been.
                         </h2>
-                        <p className="mt-4 text-sm leading-relaxed text-ink-2">
+                        <p className="mt-3 text-sm leading-relaxed text-ink-2">
                             From industrial pharmaceutical machinery control systems to backend platforms, edge utilities, and self-hosted homelab services.
                         </p>
                     </div>
 
-                    <div className="border-t border-white/[0.08] pt-6">
-                        <p className="mb-4 font-mono text-[10px] tracking-[0.18em] text-ink-3 uppercase">
+                    <div className="border-t border-white/[0.08] pt-5">
+                        <p className="mb-3 font-mono text-[10px] tracking-[0.18em] text-ink-3 uppercase">
                             Core Capabilities
                         </p>
-                        <dl className="space-y-3.5">
+                        <dl className="space-y-2.5">
                             {profile.skills.map(skill => (
                                 <div key={skill.group}>
                                     <dt className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">
                                         {skill.group}
                                     </dt>
-                                    <dd className="mt-1 font-mono text-xs leading-relaxed text-ink-2">
+                                    <dd className="mt-0.5 font-mono text-[11px] leading-snug text-ink-2">
                                         {skill.items.join(" · ")}
                                     </dd>
                                 </div>

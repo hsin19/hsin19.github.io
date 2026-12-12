@@ -1,6 +1,7 @@
 import {
     experience,
     profile,
+    projects,
     services,
 } from "@hsin19/content";
 import {
@@ -102,8 +103,11 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             id: "nav-work",
             group: "Navigation",
             label: "Selected Work",
-            detail: "Finchie, Show Me Way, teams-gateway & archive",
-            keywords: "work projects finchie show me way smy teams gateway hop dotfiles",
+            detail: `${projects.filter(p => p.featured).map(p => p.name).join(", ")} & archive`,
+            keywords: [
+                "work projects smy",
+                ...projects.map(p => `${p.id} ${p.name} ${p.category} ${p.stack.join(" ")}`),
+            ].join(" ").toLowerCase(),
             kind: "section",
             run: () => scrollToSection("work"),
         },
