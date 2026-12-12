@@ -20,6 +20,7 @@ export interface Profile {
     bio: string;
     email: string;
     github: string;
+    linkedin: string;
     source: string;
     skills: SkillGroup[];
 }

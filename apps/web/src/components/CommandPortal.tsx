@@ -111,7 +111,7 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             group: "Navigation",
             label: "Experience Path",
             detail: "Career timeline & background",
-            keywords: "experience timeline path cvc immense tunghai freelance",
+            keywords: "experience timeline path onelab chroma cvc immense tunghai freelance",
             kind: "section",
             run: () => scrollToSection("path"),
         },
@@ -138,6 +138,18 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
                     setCopied(false);
                     onClose();
                 }, 550);
+            },
+        },
+        {
+            id: "act-linkedin",
+            group: "Actions",
+            label: "Open LinkedIn Profile",
+            detail: "linkedin.com/in/hsin19",
+            keywords: "linkedin profile career resume experience",
+            kind: "external",
+            run: () => {
+                window.open(profile.linkedin, "_blank", "noopener,noreferrer");
+                onClose();
             },
         },
         {

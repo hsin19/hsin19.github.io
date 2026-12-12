@@ -73,6 +73,15 @@ export default function ContactSection() {
                             <span>GitHub</span>
                             <ArrowUpRight className="h-3.5 w-3.5 text-signal" />
                         </a>
+                        <a
+                            href={profile.linkedin}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+                        >
+                            <span>LinkedIn</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-signal" />
+                        </a>
                         <button
                             type="button"
                             onClick={openPortal}

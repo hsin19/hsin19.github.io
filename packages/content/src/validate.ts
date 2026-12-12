@@ -61,6 +61,7 @@ function validateProfile(): void {
         assertNonEmptyString(data[key], `profile.${key}`);
     }
     assertUrl(data.github, "profile.github");
+    assertUrl(data.linkedin, "profile.linkedin");
     assertUrl(data.source, "profile.source");
 
     if (!Array.isArray(data.skills) || data.skills.length === 0) {

@@ -1,36 +1,53 @@
 [
   {
-    "id": "current",
-    "org": "TODO: current company",
+    "id": "onelab",
+    "org": "ONElab Technology Ltd.",
     "role": "Software Engineer",
-    "start": "TODO",
-    "location": "Taiwan",
-    "summary": "Fill in current company, title, start date, and highlights.",
-    "highlights": [],
+    "start": "Mar 2023",
+    "location": "Taipei, Taiwan",
+    "summary": "Full-time backend software engineer working on C# and .NET systems in Taipei.",
+    "highlights": [
+      "Building and maintaining production C# / .NET backend services at ONElab Technology Ltd."
+    ],
+    "stack": ["C#", ".NET"],
     "kind": "work",
-    "draft": true,
-    "resume": true,
-    "todo": "Fill in current company, title and start date."
+    "resume": true
+  },
+  {
+    "id": "chroma",
+    "org": "Chroma ATE Inc.",
+    "role": "MES Software Engineer",
+    "start": "Nov 2021",
+    "end": "Mar 2023",
+    "location": "Taoyuan, Taiwan",
+    "summary": "Developed and maintained Manufacturing Execution System (MES) software for industrial automation workflows using Blazor and WinForms.",
+    "highlights": [
+      "Developed Manufacturing Execution System (MES) web and desktop modules using C#, Blazor, and WinForms"
+    ],
+    "stack": ["C#", "Blazor", "WinForms"],
+    "kind": "work",
+    "resume": true
   },
   {
     "id": "freelance",
     "org": "Freelance",
-    "role": "Developer & Programming Tutor",
+    "role": "Freelance Software Developer",
     "start": "Jan 2020",
+    "end": "Sep 2021",
     "location": "Taiwan",
-    "summary": "Built and operated game-related services, tutored high-school students in programming fundamentals, and delivered independent contract software projects.",
+    "summary": "Built and operated game-related automation and testing services, tutored high-school students in programming fundamentals, and delivered independent contract software projects.",
     "highlights": [
-      "Built and operated custom game-related automation and web services",
+      "Built and operated game testing and automation workflows with Appium",
       "Mentored high-school students in programming logic, algorithms, and software fundamentals",
       "Delivered independent full-stack contract projects end-to-end"
     ],
+    "stack": ["Appium", "Game Testing"],
     "kind": "work",
-    "resume": true,
-    "todo": "Confirm when this period ended."
+    "resume": true
   },
   {
     "id": "cvc",
-    "org": "CVC Technologies",
+    "org": "CVC Technologies, Inc.",
     "role": "Software Engineer",
     "start": "Oct 2017",
     "end": "Mar 2019",
@@ -38,9 +55,9 @@
     "summary": "Pharmaceutical packaging equipment manufacturer migrating its control platform from PLC-based to PC-based architecture. Independently designed and built operator interfaces, testing workflows, user management, logging, and hardware/PLC integrations.",
     "highlights": [
       "Independently built operator HMI, test-process control, role-based user management, and audit logging modules in C# WinForms",
-      "Integrated vision detection logic, PLC communication, and physical hardware control pipelines for pharmaceutical packaging lines"
+      "Integrated vision detection logic, PLC communication, MSSQL data storage, and physical hardware control pipelines"
     ],
-    "stack": ["C#", "WinForms", "PLC Integration"],
+    "stack": ["C#", "WinForms", "MSSQL", "PLC Integration"],
     "kind": "work",
     "resume": true
   },
