@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      react-vite:
+        patterns: ['react*', '@vitejs/*', 'vite*', '@rolldown/*', '@tailwindcss/*', 'tailwindcss']
+      tooling:
+        patterns: ['*']
+        exclude-patterns: ['react*', '@vitejs/*', 'vite*', '@rolldown/*', '@tailwindcss/*', 'tailwindcss']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

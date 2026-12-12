@@ -1,0 +1,14 @@
+node_modules
+dist
+
+*.log
+*.local
+.env
+.env.*
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+.DS_Store
+.playwright-mcp
