@@ -35,18 +35,13 @@ export default function WorkSection() {
     return (
         <section id="work" ref={sectionRef} className="border-t border-white/[0.08] py-20 sm:py-28">
             <div className="mx-auto max-w-7xl px-5 sm:px-8">
-                <div className="mb-12 flex flex-wrap items-end justify-between gap-4 sm:mb-16">
-                    <div className="max-w-2xl">
-                        <p className="font-mono text-[11px] tracking-[0.2em] text-signal uppercase">Proof of Practice</p>
-                        <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
-                            Systems you can inspect.
-                        </h2>
-                        <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                            Production company work stays behind NDAs. These are the live systems, architecture decision records, and GitOps practices I build and operate in the open.
-                        </p>
-                    </div>
-                    <p className="font-mono text-xs tracking-[0.14em] text-ink-3 uppercase">
-                        {String(featured.length).padStart(2, "0")} FEATURED · {String(archive.length).padStart(2, "0")} ARCHIVE
+                <div className="mb-12 max-w-2xl sm:mb-16">
+                    <p className="font-mono text-[11px] tracking-[0.2em] text-signal uppercase">Proof of Practice</p>
+                    <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
+                        Systems you can inspect.
+                    </h2>
+                    <p className="mt-3 text-sm leading-relaxed text-ink-2">
+                        Production company work stays behind NDAs. These are the live systems, architecture decision records, and GitOps practices I build and operate in the open.
                     </p>
                 </div>
 
