@@ -15,7 +15,7 @@ export default function HomePage() {
     useEffect(() => {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-        const lenis = new Lenis({ autoRaf: false });
+        const lenis = new Lenis({ autoRaf: false, allowNestedScroll: true });
         lenis.on("scroll", ScrollTrigger.update);
 
         const raf = (time: number) => lenis.raf(time * 1000);
@@ -38,8 +38,8 @@ export default function HomePage() {
             <TopBar />
             <main>
                 <HeroSection />
-                <WorkSection />
                 <ExperienceSection />
+                <WorkSection />
             </main>
             <ContactSection />
         </div>

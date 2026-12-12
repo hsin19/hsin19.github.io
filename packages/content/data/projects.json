@@ -104,7 +104,7 @@
     "id": "actions",
     "name": "Shared Actions",
     "category": "Reusable CI/CD Workflows",
-    "kicker": "Reusable Dependabot auto-merge workflow (~100+ PRs/mo across 5 repos): stale-base rebase guard, SHA-pinned squash, and -manual deploy gates.",
+    "kicker": "Reusable Dependabot auto-merge for 5 repos, 100+ PRs a month.",
     "description": "Shared GitHub Actions workflow automating 100+ dependency PRs per month across 5 repositories. Checks whether the base branch moved since PR checks ran (rebasing instead of landing an untested merge tree), pins squash merges to the checked head SHA, triggers post-merge deploys via a fine-grained PAT, and holds -manual groups (like deploy-only actions) for human review.",
     "highlights": [
       "Built a shared reusable Dependabot auto-merge workflow handling 100+ dependency PRs/month across 5 repos: blocks merges if the base branch moved after checks (triggering rebase to prevent untested lockfile trees), pins squash merges to the verified head SHA, and holds -manual deploy-only groups for human review."

@@ -41,7 +41,7 @@ export default function WorkSection() {
                         Systems you can inspect.
                     </h2>
                     <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                        Production company work stays behind NDAs. These are the live systems, architecture decision records, and GitOps practices I build and operate in the open.
+                        Company work stays behind NDAs. These are systems I build and run myself — live services, architecture decision records, and GitOps practice, most of it open source.
                     </p>
                 </div>
 

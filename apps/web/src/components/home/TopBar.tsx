@@ -6,8 +6,8 @@ import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
 
 const NAV_ITEMS = [
-    { href: "#work", label: "Work" },
     { href: "#path", label: "Path" },
+    { href: "#work", label: "Work" },
     { href: "#contact", label: "Contact" },
 ];
 

@@ -112,10 +112,10 @@ export default function HeroSection() {
                         </div>
 
                         <a
-                            href="#work"
+                            href="#path"
                             className="inline-flex items-center gap-2 self-start font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase transition-colors hover:text-ink lg:self-end"
                         >
-                            <span>Selected Work</span>
+                            <span>Experience</span>
                             <ArrowDown className="h-3.5 w-3.5 text-signal" />
                         </a>
                     </div>

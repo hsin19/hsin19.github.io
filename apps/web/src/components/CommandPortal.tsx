@@ -100,18 +100,6 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             },
         },
         {
-            id: "nav-work",
-            group: "Navigation",
-            label: "Selected Work",
-            detail: `${projects.filter(p => p.featured).map(p => p.name).join(", ")} & archive`,
-            keywords: [
-                "work projects smy",
-                ...projects.map(p => `${p.id} ${p.name} ${p.category} ${p.stack.join(" ")}`),
-            ].join(" ").toLowerCase(),
-            kind: "section",
-            run: () => scrollToSection("work"),
-        },
-        {
             id: "nav-path",
             group: "Navigation",
             label: "Experience Path",
@@ -122,6 +110,18 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             ].join(" ").toLowerCase(),
             kind: "section",
             run: () => scrollToSection("path"),
+        },
+        {
+            id: "nav-work",
+            group: "Navigation",
+            label: "Selected Work",
+            detail: `${projects.filter(p => p.featured).map(p => p.name).join(", ")} & archive`,
+            keywords: [
+                "work projects smy",
+                ...projects.map(p => `${p.id} ${p.name} ${p.category} ${p.stack.join(" ")}`),
+            ].join(" ").toLowerCase(),
+            kind: "section",
+            run: () => scrollToSection("work"),
         },
         {
             id: "nav-contact",
