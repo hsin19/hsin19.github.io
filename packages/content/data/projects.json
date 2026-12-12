@@ -4,12 +4,11 @@
     "name": "Finchie",
     "category": "Personal Finance Platform",
     "kicker": "Self-hosted statement ingestion, reconciliation, and investment ledger.",
-    "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger and net-worth tracker. Built as a Go core with an embedded SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker mailbox, and an auto-generated CLI for AI agents — five apps, about 57k lines, and every design call written down as one of 26 ADRs.",
+    "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger. Five apps (~57k LOC, 26 ADRs): a Go API embedding a SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker, and an auto-generated CLI for AI agents.",
     "highlights": [
-      "Architected a Go + Python gRPC + PostgreSQL pipeline that stores raw .eml originals and reconciles every parsed statement against printed totals",
-      "Automated statement ingestion via Cloudflare Email Workers, bank-specific PDF decryption rules, and OCR for image-only bank statements",
-      "Wrote parsers for credit-card, deposit, and securities statements from eight Taiwanese institutions, covered by end-to-end tests that drive both built images through the API with synthetic statements",
-      "Deployed on homelab Docker Compose behind Cloudflare Tunnel and Cloudflare Access with multi-arch GHCR images and an agent-facing CLI"
+      "Built an immutable-source Go + Python gRPC + PostgreSQL pipeline that reconciles every parsed statement against printed totals across 8 Taiwanese institutions.",
+      "Automated hands-free ingestion via Cloudflare Email Workers, bank-specific PDF decryption, OCR for image-only statements, and container-level E2E tests with synthetic statements.",
+      "Deployed on homelab Docker Compose behind Cloudflare Tunnel & Access with multi-arch GHCR releases and a contract-generated CLI for AI agents."
     ],
     "stack": ["Go", "Python", "gRPC", "PostgreSQL", "SvelteKit", "Cloudflare Workers"],
     "year": 2026,
@@ -29,10 +28,10 @@
     "name": "teams-gateway",
     "category": "Protocol Bridge & MCP Server",
     "kicker": "Personal Microsoft Teams wrapped into an HTTP/SSE gateway, Native AOT Slack relay, and MCP server.",
-    "description": "Personal Microsoft Teams has no official bot API or webhooks. This .NET Aspire monorepo bridges a dedicated account into a clean REST + SSE event stream, pairs it with a Native AOT bidirectional Slack relay (including edit and delete sync), and exposes a native MCP endpoint so AI agents and Python scripts can read and reply over plain HTTP.",
+    "description": "Personal Microsoft Teams ships no official bot API or webhooks. This .NET Aspire monorepo bridges a dedicated account into a REST + SSE event stream, pairs it with a Native AOT bidirectional Slack relay (including edit/delete sync), and exposes a native /mcp endpoint for AI agents.",
     "highlights": [
-      "Reverse-engineered personal Teams Trouter real-time events into a single-writer .NET HTTP/SSE gateway with SQLite/Postgres auto-migrations and OpenTelemetry",
-      "Shipped a Native AOT chiseled container for bidirectional Teams <-> Slack relay (including message edits/deletions) plus a native /mcp server for AI agents"
+      "Reverse-engineered personal Teams Trouter real-time events into a single-writer .NET HTTP/SSE gateway with SQLite/PostgreSQL auto-migrations and OpenTelemetry.",
+      "Shipped a chiseled Native AOT container for bidirectional Teams <-> Slack sync (including edits and deletions) plus a native MCP server and Python SDK."
     ],
     "stack": ["C#", ".NET", "Aspire", "Native AOT", "SSE", "MCP", "OpenTelemetry"],
     "year": 2026,
@@ -52,14 +51,11 @@
     "name": "homelab",
     "category": "GitOps Infrastructure",
     "kicker": "One Mac mini, zero open ports — every change ships as a pull request.",
-    "description": "The Docker Compose stack that runs Finchie, teams-gateway, and an AI agent sits behind Cloudflare Tunnel and Access, and a self-hosted runner deploys it on every push to main. Cloudflare and Grafana Cloud are managed in OpenTofu; Tailscale ACLs sync over GitHub OIDC with no long-lived secret. Secrets live in git under SOPS + age, split so the host can't read the IaC credentials and CI can't read the runtime ones. Nightly backups go encrypted to a bucket-locked R2 bucket that the host can't read or delete.",
+    "description": "Production-grade personal infrastructure running Finchie, teams-gateway, and AI agents behind Cloudflare Tunnel & Access. Infrastructure, secrets, observability, and backups are all managed as code with blast-radius isolation and automated drift/upgrade guards.",
     "highlights": [
-      "Designed a zero-open-port homelab: Cloudflare Tunnel with Access (SSO and service tokens) and WAF at the edge, and segmented Docker networks behind it",
-      "Ran it GitOps end to end: push-to-deploy through a self-hosted runner that also reconciles state Compose can't (DB roles, subscriptions), OpenTofu for Cloudflare and Grafana Cloud with weekly drift checks, and Tailscale ACLs applied over GitHub OIDC",
-      "Kept secrets in git with SOPS + age under three keys scoped by blast radius, with CI checks that reject plaintext values or over-shared recipients",
-      "Pinned every image, SHA-pinned actions in secret-holding jobs, and let Dependabot updates auto-merge on green in a 2 a.m. window, keeping changes CI can't verify in manual-merge groups",
-      "Gated upgrades of migrating services on a fresh backup, and shipped nightly age-encrypted, deduplicated backups to a bucket-locked R2 bucket, with an alert if one goes missing",
-      "Wired full observability into Grafana Cloud through Alloy: host metrics, container logs, service OTLP, Postgres query insights, Cloudflare Workers telemetry, and browser RUM, with dashboards and alerts as code"
+      "Enforced zero-open-port GitOps: Cloudflare Tunnel + Access/WAF at the edge, OpenTofu with weekly drift checks, Tailscale ACLs via GitHub OIDC, and push-to-deploy reconciliation on a self-hosted runner.",
+      "Isolated secrets and supply-chain risk with 3-tier SOPS + age keys (CI cannot read runtime secrets; host cannot read IaC creds), CI plaintext/recipient guards, pinned images, and SHA-pinned workflows.",
+      "Gated database-migrating upgrades on verified backups, shipped nightly age-encrypted backups to a bucket-locked R2 bucket, and wired full Grafana Cloud observability (metrics, logs, OTLP, RUM, alerts as code)."
     ],
     "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy", "Tailscale"],
     "year": 2026,
@@ -78,10 +74,10 @@
     "name": "Show Me Way",
     "category": "Offline-First Travel PWA",
     "kicker": "A YAML-driven travel companion with inline editing, Drive sync, and E2E-encrypted sharing.",
-    "description": "Write a trip as one YAML file — or edit it inline on the road — to get a day-by-day timeline, packing checklists, full-screen hotel address cards for taxi drivers, weather forecasts, and departure countdowns completely offline. Share links encrypt the itinerary in the browser with the decryption key kept in the URL fragment, and update in place without breaking printed QR codes.",
+    "description": "Write a trip as one YAML file — or edit it inline on the road — for a day-by-day timeline, packing checklists, full-screen driver address cards, weather, and departure countdowns completely offline. Share links encrypt itineraries client-side with the key in the URL fragment and update in place without breaking printed QR codes.",
     "highlights": [
-      "Built an offline-first Svelte 5 runes PWA with full inline itinerary editing, undo support, and Google Drive sync + attachment storage",
-      "Designed updatable client-side E2E encrypted share links where the key never leaves the URL fragment and recipient checklists stay intact across updates"
+      "Built an offline-first Svelte 5 PWA with inline itinerary editing, undo support, and Google Drive sync + attachment storage.",
+      "Designed updatable client-side E2E encrypted share links where decryption keys stay in the URL fragment and recipient progress survives updates."
     ],
     "stack": ["Svelte 5", "TypeScript", "Vite", "Tailwind v4", "PWA", "Google Drive API"],
     "year": 2026,
@@ -102,9 +98,9 @@
     "name": "hop",
     "category": "Edge Utility",
     "kicker": "Short links and an end-to-end encrypted blob relay.",
-    "description": "One Cloudflare Worker with two deliberately isolated trust levels: anonymous ciphertext drops that can never redirect, and admin-only short links. The decryption key stays in the URL fragment so the edge never sees plaintext.",
+    "description": "One Cloudflare Worker with two isolated trust levels: anonymous ciphertext drops that can never redirect, and admin-only short links. The decryption key stays in the URL fragment so the edge never sees plaintext.",
     "highlights": [
-      "Built a dual-trust Hono + Cloudflare Workers KV service powering E2E-encrypted sharing for Show Me Way and personal short links"
+      "Built a dual-trust Hono + Cloudflare Workers KV service powering E2E-encrypted sharing for Show Me Way and personal short links."
     ],
     "stack": ["TypeScript", "Hono", "Cloudflare Workers", "KV"],
     "year": 2026,
@@ -131,9 +127,9 @@
     "name": "H.EFCore.Extensions",
     "category": "Open-Source Library",
     "kicker": "EF Core helpers for string-based sorting, entity-instance queries, and lambda composition.",
-    "description": "A NuGet package of EF Core and LINQ extensions: OrderBy / ThenBy by property name for dynamic sorting, querying a DbSet by entity instances matched on their keys, and concatenating lambda expressions into one expression tree EF Core can still translate.",
+    "description": "A NuGet package of EF Core and LINQ expression-tree utilities: dynamic OrderBy / ThenBy by property name, key-matched entity lookup, and composable lambda expressions translatable by EF Core.",
     "highlights": [
-      "Published an EF Core extension library to NuGet with expression-tree utilities for dynamic sorting, key-based entity lookup, and lambda composition"
+      "Published an EF Core extension library to NuGet with expression-tree utilities for dynamic sorting, key-based entity lookup, and lambda composition."
     ],
     "stack": ["C#", "EF Core", "LINQ Expressions", "NuGet"],
     "year": 2022,

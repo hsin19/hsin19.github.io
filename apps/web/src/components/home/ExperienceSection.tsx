@@ -62,6 +62,17 @@ function ExperienceCard({ item, current }: { item: ExperienceEntry; current: boo
                 {item.summary}
             </p>
 
+            {item.highlights && item.highlights.length > 0 && (
+                <ul className="mt-3.5 space-y-2 border-t border-white/[0.06] pt-3.5 text-[13px] leading-relaxed text-ink/85">
+                    {item.highlights.map(highlight => (
+                        <li key={highlight} className="flex gap-2.5">
+                            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-signal/80" aria-hidden="true" />
+                            <span>{highlight}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
             {item.stack && item.stack.length > 0 && (
                 <p className="mt-4 font-mono text-[11px] tracking-[0.06em] text-ink-3 uppercase">
                     {item.stack.join(" / ")}

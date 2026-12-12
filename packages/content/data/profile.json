@@ -7,9 +7,9 @@
   "location": "Taiwan",
   "coordinates": "25.03°N 121.56°E",
   "timezone": "Asia/Taipei",
-  "focus": ["C#", ".NET", "DevOps", "SQL", "TypeScript", "Go"],
-  "lead": "I build production back ends in C# / .NET and the infrastructure that ships them — plus small, sharp tools for my own life.",
-  "bio": "Writing C# since 2017: from operator software for pharmaceutical packaging machines and factory MES, to sportsbook odds crawlers, to .NET services on Kubernetes — back-office APIs, promotion engines, payment and game-provider integrations, and the CI/CD behind them. Off the clock I run a GitOps homelab with zero open ports — OpenTofu, SOPS, locked off-site backups — and build in whatever fits: Go, TypeScript, Svelte, Cloudflare Workers, and AI agents wired in over MCP.",
+  "focus": ["C# / .NET", "Kubernetes", "CI/CD", "Observability", "Go", "TypeScript"],
+  "lead": "I build reliable .NET back ends and the CI/CD, Kubernetes, and observability infrastructure that keeps them shipping.",
+  "bio": "8+ years in C# / .NET — from factory automation and real-time sportsbook ingestion to multi-brand B2C back ends on Kubernetes. I treat delivery reliability, security, and observability as first-class engineering work: eliminating silent failures, automating manual operations, and building internal tooling teams actually adopt.",
   "email": "eric91343@gmail.com",
   "github": "https://github.com/hsin19",
   "linkedin": "https://www.linkedin.com/in/hsin19/",
@@ -20,24 +20,24 @@
       "items": ["C#", "SQL", "TypeScript", "Go", "Python"]
     },
     {
-      "group": ".NET",
-      "items": ["ASP.NET Core", "ASP.NET MVC / .NET Framework", "EF Core / Dapper", ".NET Aspire", "Native AOT", "Hangfire", "Blazor / WinForms"]
+      "group": ".NET & Backend",
+      "items": ["ASP.NET Core", ".NET Framework", "EF Core / Dapper", ".NET Aspire", "Native AOT", "YARP", "gRPC"]
     },
     {
-      "group": "DevOps & Platform",
+      "group": "DevOps & SRE",
       "items": ["Kubernetes", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access", "Tailscale"]
     },
     {
       "group": "Observability",
-      "items": ["OpenTelemetry", "Grafana / Alloy", "Prometheus", "ELK"]
+      "items": ["OpenTelemetry", "Grafana / Alloy", "Prometheus", "Jaeger", "ELK / Logstash"]
     },
     {
       "group": "Data & Messaging",
-      "items": ["MySQL", "SQL Server", "PostgreSQL", "Redis", "Kafka", "gRPC", "Web crawling"]
+      "items": ["MySQL", "SQL Server", "PostgreSQL", "Oracle", "Redis", "Kafka"]
     },
     {
       "group": "Frontend",
-      "items": ["React", "Vue", "Svelte 5", "Tailwind CSS", "Vite", "PWA"]
+      "items": ["React", "Svelte 5", "Blazor", "Tailwind CSS", "Vite", "PWA"]
     },
     {
       "group": "AI Tooling",

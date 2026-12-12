@@ -3,20 +3,17 @@
     "id": "ascentistech",
     "org": "AscentisTech Pte. Ltd.",
     "group": "ONEworks Group",
-    "role": "Software Engineer",
+    "role": "Software Engineer (Backend & DevOps)",
     "start": "Jul 2025",
     "location": "Taipei, Taiwan",
-    "summary": "Backend and DevOps work on the back-office team of a multi-brand iGaming platform: .NET services, CI/CD, and Kubernetes config behind promotions, payments, and game-provider integrations.",
+    "summary": "Backend and platform engineering for a multi-brand B2C back-office platform — owning .NET payment, bonus, and campaign services alongside Kubernetes security, CI/CD, and observability.",
     "highlights": [
-      "Build and maintain the .NET back-office API and React admin console that operations staff work in daily, with new modules on Clean Architecture",
-      "Develop bonus, promotion, and event services — turnover and rollover rules, leaderboards fed by game-provider bet data, and cross-environment event template import / export",
-      "Integrate third-party payment providers and game vendors on MySQL, Redis, and Kafka, shipping schema and stored-procedure changes through a DBA-reviewed release pipeline",
-      "Built the shared GitLab CI component for .NET tests — unit runs, coverage reports, and job annotations — rolled it into service pipelines, and made the ArgoCD deploy template fail the pipeline when a sync fails",
-      "Maintain the team's Kubernetes deployment config: per-service ServiceAccounts, Vault-synced secrets, GCP Workload Identity Federation instead of key files, and ingress hardening that took internal endpoints, API docs, and metrics off the public internet",
-      "Routed Kafka traffic through private NLB IPs during a cluster migration, and added a Logstash dead-letter pipeline with alerts so rejected logs no longer vanish silently",
-      "Built an AI agent toolkit — Claude Code skills plus a Slack agent — that automates on-call triage, release monitoring, DB change tickets, and log / metrics / SQL lookups across environments"
+      "Led an EOL .NET 6 to .NET 10 upgrade across 8 production repos (242 projects) — 31 production deployments with 0 rollbacks — and hardened Kubernetes ingress to remove internal docs and metrics endpoints from the public internet.",
+      "Eliminated silent Elasticsearch log loss by reproducing 5 mapping conflicts locally and shipping a Logstash dead-letter + alerting pipeline into SRE infrastructure — caught 4 dropping services on day one, drove 30+ fixes across teammates, and brought drop alerts to zero.",
+      "Standardized team delivery and security: built a shared GitLab CI .NET test component and ArgoCD sync-failure gate, migrated ~3M msgs/day Kafka traffic onto private NLB routes, and replaced static cloud keys with Vault + GCP Workload Identity Federation.",
+      "Automated monthly tier payouts (replacing ~1,200 manual ops entries) and shipped a cross-BU real-time odds pipeline in under 2 months; built self-serve AI investigation tools (DB/ELK) adopted by 60+ engineers with 94% retention."
     ],
-    "stack": ["C#", ".NET", "MySQL", "Redis", "Kafka", "React", "Kubernetes", "ArgoCD", "Vault", "GitLab CI"],
+    "stack": ["C#", ".NET 10", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
     "kind": "work",
     "resume": true
   },
@@ -28,14 +25,13 @@
     "start": "Mar 2023",
     "end": "Jul 2025",
     "location": "Taipei, Taiwan",
-    "summary": "B2B sportsbook on .NET and .NET Framework. Kept the odds and match crawlers — the least stable part of the stack — running alongside licensed data feeds, and built the admin site and workflow automation around them.",
+    "summary": "Backend engineer on a B2B sportsbook platform — owned resilient real-time odds ingestion, API gateway modernization, and production observability.",
     "highlights": [
-      "Owned the crawler layer that collected live odds and match data from third-party sites alongside licensed feeds — the least stable part of the platform and where most of the firefighting happened",
-      "Collected most sources by reverse-engineering the sites' own APIs, and decoded live WebSocket odds feeds for the hardest ones",
-      "Built the crawlers' egress layer for IP rotation under a no-direct-egress network policy: crawlers posted the target and request in an HTTP body to a forwarding relay that dispatched it across a pool of clients, each exiting through a different VPN",
-      "Normalized odds and match data from multiple sources into the sportsbook, built admin site features for odds and match management in Vue 2 and ASP.NET MVC, and automated manual operations workflows"
+      "Kept real-time sportsbook odds ingestion reliable under strict egress constraints by designing an HTTP-over-VPN forwarding relay pool for IP rotation and reverse-engineering third-party REST and WebSocket feeds.",
+      "Modernized legacy .NET services by introducing a YARP API Gateway, containerizing workloads with Docker + GitLab CI/CD, and scaling data flow with Redis caching and Kafka streaming.",
+      "Established end-to-end observability (OpenTelemetry, Prometheus, Grafana, Jaeger) alongside unit, integration, and E2E test suites to shorten incident triage and stabilize releases."
     ],
-    "stack": ["C#", ".NET", ".NET Framework", "ASP.NET MVC", "Vue 2", "Web Crawling", "WebSocket", "Docker"],
+    "stack": ["C#", ".NET", "YARP", "Docker", "GitLab CI", "Redis", "Kafka", "OpenTelemetry", "Grafana"],
     "kind": "work",
     "resume": true
   },
@@ -46,28 +42,28 @@
     "start": "Nov 2021",
     "end": "Mar 2023",
     "location": "Taoyuan, Taiwan",
-    "summary": "Developed and maintained Manufacturing Execution System (MES) software for industrial automation workflows using Blazor and WinForms.",
+    "summary": "Led the design and delivery of a next-generation Web Manufacturing Execution System (MES) and helped transition the team from desktop WinForms to Web.",
     "highlights": [
-      "Developed Manufacturing Execution System (MES) web and desktop modules using C#, Blazor, and WinForms"
+      "Architected and delivered the standard Web MES release in 7 months (.NET, Blazor, EF Core, Oracle/PostgreSQL), then extended modular features for large enterprise deployments.",
+      "Guided new hires and contractors via task breakdown and MR reviews to accelerate the team's WinForms-to-Web transition, and built GitLab CI/CD pipelines automating dev deployments to IIS."
     ],
-    "stack": ["C#", "Blazor", "WinForms"],
+    "stack": ["C#", ".NET", "Blazor", "EF Core", "Oracle", "PostgreSQL", "GitLab CI"],
     "kind": "work",
     "resume": true
   },
   {
     "id": "freelance",
     "org": "Freelance",
-    "role": "Freelance Software Developer",
+    "role": "Software Developer & Programming Tutor",
     "start": "Jan 2020",
     "end": "Sep 2021",
     "location": "Taiwan",
-    "summary": "Built and operated game-related automation and testing services, tutored high-school students in programming fundamentals, and delivered independent contract software projects.",
+    "summary": "Delivered mobile automation tooling, small-business web/ERP customizations, and programming mentorship.",
     "highlights": [
-      "Built and operated game testing and automation workflows with Appium",
-      "Mentored high-school students in programming logic, algorithms, and software fundamentals",
-      "Delivered independent full-stack contract projects end-to-end"
+      "Built Appium automation scripts handling 50+ repetitive workflows, saving clients an average of ~1.6 hours per day.",
+      "Delivered custom web and ERP features for small-business clients and mentored high-school students in programming fundamentals."
     ],
-    "stack": ["Appium", "Game Testing"],
+    "stack": ["TypeScript", "Python", "Appium", "JavaScript"],
     "kind": "work",
     "resume": true
   },
@@ -78,12 +74,12 @@
     "start": "Oct 2017",
     "end": "Mar 2019",
     "location": "Taichung, Taiwan",
-    "summary": "Pharmaceutical packaging equipment manufacturer migrating its control platform from PLC-based to PC-based architecture. Independently designed and built operator interfaces, testing workflows, user management, logging, and hardware/PLC integrations.",
+    "summary": "Migrated pharmaceutical packaging machinery from PLC-only to PC-based control with real-time telemetry and hardware integration.",
     "highlights": [
-      "Independently built operator HMI, test-process control, role-based user management, and audit logging modules in C# WinForms",
-      "Integrated vision detection logic, PLC communication, MSSQL data storage, and physical hardware control pipelines"
+      "Independently built the C# WinForms operator HMI, test-process controller, audit logging, and real-time MQTT telemetry bridging vision detection and PLC hardware.",
+      "Authored technical specifications and executed acceptance testing for outsourced software modules."
     ],
-    "stack": ["C#", "WinForms", "MSSQL", "PLC Integration"],
+    "stack": ["C#", ".NET Framework", "WinForms", "MQTT", "MSSQL", "PLC"],
     "kind": "work",
     "resume": true
   },
@@ -94,11 +90,8 @@
     "start": "Jun 2016",
     "end": "May 2017",
     "location": "Taichung, Taiwan",
-    "summary": "Web-based cloud ERP software vendor. Adapted relational database schemas to customer workflows and built data extraction and reporting modules.",
-    "highlights": [
-      "Customized MSSQL schemas and T-SQL queries to match enterprise ERP customer requirements",
-      "Implemented Java reporting and data extraction pipelines"
-    ],
+    "summary": "Customized cloud ERP relational schemas and built SQL/Java data extraction and reporting modules.",
+    "highlights": [],
     "stack": ["MSSQL", "T-SQL", "Java"],
     "kind": "work",
     "resume": true
