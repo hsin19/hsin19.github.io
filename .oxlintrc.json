@@ -3,6 +3,100 @@
   "plugins": ["react", "typescript", "oxc", "unicorn"],
   "ignorePatterns": ["**/dist/**"],
   "rules": {
-    "react/rules-of-hooks": "error"
-  }
+    "react/rules-of-hooks": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["useMemo", "useCallback", "memo"],
+            "message": "React Compiler memoizes automatically; remove manual useMemo, useCallback, and memo."
+          },
+          {
+            "name": "lenis",
+            "message": "Keep Lenis scoped to apps/web/src/pages/HomePage.tsx so smooth scrolling stays disabled on /dashboard."
+          }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "React",
+        "property": "useMemo",
+        "message": "React Compiler memoizes automatically; remove React.useMemo."
+      },
+      {
+        "object": "React",
+        "property": "useCallback",
+        "message": "React Compiler memoizes automatically; remove React.useCallback."
+      },
+      {
+        "object": "React",
+        "property": "memo",
+        "message": "React Compiler memoizes automatically; remove React.memo."
+      },
+      {
+        "object": "window",
+        "property": "localStorage",
+        "message": "Go through apps/web/src/contracts/dashboard.ts and apps/web/src/services/ instead of touching localStorage directly."
+      },
+      {
+        "object": "globalThis",
+        "property": "localStorage",
+        "message": "Go through apps/web/src/contracts/dashboard.ts and apps/web/src/services/ instead of touching localStorage directly."
+      }
+    ],
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "localStorage",
+        "message": "Go through apps/web/src/contracts/dashboard.ts and apps/web/src/services/ instead of touching localStorage directly."
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["apps/web/src/services/**"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "React",
+            "property": "useMemo",
+            "message": "React Compiler memoizes automatically; remove React.useMemo."
+          },
+          {
+            "object": "React",
+            "property": "useCallback",
+            "message": "React Compiler memoizes automatically; remove React.useCallback."
+          },
+          {
+            "object": "React",
+            "property": "memo",
+            "message": "React Compiler memoizes automatically; remove React.memo."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/pages/HomePage.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["useMemo", "useCallback", "memo"],
+                "message": "React Compiler memoizes automatically; remove manual useMemo, useCallback, and memo."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

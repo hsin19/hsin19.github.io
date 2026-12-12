@@ -1,16 +1,20 @@
 # hsin19.github.io
 
-Personal website, service portal, and internal dashboard for Eric Yeh (葉信賢).
+Personal showcase, command portal (`⌘K`), and internal dashboard for Eric Yeh (`hsin19`), deployed to `https://hsin19.com/` on Cloudflare Workers Static Assets, with `https://hsin19.github.io/` redirecting there via GitHub Pages.
 
-## Workspace Structure
+## Workspace
 
-- `packages/content` (`@hsin19/content`): Language-agnostic JSON content (`profile`, `projects`, `experience`, `services`) + SVG icons + schema validator. Serves as the single source of truth for the website and future PDF resume / API consumers.
-- `apps/web` (`@hsin19/web`): Vite 8 + React 19 + TypeScript 7 + Tailwind CSS v4 + TanStack Router SPA.
+| Path                                                | Purpose                                                                                                                            |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/content/`](packages/content/)            | `@hsin19/content` — Language-agnostic JSON data (`profile`, `projects`, `experience`, `services`), SVG icons, and schema validator |
+| [`apps/web/`](apps/web/)                            | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` public showcase, `/dashboard` control room) |
+| [`apps/pages-redirect/`](apps/pages-redirect/)      | Static HTML redirect published to GitHub Pages (`hsin19.github.io` → `hsin19.com`)                                                 |
+| [`.github/workflows/`](.github/workflows/README.md) | CI checks, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                           |
 
 ## Development
 
 ```bash
 pnpm install
-pnpm dev          # Start local dev server
-pnpm run check    # Format, lint, validate content, typecheck, and build
+pnpm dev            # Start local Vite dev server (http://localhost:6476)
+pnpm run check      # Format, lint, validate content, typecheck, build, and wrangler --dry-run
 ```
