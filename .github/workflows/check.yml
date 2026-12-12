@@ -1,0 +1,68 @@
+name: Check
+
+# Single definition of "did this tree pass" -- matches `pnpm run check` locally.
+# Called by pr.yml for pull requests and by deploy.yml before shipping to Cloudflare
+# so PRs and direct pushes to main are held to the exact same bar.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # pnpm version comes from package.json's packageManager field
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+
+      # dprint compiles its wasm plugins on first use; caching avoids paying that cost on every run.
+      - name: Cache dprint plugins
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/dprint
+          key: dprint-${{ runner.os }}-${{ hashFiles('.dprint.jsonc') }}
+
+      - name: Install dependencies
+        id: install
+        run: pnpm install --frozen-lockfile
+
+      # One step per check with !cancelled() so a single run surfaces every failure instead
+      # of stopping at the first. Gated on install so a broken lockfile does not cascade red.
+      - name: Format
+        run: pnpm run format:check
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run lint
+
+      - name: Validate content
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run validate
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run typecheck
+
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run build
+
+      # Validates wrangler.jsonc and the Workers Static Assets bundle without touching the account.
+      - name: Wrangler dry-run
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm run deploy:dry

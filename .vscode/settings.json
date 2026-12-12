@@ -1,0 +1,19 @@
+{
+  "editor.defaultFormatter": "dprint.dprint",
+  "editor.formatOnSave": true,
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "cSpell.words": [
+    "ascentistech",
+    "dprint",
+    "finchie",
+    "hsin19",
+    "lenis",
+    "onelab",
+    "opentofu",
+    "oxlint",
+    "rolldown",
+    "workerd"
+  ]
+}

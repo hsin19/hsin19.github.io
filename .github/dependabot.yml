@@ -4,6 +4,12 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7
+    ignore:
+      # @types/node major tracks .node-version (Node 26 LTS); upgrade manually with Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       react-vite:
         patterns:
@@ -11,40 +17,56 @@ updates:
           - '@vitejs/*'
           - 'vite*'
           - '@rolldown/*'
-          - '@tailwindcss/*'
+          - '@babel/*'
+          - 'babel-plugin-react-compiler'
+      tailwind:
+        patterns:
           - 'tailwindcss'
+          - '@tailwindcss/*'
       cloudflare:
         patterns:
           - 'wrangler'
           - '@cloudflare/*'
-      tooling:
+      non-major:
         patterns:
           - '*'
-        exclude-patterns:
-          - 'react*'
-          - '@vitejs/*'
-          - 'vite*'
-          - '@rolldown/*'
-          - '@tailwindcss/*'
-          - 'tailwindcss'
-          - 'wrangler'
-          - '@cloudflare/*'
+        update-types:
+          - 'minor'
+          - 'patch'
+      # Bundle security updates per ecosystem into a single PR.
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
 
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns:
           - '*'
         exclude-patterns:
           - 'cloudflare/wrangler-action'
-      # Only runs on push to main (not exercised by PR checks) — keep manual.
+          - 'actions/deploy-pages'
+          - 'actions/upload-pages-artifact'
+      # Deploy-only actions never run on PR checks; keep them in -manual groups so
+      # hsin19/actions auto-merge skips them for human review.
       deploy-actions-manual:
         patterns:
           - 'cloudflare/wrangler-action'
+          - 'actions/deploy-pages'
+          - 'actions/upload-pages-artifact'
       deploy-actions-security-manual:
         applies-to: security-updates
         patterns:
           - 'cloudflare/wrangler-action'
+          - 'actions/deploy-pages'
+          - 'actions/upload-pages-artifact'
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'

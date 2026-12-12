@@ -1,0 +1,44 @@
+name: Pull Request
+
+# Everything a PR gets: the shared gate in check.yml, plus PR-only policy
+# (dependency review and Dependabot auto-merge via hsin19/actions).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: on-failure
+
+  # Squash-merges green Dependabot PRs through hsin19/actions once `check` and
+  # `dependency-review` pass. Groups ending in `-manual` are left for human review.
+  # AUTOMERGE_TOKEN must be a Dependabot secret (not Actions) so Dependabot runs can read it.
+  auto-merge:
+    needs: [check, dependency-review]
+    uses: hsin19/actions/.github/workflows/dependabot-automerge.yml@v1
+    secrets:
+      token: ${{ secrets.AUTOMERGE_TOKEN }}
