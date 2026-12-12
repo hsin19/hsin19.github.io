@@ -8,11 +8,12 @@
     "location": "Taipei, Taiwan",
     "summary": "Backend and platform engineering for a multi-brand B2C back-office platform — owning .NET payment, bonus, and campaign services alongside Kubernetes security, CI/CD, and observability.",
     "highlights": [
-      "Proposed and led the move from end-of-life .NET 6 (and .NET 9) to .NET 10 across 8 production repos (242 projects) — 31 production deployments, no rollbacks — and hardened Kubernetes ingress to take internal docs and metrics endpoints off the public internet.",
-      "Eliminated silent Elasticsearch log loss by reproducing 5 mapping conflicts locally and shipping a Logstash dead-letter + alerting pipeline into SRE infrastructure — caught 4 dropping services on day one, prompted 30+ fixes from 6 teammates, and brought drop alerts to zero.",
-      "Standardized team delivery and security: built a shared GitLab CI .NET test component and an ArgoCD sync-failure gate, and replaced static cloud keys with Vault + GCP Workload Identity Federation.",
-      "Shipped a cross-BU real-time odds pipeline in under 2 months, then moved ~3M msgs/day of Kafka traffic to a 3-replica cluster in three reversible phases without interrupting the business.",
-      "Automated monthly tier payouts, replacing ~1,200 manual ops entries; built self-serve AI investigation tools (DB / ELK) used by 60+ colleagues with 94% repeat use."
+      "Upgraded 8 production repos (242 projects) from EOL .NET 6/9 to .NET 10 — 31 production deployments with zero rollbacks.",
+      "Drove silent Elasticsearch log drops to zero by shipping a Logstash dead-letter and alerting pipeline — caught 4 dropping services on day one and prompted 30+ fixes from 6 teammates.",
+      "Hardened Kubernetes and CI/CD delivery: removed internal docs and metrics from the public internet, replaced static cloud keys with Vault + GCP WIF, and added a shared .NET CI test component plus ArgoCD sync-failure gate.",
+      "Shipped a cross-BU real-time odds pipeline in under 2 months, then migrated ~3M msgs/day of Kafka traffic to a 3-replica cluster across three reversible phases with zero downtime.",
+      "Replaced ~1,200 manual monthly tier payouts with an automated settlement and ops-review workflow.",
+      "Built self-serve AI investigation tools (DB / ELK) adopted by 60+ colleagues with 94% repeat use."
     ],
     "stack": ["C#", ".NET 10", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
     "kind": "work",
@@ -28,10 +29,10 @@
     "location": "Taipei, Taiwan",
     "summary": "Backend engineer on a B2B sportsbook platform — owned resilient real-time odds ingestion, API gateway modernization, and production observability.",
     "highlights": [
-      "Kept real-time odds ingestion running under a no-direct-egress network policy: designed a forwarding relay that took each request in an HTTP body and fanned it out to a pool of VPN-egress workers for IP rotation, and reverse-engineered third-party REST and WebSocket feeds.",
+      "Kept real-time odds ingestion running under a no-direct-egress policy by building an HTTP-to-VPN forwarding relay pool for IP rotation and reverse-engineering third-party REST/WebSocket feeds.",
       "Profiled the league-season scheduler with dotTrace and cut a full run from 373 s to 11 s.",
-      "Modernized legacy .NET services by introducing a YARP API Gateway, containerizing workloads with Docker + GitLab CI/CD, and scaling data flow with Redis caching and Kafka streaming.",
-      "Established end-to-end observability (OpenTelemetry, Prometheus, Grafana, Jaeger) alongside unit, integration, and E2E test suites to shorten incident triage and stabilize releases."
+      "Modernized legacy .NET services behind a YARP API Gateway, containerized workloads with Docker + GitLab CI/CD, and scaled data flow with Redis caching and Kafka streaming.",
+      "Built end-to-end observability (OpenTelemetry, Prometheus, Grafana, Jaeger) plus unit, integration, and E2E test suites to speed up incident triage and stabilize releases."
     ],
     "stack": ["C#", ".NET", "YARP", "Docker", "GitLab CI", "Redis", "Kafka", "OpenTelemetry", "Grafana"],
     "kind": "work",
