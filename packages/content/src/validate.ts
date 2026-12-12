@@ -123,6 +123,7 @@ function validateProjects(): void {
             assertIcon(f?.icon, `${label}.featured.icon`);
             assertNonEmptyString(f?.tint, `${label}.featured.tint`);
             assertNonEmptyString(f?.visual, `${label}.featured.visual`);
+            assertNonEmptyString(f?.proves, `${label}.featured.proves`);
             assertNonEmptyString(f?.architecture, `${label}.featured.architecture`);
         }
     }

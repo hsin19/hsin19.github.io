@@ -35,6 +35,7 @@ export interface FeaturedProjectMeta {
     icon: IconId;
     tint: string;
     visual: ProjectVisualId;
+    proves: string;
     architecture: string;
 }
 

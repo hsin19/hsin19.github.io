@@ -36,14 +36,17 @@ export default function WorkSection() {
         <section id="work" ref={sectionRef} className="border-t border-white/[0.08] py-20 sm:py-28">
             <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 <div className="mb-12 flex flex-wrap items-end justify-between gap-4 sm:mb-16">
-                    <div>
-                        <p className="font-mono text-[11px] tracking-[0.2em] text-signal uppercase">Selected Work</p>
+                    <div className="max-w-2xl">
+                        <p className="font-mono text-[11px] tracking-[0.2em] text-signal uppercase">Proof of Practice</p>
                         <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
-                            Built for real use.
+                            Systems you can inspect.
                         </h2>
+                        <p className="mt-3 text-sm leading-relaxed text-ink-2">
+                            Production company work stays behind NDAs. These are the live systems, architecture decision records, and GitOps practices I build and operate in the open.
+                        </p>
                     </div>
                     <p className="font-mono text-xs tracking-[0.14em] text-ink-3 uppercase">
-                        0{featured.length} FEATURED · 0{archive.length} ARCHIVE
+                        {String(featured.length).padStart(2, "0")} FEATURED · {String(archive.length).padStart(2, "0")} ARCHIVE
                     </p>
                 </div>
 
@@ -56,7 +59,7 @@ export default function WorkSection() {
                             <div className="flex flex-col justify-between gap-6 lg:col-span-5">
                                 <div>
                                     <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] text-ink-3 uppercase">
-                                        <span className="text-ink">0{index + 1}</span>
+                                        <span className="text-ink">{String(index + 1).padStart(2, "0")}</span>
                                         <span className="text-white/20">/</span>
                                         <span>{project.category}</span>
                                         <span className="ml-auto">{project.year}</span>
@@ -66,13 +69,32 @@ export default function WorkSection() {
                                         {project.name}
                                     </h3>
 
-                                    <p className="mt-3 text-base font-medium leading-snug text-ink/90">
+                                    {project.featured?.proves && (
+                                        <p className="mt-2.5 flex items-baseline gap-2 font-mono text-[11px] leading-relaxed tracking-[0.06em] text-signal/90">
+                                            <span className="shrink-0 text-ink-3 uppercase">Proves</span>
+                                            <span className="shrink-0 text-white/20">/</span>
+                                            <span>{project.featured.proves}</span>
+                                        </p>
+                                    )}
+
+                                    <p className="mt-3 text-sm font-medium leading-snug text-ink/90 sm:text-base">
                                         {project.kicker}
                                     </p>
 
-                                    <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                                        {project.description}
-                                    </p>
+                                    {project.highlights && project.highlights.length > 0 ? (
+                                        <ul className="mt-3.5 space-y-2 text-[13px] leading-relaxed text-ink-2">
+                                            {project.highlights.map(highlight => (
+                                                <li key={highlight} className="flex gap-2.5">
+                                                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-white/35" aria-hidden="true" />
+                                                    <span>{highlight}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="mt-3 text-sm leading-relaxed text-ink-2">
+                                            {project.description}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="space-y-5">
