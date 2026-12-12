@@ -1,5 +1,6 @@
 import type { IconId } from "@hsin19/content";
 import finchieIcon from "@hsin19/content/icons/finchie.svg";
+import homelabIcon from "@hsin19/content/icons/homelab.svg";
 import hopIcon from "@hsin19/content/icons/hop.svg";
 import sealIcon from "@hsin19/content/icons/seal.svg";
 import showMeWayIcon from "@hsin19/content/icons/show-me-way.svg";
@@ -7,6 +8,7 @@ import teamsGatewayIcon from "@hsin19/content/icons/teams-gateway.svg";
 
 export const ICONS: Record<IconId, string> = {
     "finchie": finchieIcon,
+    "homelab": homelabIcon,
     "hop": hopIcon,
     "seal": sealIcon,
     "show-me-way": showMeWayIcon,

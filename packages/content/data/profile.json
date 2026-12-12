@@ -3,12 +3,13 @@
   "nativeName": "葉信賢",
   "romanizedName": "Hsin-Hsien Yeh",
   "handle": "hsin19",
-  "role": "Software Engineer",
+  "role": "Backend & DevOps Engineer",
   "location": "Taiwan",
   "coordinates": "25.03°N 121.56°E",
   "timezone": "Asia/Taipei",
-  "lead": "I build small, sharp tools for my own life — then ship them so they hold up in the real world.",
-  "bio": "Started in C# control software for pharmaceutical packaging machines, moved across .NET back ends and distributed systems, and build personal infrastructure spanning Go, TypeScript, Svelte, and Cloudflare Workers. From self-hosted finance pipelines and offline travel companions to reverse-engineered messaging gateways.",
+  "focus": ["C#", ".NET", "DevOps", "SQL", "TypeScript", "Go"],
+  "lead": "I build production back ends in C# / .NET and the infrastructure that ships them — plus small, sharp tools for my own life.",
+  "bio": "Writing C# since 2017: from operator software for pharmaceutical packaging machines and factory MES, to sportsbook odds crawlers, to .NET services on Kubernetes — back-office APIs, promotion engines, payment and game-provider integrations, and the CI/CD behind them. Off the clock I run a GitOps homelab with zero open ports — OpenTofu, SOPS, locked off-site backups — and build in whatever fits: Go, TypeScript, Svelte, Cloudflare Workers, and AI agents wired in over MCP.",
   "email": "eric91343@gmail.com",
   "github": "https://github.com/hsin19",
   "linkedin": "https://www.linkedin.com/in/hsin19/",
@@ -16,19 +17,31 @@
   "skills": [
     {
       "group": "Languages",
-      "items": ["TypeScript", "C#", "Go", "Python", "SQL"]
+      "items": ["C#", "SQL", "TypeScript", "Go", "Python"]
+    },
+    {
+      "group": ".NET",
+      "items": ["ASP.NET Core", "ASP.NET MVC / .NET Framework", "EF Core / Dapper", ".NET Aspire", "Native AOT", "Hangfire", "Blazor / WinForms"]
+    },
+    {
+      "group": "DevOps & Platform",
+      "items": ["Kubernetes", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access", "Tailscale"]
+    },
+    {
+      "group": "Observability",
+      "items": ["OpenTelemetry", "Grafana / Alloy", "Prometheus", "ELK"]
+    },
+    {
+      "group": "Data & Messaging",
+      "items": ["MySQL", "SQL Server", "PostgreSQL", "Redis", "Kafka", "gRPC", "Web crawling"]
     },
     {
       "group": "Frontend",
-      "items": ["React 19", "Svelte 5", "Tailwind CSS", "Vite", "PWA"]
+      "items": ["React", "Vue", "Svelte 5", "Tailwind CSS", "Vite", "PWA"]
     },
     {
-      "group": "Backend & Edge",
-      "items": [".NET / Aspire", "Hono", "gRPC", "Cloudflare Workers", "PostgreSQL"]
-    },
-    {
-      "group": "Infrastructure",
-      "items": ["Docker", "Cloudflare Tunnel & Access", "GitHub Actions", "OpenTelemetry", "Linux"]
+      "group": "AI Tooling",
+      "items": ["MCP servers", "Agent skills", "Claude Code"]
     }
   ]
 }

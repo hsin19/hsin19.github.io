@@ -45,7 +45,7 @@ export default function HeroSection() {
                         <span>{profile.role} · {profile.location}</span>
                     </div>
                     <span className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
-                        GO / .NET / TYPESCRIPT / EDGE
+                        {profile.focus.join(" / ")}
                     </span>
                 </div>
 

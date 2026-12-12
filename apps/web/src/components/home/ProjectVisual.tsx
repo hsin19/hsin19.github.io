@@ -139,6 +139,50 @@ function TeamsGatewaySchematic({ tint }: { tint: string; }) {
     );
 }
 
+function HomelabSchematic({ tint }: { tint: string; }) {
+    const layers = [
+        { label: "EDGE", value: "CF Tunnel · Access", note: "0 open ports" },
+        { label: "HOST", value: "Mac mini · Compose", note: "Segmented networks" },
+        { label: "OBSERVE", value: "Alloy → Grafana", note: "Metrics · Logs · RUM" },
+    ];
+    const pipeline = ["git push", "validate", "runner deploy", "reconcile"];
+
+    return (
+        <div className="flex h-full flex-col justify-between gap-3">
+            <div className="grid grid-cols-3 gap-2 font-mono text-[10px]">
+                {layers.map(layer => (
+                    <div key={layer.label} className="border border-white/10 bg-void/70 p-2.5">
+                        <span className="block tracking-wider text-ink-3 uppercase">{layer.label}</span>
+                        <span className="mt-1 block text-ink">{layer.value}</span>
+                        <span className="mt-0.5 block text-ink-3">{layer.note}</span>
+                    </div>
+                ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border border-white/10 bg-void/65 px-3 py-2.5 font-mono text-[10px] uppercase">
+                <span className="mr-1 tracking-wider text-ink-3">GITOPS</span>
+                {pipeline.map((step, index) => (
+                    <span key={step} className="flex items-center gap-2">
+                        {index > 0 && <span style={{ color: tint }}>→</span>}
+                        <span className="text-ink">{step}</span>
+                    </span>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
+                <div className="border border-white/10 bg-void/65 px-3 py-2.5">
+                    <span className="block text-ink-3 uppercase">SECRETS · IAC</span>
+                    <span className="mt-1 block text-ink">SOPS + age · OpenTofu</span>
+                </div>
+                <div className="border bg-void/65 px-3 py-2.5" style={{ borderColor: `${tint}55` }}>
+                    <span className="block text-ink-3 uppercase">BACKUPS · R2</span>
+                    <span className="mt-1 block" style={{ color: tint }}>Encrypted · Bucket-locked</span>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
     const [spot, setSpot] = useState({ x: 65, y: 35, active: false });
 
@@ -183,6 +227,7 @@ export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
 
             <div className="relative z-10 flex-1">
                 {meta.visual === "finchie" && <FinchieSchematic tint={meta.tint} />}
+                {meta.visual === "homelab" && <HomelabSchematic tint={meta.tint} />}
                 {meta.visual === "show-me-way" && <ShowMeWaySchematic tint={meta.tint} />}
                 {meta.visual === "teams-gateway" && <TeamsGatewaySchematic tint={meta.tint} />}
             </div>

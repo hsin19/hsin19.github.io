@@ -1,18 +1,9 @@
 [
   {
-    "id": "show-me-way",
-    "name": "Show Me Way",
-    "note": "Offline YAML travel PWA",
-    "href": "https://trip.hsin19.com",
-    "icon": "show-me-way",
-    "scope": "public",
-    "showInHero": true
-  },
-  {
     "id": "finchie",
     "name": "Finchie",
     "note": "Self-hosted personal finance",
-    "href": "https://github.com/hsin19/finchie",
+    "href": "https://finchie.hsin19.com",
     "icon": "finchie",
     "scope": "homelab",
     "showInHero": true
@@ -21,9 +12,19 @@
     "id": "teams-gateway",
     "name": "teams-gateway",
     "note": "Teams HTTP/SSE/MCP bridge",
-    "href": "https://github.com/hsin19/teams-gateway",
+    "href": "https://teams.hsin19.com",
+    "healthUrl": "https://teams.hsin19.com/health",
     "icon": "teams-gateway",
     "scope": "homelab",
+    "showInHero": true
+  },
+  {
+    "id": "show-me-way",
+    "name": "Show Me Way",
+    "note": "Offline YAML travel PWA",
+    "href": "https://trip.hsin19.com",
+    "icon": "show-me-way",
+    "scope": "public",
     "showInHero": true
   },
   {

@@ -97,6 +97,11 @@ export default function WorkSection() {
                                                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                                             </a>
                                         ))}
+                                        {project.private && (
+                                            <span className="inline-flex items-center border border-dashed border-white/15 px-4 py-2 font-mono text-xs tracking-[0.08em] text-ink-3 uppercase">
+                                                Private repo
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                             </div>

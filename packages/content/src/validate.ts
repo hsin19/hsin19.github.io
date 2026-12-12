@@ -64,6 +64,14 @@ function validateProfile(): void {
     assertUrl(data.linkedin, "profile.linkedin");
     assertUrl(data.source, "profile.source");
 
+    if (!Array.isArray(data.focus) || data.focus.length === 0) {
+        errors.push("profile.focus must be a non-empty array");
+    } else {
+        for (const [i, item] of data.focus.entries()) {
+            assertNonEmptyString(item, `profile.focus[${i}]`);
+        }
+    }
+
     if (!Array.isArray(data.skills) || data.skills.length === 0) {
         errors.push("profile.skills must be a non-empty array");
     } else {
@@ -101,8 +109,8 @@ function validateProjects(): void {
         if (!Array.isArray(p?.stack) || p.stack.length === 0) {
             errors.push(`${label}.stack must be a non-empty string array`);
         }
-        if (!Array.isArray(p?.links) || p.links.length === 0) {
-            errors.push(`${label}.links must be a non-empty array`);
+        if (!Array.isArray(p?.links) || (p.links.length === 0 && p?.private !== true)) {
+            errors.push(`${label}.links must be a non-empty array (or set "private": true for a closed-source project)`);
         } else {
             for (const [j, link] of p.links.entries()) {
                 const l = link as Record<string, unknown>;
@@ -127,6 +135,8 @@ function validateExperience(): void {
         return;
     }
     const ids = new Set<string>();
+    const endedGroups = new Set<string>();
+    let previousGroup: string | undefined;
     for (const [i, entry] of raw.entries()) {
         const item = entry as Record<string, unknown>;
         const label = `experience[${i}]`;
@@ -135,6 +145,13 @@ function validateExperience(): void {
             ids.add(item.id);
         }
         assertNonEmptyString(item?.org, `${label}.org`);
+        if (item?.group !== undefined) assertNonEmptyString(item.group, `${label}.group`);
+        const group = typeof item?.group === "string" ? item.group : undefined;
+        if (group !== undefined && group !== previousGroup && endedGroups.has(group)) {
+            errors.push(`${label}.group "${group}" must sit next to the other entries of that group, or the timeline splits the tenure in two`);
+        }
+        if (previousGroup !== undefined && previousGroup !== group) endedGroups.add(previousGroup);
+        previousGroup = group;
         assertNonEmptyString(item?.role, `${label}.role`);
         assertNonEmptyString(item?.start, `${label}.start`);
         assertNonEmptyString(item?.summary, `${label}.summary`);

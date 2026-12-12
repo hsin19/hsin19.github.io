@@ -1,6 +1,6 @@
-export type IconId = "finchie" | "hop" | "seal" | "show-me-way" | "teams-gateway";
+export type IconId = "finchie" | "homelab" | "hop" | "seal" | "show-me-way" | "teams-gateway";
 
-export type ProjectVisualId = "finchie" | "show-me-way" | "teams-gateway";
+export type ProjectVisualId = "finchie" | "homelab" | "show-me-way" | "teams-gateway";
 
 export interface SkillGroup {
     group: string;
@@ -16,6 +16,7 @@ export interface Profile {
     location: string;
     coordinates: string;
     timezone: string;
+    focus: string[];
     lead: string;
     bio: string;
     email: string;
@@ -47,6 +48,8 @@ export interface Project {
     stack: string[];
     year: number;
     links: ProjectLink[];
+    /** Source stays closed: `links` may be empty and the page shows a private-repo tag instead. */
+    private?: boolean;
     featured?: FeaturedProjectMeta;
     resume?: boolean;
 }
@@ -56,6 +59,8 @@ export type ExperienceKind = "work" | "education";
 export interface ExperienceEntry {
     id: string;
     org: string;
+    /** Companies within one group; adjacent entries sharing it render as one tenure joined by a transfer marker. */
+    group?: string;
     role: string;
     start: string;
     end?: string;

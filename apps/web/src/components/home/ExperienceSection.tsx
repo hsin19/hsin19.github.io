@@ -1,10 +1,94 @@
 import { useGSAP } from "@gsap/react";
 import {
     experience,
+    type ExperienceEntry,
     profile,
 } from "@hsin19/content";
 import gsap from "gsap";
-import { useRef } from "react";
+import {
+    Fragment,
+    useRef,
+} from "react";
+
+interface TimelineBlock {
+    group?: string;
+    entries: ExperienceEntry[];
+}
+
+function toBlocks(entries: ExperienceEntry[]): TimelineBlock[] {
+    const blocks: TimelineBlock[] = [];
+    for (const item of entries) {
+        const last = blocks.at(-1);
+        if (item.group !== undefined && last?.group === item.group) {
+            last.entries.push(item);
+        } else {
+            blocks.push({ group: item.group, entries: [item] });
+        }
+    }
+    return blocks;
+}
+
+function ExperienceCard({ item, current }: { item: ExperienceEntry; current: boolean; }) {
+    return (
+        <div
+            className={`path-entry relative border border-white/[0.08] bg-surface/65 p-5 sm:p-6 ${item.draft ? "border-dashed border-seal/60" : ""}`}
+        >
+            <span
+                className={`absolute top-6 -left-[27px] h-2.5 w-2.5 rounded-full border sm:-left-[39px] ${
+                    current
+                        ? "border-signal bg-signal shadow-[0_0_12px_rgba(61,220,132,0.7)]"
+                        : item.kind === "education"
+                        ? "border-white/40 bg-void"
+                        : "border-signal/70 bg-void"
+                }`}
+                aria-hidden="true"
+            />
+
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-display text-xl font-bold tracking-tight text-ink">
+                    {item.org}
+                </h3>
+                <span className="font-mono text-[11px] tracking-[0.08em] text-ink-3 uppercase">
+                    {item.start} — {item.end ?? "Present"}
+                </span>
+            </div>
+
+            <p className="mt-1 font-mono text-xs text-signal/90">
+                {item.role}
+                {item.location ? ` · ${item.location}` : ""}
+            </p>
+
+            <p className="mt-3 text-sm leading-relaxed text-ink-2">
+                {item.summary}
+            </p>
+
+            {item.stack && item.stack.length > 0 && (
+                <p className="mt-4 font-mono text-[11px] tracking-[0.06em] text-ink-3 uppercase">
+                    {item.stack.join(" / ")}
+                </p>
+            )}
+
+            {import.meta.env.DEV && item.todo && (
+                <p className="mt-3 border-t border-dashed border-seal/40 pt-2.5 font-mono text-[11px] text-seal">
+                    DEV TODO: {item.todo}
+                </p>
+            )}
+        </div>
+    );
+}
+
+function TransferMark({ to }: { to: ExperienceEntry; }) {
+    return (
+        <div className="relative flex items-center gap-2 py-3 pl-1 font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">
+            <span
+                className="absolute top-1/2 -left-[26px] h-2 w-2 -translate-y-1/2 rotate-45 border border-signal/70 bg-void sm:-left-[38px]"
+                aria-hidden="true"
+            />
+            <span className="text-signal/80">↑</span>
+            <span>Intra-group transfer · {to.start}</span>
+        </div>
+    );
+}
 
 export default function ExperienceSection() {
     const sectionRef = useRef<HTMLElement>(null);
@@ -95,53 +179,34 @@ export default function ExperienceSection() {
                             aria-hidden="true"
                         />
 
-                        {visibleEntries.map((item, index) => (
-                            <li
-                                key={item.id}
-                                className={`path-entry relative border border-white/[0.08] bg-surface/65 p-5 sm:p-6 ${item.draft ? "border-dashed border-seal/60" : ""}`}
-                            >
-                                <span
-                                    className={`absolute top-6 -left-[27px] h-2.5 w-2.5 rounded-full border sm:-left-[39px] ${
-                                        index === 0
-                                            ? "border-signal bg-signal shadow-[0_0_12px_rgba(61,220,132,0.7)]"
-                                            : item.kind === "education"
-                                            ? "border-white/40 bg-void"
-                                            : "border-signal/70 bg-void"
-                                    }`}
-                                    aria-hidden="true"
-                                />
+                        {toBlocks(visibleEntries).map(block => {
+                            const [newest] = block.entries;
+                            const oldest = block.entries.at(-1);
+                            if (!newest || !oldest) return null;
 
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <h3 className="font-display text-xl font-bold tracking-tight text-ink">
-                                        {item.org}
-                                    </h3>
-                                    <span className="font-mono text-[11px] tracking-[0.08em] text-ink-3 uppercase">
-                                        {item.start} — {item.end ?? "Present"}
-                                    </span>
-                                </div>
+                            if (block.entries.length === 1) {
+                                return (
+                                    <li key={newest.id}>
+                                        <ExperienceCard item={newest} current={newest === visibleEntries[0]} />
+                                    </li>
+                                );
+                            }
 
-                                <p className="mt-1 font-mono text-xs text-signal/90">
-                                    {item.role}
-                                    {item.location ? ` · ${item.location}` : ""}
-                                </p>
-
-                                <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                                    {item.summary}
-                                </p>
-
-                                {item.stack && item.stack.length > 0 && (
-                                    <p className="mt-4 font-mono text-[11px] tracking-[0.06em] text-ink-3 uppercase">
-                                        {item.stack.join(" / ")}
-                                    </p>
-                                )}
-
-                                {import.meta.env.DEV && item.todo && (
-                                    <p className="mt-3 border-t border-dashed border-seal/40 pt-2.5 font-mono text-[11px] text-seal">
-                                        DEV TODO: {item.todo}
-                                    </p>
-                                )}
-                            </li>
-                        ))}
+                            return (
+                                <li key={newest.id}>
+                                    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] tracking-[0.16em] uppercase">
+                                        <span className="text-ink">{block.group}</span>
+                                        <span className="text-ink-3">{oldest.start} — {newest.end ?? "Present"}</span>
+                                    </div>
+                                    {block.entries.map((item, index) => (
+                                        <Fragment key={item.id}>
+                                            {index > 0 && <TransferMark to={block.entries[index - 1] ?? item} />}
+                                            <ExperienceCard item={item} current={item === visibleEntries[0]} />
+                                        </Fragment>
+                                    ))}
+                                </li>
+                            );
+                        })}
                     </ol>
                 </div>
             </div>

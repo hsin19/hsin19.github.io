@@ -1,4 +1,5 @@
 import {
+    experience,
     profile,
     services,
 } from "@hsin19/content";
@@ -111,7 +112,10 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             group: "Navigation",
             label: "Experience Path",
             detail: "Career timeline & background",
-            keywords: "experience timeline path onelab chroma cvc immense tunghai freelance",
+            keywords: [
+                "experience timeline path",
+                ...experience.map(item => `${item.id} ${item.org} ${item.group ?? ""}`),
+            ].join(" ").toLowerCase(),
             kind: "section",
             run: () => scrollToSection("path"),
         },
