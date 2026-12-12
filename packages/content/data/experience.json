@@ -13,7 +13,7 @@
       "Hardened Kubernetes and CI/CD delivery: removed internal docs and metrics from the public internet, replaced static cloud keys with Vault + GCP WIF, and added a shared .NET CI test component plus ArgoCD sync-failure gate.",
       "Shipped a cross-BU real-time odds pipeline in under 2 months, then migrated ~3M msgs/day of Kafka traffic to a 3-replica cluster across three reversible phases with zero downtime.",
       "Replaced ~1,200 manual monthly tier payouts with an automated settlement and ops-review workflow.",
-      "Built self-serve AI investigation tools (DB / ELK) adopted by 60+ colleagues with 94% repeat use."
+      "Proposed the internal Claude Code plugin marketplace and catalyzed ~90% org-wide adoption (60+ colleagues, 94% repeat use) by shipping zero-setup DB/ELK investigation skills and migrating them to remote distribution."
     ],
     "stack": ["C#", ".NET 10", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
     "kind": "work",
