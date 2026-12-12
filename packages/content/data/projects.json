@@ -59,7 +59,7 @@
     "description": "Production-grade personal infrastructure running Finchie, teams-gateway, and AI agents behind Cloudflare Tunnel & Access. Infrastructure, secrets, observability, and backups are all managed as code with blast-radius isolation and automated drift/upgrade guards.",
     "highlights": [
       "Zero-open-port GitOps: Cloudflare Tunnel + Access/WAF at the edge, OpenTofu with weekly drift checks, and push-to-deploy reconciliation on a self-hosted runner.",
-      "Blast-radius secret isolation via 3-tier SOPS + age keys (CI cannot read runtime secrets; host cannot read IaC creds), plaintext CI guards, pinned images, and SHA-pinned workflows.",
+      "Blast-radius secret isolation via 3-tier SOPS + age keys (CI cannot read runtime secrets; host cannot read IaC creds), plaintext CI guards, pinned images, SHA-pinned workflows, and safe Dependabot auto-merge via shared GitHub Actions.",
       "Backup-gated schema upgrades, nightly age-encrypted backups to a bucket-locked R2 bucket, and full Grafana Cloud observability (metrics, logs, OTLP, RUM, alerts as code)."
     ],
     "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],
@@ -98,6 +98,22 @@
       "proves": "Pragmatic product execution · Client-side E2E cryptography",
       "architecture": "YAML Schema -> Offline PWA -> Google Drive Sync + E2E Share Link"
     },
+    "resume": true
+  },
+  {
+    "id": "actions",
+    "name": "actions",
+    "category": "Reusable CI/CD Workflows",
+    "kicker": "Reusable Dependabot auto-merge workflow: stale-base rebase guard, SHA-pinned squash, and -manual deploy gates.",
+    "description": "Shared GitHub Actions workflow consumed across personal repositories to automate dependency updates safely. Checks whether the base branch moved since PR checks ran (rebasing instead of landing an untested merge tree), pins squash merges to the checked head SHA, triggers post-merge deploys via a fine-grained PAT, and holds -manual groups (like deploy-only actions) for human review.",
+    "highlights": [
+      "Built a shared reusable Dependabot auto-merge workflow used across repositories: blocks merges when the base branch moves after checks (triggering rebase to prevent untested lockfile trees), pins squash merges to the verified head SHA, and holds -manual deploy-only groups for human review."
+    ],
+    "stack": ["GitHub Actions", "Dependabot", "CI/CD"],
+    "year": 2026,
+    "links": [
+      { "label": "Source", "href": "https://github.com/hsin19/actions" }
+    ],
     "resume": true
   },
   {
