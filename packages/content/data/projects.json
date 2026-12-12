@@ -3,18 +3,18 @@
     "id": "finchie",
     "name": "Finchie",
     "category": "Personal Finance Platform",
-    "kicker": "Self-hosted statement ingestion, reconciliation, and investment ledger (~57k LOC, 26 ADRs).",
+    "kicker": "Self-hosted statement ingestion, reconciliation, and investment ledger.",
     "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger. Five apps: a Go API embedding a SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker, and an auto-generated CLI for AI agents.",
     "highlights": [
       "Immutable-source Go + Python gRPC + PostgreSQL pipeline that reconciles every parsed statement against printed totals across 8 Taiwanese institutions.",
       "Hands-free ingestion via Cloudflare Email Workers, bank-specific PDF decryption, OCR for image-only statements, and full container E2E tests with synthetic statements.",
-      "Every architectural trade-off documented in 26 ADRs; released as multi-arch GHCR images behind Cloudflare Tunnel & Access with a contract-generated CLI for AI agents."
+      "Architectural trade-offs documented in ADRs; released as multi-arch GHCR images behind Cloudflare Tunnel & Access with a contract-generated CLI for AI agents."
     ],
     "stack": ["Go", "Python", "gRPC", "PostgreSQL", "SvelteKit", "Cloudflare Workers"],
     "year": 2026,
     "links": [
       { "label": "Source", "href": "https://github.com/hsin19/finchie" },
-      { "label": "26 ADRs", "href": "https://github.com/hsin19/finchie/tree/main/docs/adr" }
+      { "label": "ADRs", "href": "https://github.com/hsin19/finchie/tree/main/docs/adr" }
     ],
     "featured": {
       "icon": "finchie",
@@ -29,18 +29,18 @@
     "id": "teams-gateway",
     "name": "teams-gateway",
     "category": "Protocol Bridge & MCP Server",
-    "kicker": "Personal Microsoft Teams wrapped into an HTTP/SSE gateway, Native AOT Slack relay, and MCP server (13 ADRs).",
+    "kicker": "Personal Microsoft Teams wrapped into an HTTP/SSE gateway, Native AOT Slack relay, and MCP server.",
     "description": "Personal Microsoft Teams ships no official bot API or webhooks. This .NET Aspire monorepo bridges a dedicated account into a REST + SSE event stream, pairs it with a Native AOT bidirectional Slack relay (including edit/delete sync), and exposes a native /mcp endpoint for AI agents.",
     "highlights": [
       "Reverse-engineered personal Teams Trouter real-time events into a single-writer .NET HTTP/SSE gateway with SQLite/PostgreSQL auto-migrations and OpenTelemetry.",
       "Shipped a non-root chiseled Native AOT container (no Dockerfile, SDK-built) for bidirectional Teams <-> Slack sync including edits and deletions.",
-      "Exposed a native /mcp endpoint and Python SDK so AI agents and scripts can subscribe and reply over plain HTTP, with 13 ADRs covering auth, schema, and resilience."
+      "Exposed a native /mcp endpoint and Python SDK so AI agents and scripts can subscribe and reply over plain HTTP, with ADRs covering auth, schema, and resilience."
     ],
     "stack": ["C#", ".NET", "Aspire", "Native AOT", "SSE", "MCP", "OpenTelemetry"],
     "year": 2026,
     "links": [
       { "label": "Source", "href": "https://github.com/hsin19/teams-gateway" },
-      { "label": "13 ADRs", "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr" }
+      { "label": "ADRs", "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr" }
     ],
     "featured": {
       "icon": "teams-gateway",
@@ -58,11 +58,11 @@
     "kicker": "One Mac mini, zero open ports — every infra, secret, and service change ships as a PR.",
     "description": "Production-grade personal infrastructure running Finchie, teams-gateway, and AI agents behind Cloudflare Tunnel & Access. Infrastructure, secrets, observability, and backups are all managed as code with blast-radius isolation and automated drift/upgrade guards.",
     "highlights": [
-      "Zero-open-port GitOps: Cloudflare Tunnel + Access/WAF at the edge, OpenTofu with weekly drift checks, Tailscale ACLs via GitHub OIDC, and push-to-deploy reconciliation on a self-hosted runner.",
+      "Zero-open-port GitOps: Cloudflare Tunnel + Access/WAF at the edge, OpenTofu with weekly drift checks, and push-to-deploy reconciliation on a self-hosted runner.",
       "Blast-radius secret isolation via 3-tier SOPS + age keys (CI cannot read runtime secrets; host cannot read IaC creds), plaintext CI guards, pinned images, and SHA-pinned workflows.",
       "Backup-gated schema upgrades, nightly age-encrypted backups to a bucket-locked R2 bucket, and full Grafana Cloud observability (metrics, logs, OTLP, RUM, alerts as code)."
     ],
-    "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy", "Tailscale"],
+    "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],
     "year": 2026,
     "links": [],
     "private": true,

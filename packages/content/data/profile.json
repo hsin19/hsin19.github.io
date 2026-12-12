@@ -25,7 +25,7 @@
     },
     {
       "group": "DevOps & SRE",
-      "items": ["Kubernetes", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access", "Tailscale"]
+      "items": ["Kubernetes", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access"]
     },
     {
       "group": "Observability",
