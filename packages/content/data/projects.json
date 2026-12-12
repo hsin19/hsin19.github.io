@@ -3,14 +3,14 @@
     "id": "finchie",
     "name": "Finchie",
     "category": "Personal Finance Platform",
-    "kicker": "Self-hosted statement ingestion, reconciliation, and investment ledger.",
-    "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger. Five apps: a Go API embedding a SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker, and an auto-generated CLI for AI agents.",
+    "kicker": "Self-hosted statement ingestion, reconciliation, and SvelteKit PWA finance ledger.",
+    "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger. Five apps: a Go API embedding an installable SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker, and an auto-generated CLI for AI agents.",
     "highlights": [
-      "Immutable-source Go + Python gRPC + PostgreSQL pipeline that reconciles every parsed statement against printed totals across 8 Taiwanese institutions.",
-      "Hands-free ingestion via Cloudflare Email Workers, bank-specific PDF decryption, OCR for image-only statements, and full container E2E tests with synthetic statements.",
-      "Architectural trade-offs documented in ADRs; released as multi-arch GHCR images behind Cloudflare Tunnel & Access with a contract-generated CLI for AI agents."
+      "Embedded SvelteKit PWA (installable to home screen with push notifications) for net-worth tracking, bills, transactions, investment returns, and in-browser viewing of decrypted PDF statements.",
+      "Immutable-source Go + Python gRPC + PostgreSQL pipeline reconciling bank, card, and crypto statements across 8 Taiwanese institutions via Cloudflare Email Workers, PDF decryption, and OCR.",
+      "Architectural trade-offs documented in ADRs; shipped as multi-arch GHCR images behind Cloudflare Tunnel & Access with container E2E tests and a contract-generated CLI for AI agents."
     ],
-    "stack": ["Go", "Python", "gRPC", "PostgreSQL", "SvelteKit", "Cloudflare Workers"],
+    "stack": ["Go", "SvelteKit", "Python", "gRPC", "PostgreSQL", "Cloudflare Workers"],
     "year": 2026,
     "links": [
       { "label": "Source", "href": "https://github.com/hsin19/finchie" },
@@ -20,14 +20,14 @@
       "icon": "finchie",
       "tint": "#ffb020",
       "visual": "finchie",
-      "proves": "Backend system design · Data integrity · Architecture discipline",
-      "architecture": "CF Access -> Tunnel -> Go API + SvelteKit -> gRPC -> Python OCR"
+      "proves": "Full-stack system design · Data integrity · Architecture discipline",
+      "architecture": "SvelteKit PWA -> CF Access + Tunnel -> Go API + Postgres -> gRPC OCR"
     },
     "resume": true
   },
   {
     "id": "teams-gateway",
-    "name": "teams-gateway",
+    "name": "Teams Gateway",
     "category": "Protocol Bridge & MCP Server",
     "kicker": "Personal Microsoft Teams wrapped into an HTTP/SSE gateway, Native AOT Slack relay, and MCP server.",
     "description": "Personal Microsoft Teams ships no official bot API or webhooks. This .NET Aspire monorepo bridges a dedicated account into a REST + SSE event stream, pairs it with a Native AOT bidirectional Slack relay (including edit/delete sync), and exposes a native /mcp endpoint for AI agents.",
@@ -53,10 +53,10 @@
   },
   {
     "id": "homelab",
-    "name": "homelab",
+    "name": "Homelab",
     "category": "GitOps Infrastructure",
     "kicker": "One Mac mini, zero open ports — every infra, secret, and service change ships as a PR.",
-    "description": "Production-grade personal infrastructure running Finchie, teams-gateway, and AI agents behind Cloudflare Tunnel & Access. Infrastructure, secrets, observability, and backups are all managed as code with blast-radius isolation and automated drift/upgrade guards.",
+    "description": "Production-grade personal infrastructure running Finchie, Teams Gateway, and AI agents behind Cloudflare Tunnel & Access. Infrastructure, secrets, observability, and backups are all managed as code with blast-radius isolation and automated drift/upgrade guards.",
     "highlights": [
       "Zero-open-port GitOps: Cloudflare Tunnel + Access/WAF at the edge, OpenTofu with weekly drift checks, and push-to-deploy reconciliation on a self-hosted runner.",
       "Blast-radius secret isolation via 3-tier SOPS + age keys (CI cannot read runtime secrets; host cannot read IaC creds), plaintext CI guards, pinned images, SHA-pinned workflows, and safe Dependabot auto-merge via shared GitHub Actions.",
@@ -102,7 +102,7 @@
   },
   {
     "id": "actions",
-    "name": "actions",
+    "name": "Shared Actions",
     "category": "Reusable CI/CD Workflows",
     "kicker": "Reusable Dependabot auto-merge workflow (~100+ PRs/mo across 5 repos): stale-base rebase guard, SHA-pinned squash, and -manual deploy gates.",
     "description": "Shared GitHub Actions workflow automating 100+ dependency PRs per month across 5 repositories. Checks whether the base branch moved since PR checks ran (rebasing instead of landing an untested merge tree), pins squash merges to the checked head SHA, triggers post-merge deploys via a fine-grained PAT, and holds -manual groups (like deploy-only actions) for human review.",
@@ -118,7 +118,7 @@
   },
   {
     "id": "hop",
-    "name": "hop",
+    "name": "Hop",
     "category": "Edge Utility",
     "kicker": "Short links and an end-to-end encrypted blob relay.",
     "description": "One Cloudflare Worker with two isolated trust levels: anonymous ciphertext drops that can never redirect, and admin-only short links. The decryption key stays in the URL fragment so the edge never sees plaintext.",
@@ -134,7 +134,7 @@
   },
   {
     "id": "dotfiles",
-    "name": "dotfiles",
+    "name": "Dotfiles",
     "category": "Developer Tooling",
     "kicker": "One-command macOS and Ubuntu environment bootstrap.",
     "description": "Bare-repo tracked workstation setup covering zsh, Ghostty, tmux, Brewfile, editor tooling, and an AI-assisted commit helper across macOS and Ubuntu.",

@@ -10,7 +10,7 @@
   },
   {
     "id": "teams-gateway",
-    "name": "teams-gateway",
+    "name": "Teams Gateway",
     "note": "Teams HTTP/SSE/MCP bridge",
     "href": "https://teams.hsin19.com",
     "healthUrl": "https://teams.hsin19.com/health",
@@ -29,7 +29,7 @@
   },
   {
     "id": "hop",
-    "name": "hop",
+    "name": "Hop",
     "note": "Encrypted relay & short links",
     "href": "https://github.com/hsin19/hop",
     "icon": "hop",

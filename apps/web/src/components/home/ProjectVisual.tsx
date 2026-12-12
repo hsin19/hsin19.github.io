@@ -12,22 +12,22 @@ function FinchieSchematic({ tint }: { tint: string; }) {
         <div className="flex h-full flex-col justify-between gap-4">
             <div className="grid grid-cols-3 gap-2 font-mono text-[10px] tracking-wider uppercase">
                 <div className="border border-white/10 bg-void/70 p-2.5">
+                    <span className="block text-ink-3">WEB PWA</span>
+                    <span className="mt-1 block" style={{ color: tint }}>SvelteKit · Push</span>
+                </div>
+                <div className="border border-white/10 bg-void/70 p-2.5">
+                    <span className="block text-ink-3">CORE API</span>
+                    <span className="mt-1 block text-ink">Go · Postgres</span>
+                </div>
+                <div className="border border-white/10 bg-void/70 p-2.5">
                     <span className="block text-ink-3">INGEST</span>
-                    <span className="mt-1 block text-ink">CF Email .eml</span>
-                </div>
-                <div className="border border-white/10 bg-void/70 p-2.5">
-                    <span className="block text-ink-3">PARSER</span>
-                    <span className="mt-1 block text-ink">gRPC · OCR</span>
-                </div>
-                <div className="border border-white/10 bg-void/70 p-2.5">
-                    <span className="block text-ink-3">LEDGER</span>
-                    <span className="mt-1 block" style={{ color: tint }}>RECONCILED</span>
+                    <span className="mt-1 block text-ink">.eml · gRPC OCR</span>
                 </div>
             </div>
 
             <div className="relative border border-white/10 bg-void/65 p-3.5">
                 <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-ink-3">
-                    <span>NET WORTH · STATEMENT RECONCILIATION</span>
+                    <span>NET WORTH · BILLS · RECONCILED LEDGER</span>
                     <span style={{ color: tint }}>Δ 0.00 TWD</span>
                 </div>
                 <svg viewBox="0 0 360 88" className="h-20 w-full overflow-visible" aria-hidden="true">
