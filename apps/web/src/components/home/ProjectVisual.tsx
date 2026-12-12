@@ -143,7 +143,7 @@ function HomelabSchematic({ tint }: { tint: string; }) {
     const layers = [
         { label: "EDGE", value: "CF Tunnel · Access", note: "0 open ports" },
         { label: "HOST", value: "Mac mini · Compose", note: "Segmented networks" },
-        { label: "OBSERVE", value: "Alloy → Grafana", note: "Metrics · Logs · RUM" },
+        { label: "OBSERVE", value: "Alloy → Grafana", note: "Metrics · Logs · Traces" },
     ];
     const pipeline = ["git push", "validate", "runner deploy", "reconcile"];
 

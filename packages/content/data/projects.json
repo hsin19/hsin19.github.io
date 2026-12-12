@@ -3,12 +3,13 @@
     "id": "finchie",
     "name": "Finchie",
     "category": "Personal Finance Platform",
-    "kicker": "Self-hosted statement ingestion, reconciliation, and SvelteKit PWA finance ledger.",
+    "kicker": "Self-hosted personal finance: statements arrive by email and land in one reconciled ledger.",
     "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger. Five apps: a Go API embedding an installable SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker, and an auto-generated CLI for AI agents.",
     "highlights": [
-      "Embedded SvelteKit PWA (installable to home screen with push notifications) for net-worth tracking, bills, transactions, investment returns, and in-browser viewing of decrypted PDF statements.",
-      "Immutable-source Go + Python gRPC + PostgreSQL pipeline reconciling bank, card, and crypto statements across 8 Taiwanese institutions via Cloudflare Email Workers, PDF decryption, and OCR.",
-      "Architectural trade-offs documented in ADRs; shipped as multi-arch GHCR images behind Cloudflare Tunnel & Access with container E2E tests and a contract-generated CLI for AI agents."
+      "Contract-first monorepo: Go API, Python parser, SvelteKit PWA, Cloudflare Email Worker, and an agent CLI.",
+      "gRPC (buf) aligns Go and Python; OpenAPI generates the Go server, TypeScript client, and CLI — CI fails on drift.",
+      "Originals stored as-is, and every statement reconciled against its printed total.",
+      "Statements from 8 Taiwanese institutions, encrypted and scanned PDFs included, tested end to end on the built images."
     ],
     "stack": ["Go", "SvelteKit", "Python", "gRPC", "PostgreSQL", "Cloudflare Workers"],
     "year": 2026,
@@ -29,12 +30,13 @@
     "id": "teams-gateway",
     "name": "Teams Gateway",
     "category": "Protocol Bridge & MCP Server",
-    "kicker": "Personal Microsoft Teams wrapped into an HTTP/SSE gateway, Native AOT Slack relay, and MCP server.",
+    "kicker": "Personal Microsoft Teams has no bot API, so this gateway gives it one.",
     "description": "Personal Microsoft Teams ships no official bot API or webhooks. This .NET Aspire monorepo bridges a dedicated account into a REST + SSE event stream, pairs it with a Native AOT bidirectional Slack relay (including edit/delete sync), and exposes a native /mcp endpoint for AI agents.",
     "highlights": [
-      "Reverse-engineered personal Teams Trouter real-time events into a single-writer .NET HTTP/SSE gateway with SQLite/PostgreSQL auto-migrations and OpenTelemetry.",
-      "Shipped a non-root chiseled Native AOT container (no Dockerfile, SDK-built) for bidirectional Teams <-> Slack sync including edits and deletions.",
-      "Exposed a native /mcp endpoint and Python SDK so AI agents and scripts can subscribe and reply over plain HTTP, with ADRs covering auth, schema, and resilience."
+      "Reverse-engineered Teams' real-time Trouter channel into a single-writer .NET gateway over REST and SSE.",
+      "Two-way Teams ↔ Slack relay as a Native AOT, chiseled non-root container — edits and deletes included.",
+      "Native /mcp endpoint for AI agents; orchestrated with .NET Aspire and traced with OpenTelemetry.",
+      "Three test layers: unit tests on faked sockets, functional tests on both SQLite and Postgres, and a daily live canary that round-trips real messages to catch undocumented Teams changes."
     ],
     "stack": ["C#", ".NET", "Aspire", "Native AOT", "SSE", "MCP", "OpenTelemetry"],
     "year": 2026,
@@ -46,7 +48,7 @@
       "icon": "teams-gateway",
       "tint": "#6e70c4",
       "visual": "teams-gateway",
-      "proves": ".NET depth · Protocol engineering · Observability & MCP",
+      "proves": ".NET depth · Reverse engineering · Test architecture",
       "architecture": "Teams Trouter -> .NET Gateway (REST/SSE/MCP) <-> Native AOT Slack Relay"
     },
     "resume": true
@@ -55,12 +57,13 @@
     "id": "homelab",
     "name": "Homelab",
     "category": "GitOps Infrastructure",
-    "kicker": "One Mac mini, zero open ports — every infra, secret, and service change ships as a PR.",
+    "kicker": "One Mac mini, zero open ports — every change ships as a pull request.",
     "description": "Production-grade personal infrastructure running Finchie, Teams Gateway, and AI agents behind Cloudflare Tunnel & Access. Infrastructure, secrets, observability, and backups are all managed as code with blast-radius isolation and automated drift/upgrade guards.",
     "highlights": [
-      "Zero-open-port GitOps: Cloudflare Tunnel + Access/WAF at the edge, OpenTofu with weekly drift checks, and push-to-deploy reconciliation on a self-hosted runner.",
-      "Blast-radius secret isolation via 3-tier SOPS + age keys (CI cannot read runtime secrets; host cannot read IaC creds), plaintext CI guards, pinned images, SHA-pinned workflows, and safe Dependabot auto-merge via shared GitHub Actions.",
-      "Backup-gated schema upgrades, nightly age-encrypted backups to a bucket-locked R2 bucket, and full Grafana Cloud observability (metrics, logs, OTLP, RUM, alerts as code)."
+      "Zero open ports: Cloudflare Tunnel, Access, and WAF in front of every service.",
+      "GitOps end to end — OpenTofu with weekly drift checks, push-to-deploy on a self-hosted runner.",
+      "SOPS + age keys split by blast radius: CI and the host can't read each other's secrets.",
+      "Backup-gated upgrades, nightly encrypted backups to bucket-locked R2, Grafana Cloud observability as code."
     ],
     "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],
     "year": 2026,
@@ -79,11 +82,13 @@
     "id": "show-me-way",
     "name": "Show Me Way",
     "category": "Offline-First Travel PWA",
-    "kicker": "A YAML-driven travel companion with inline editing, Drive sync, and browser E2E-encrypted sharing.",
+    "kicker": "An offline travel PWA in real use — 5 trips so far, and friends use it too.",
     "description": "Write a trip as one YAML file — or edit it inline on the road — for a day-by-day timeline, packing checklists, full-screen driver address cards, weather, and departure countdowns completely offline. Share links encrypt itineraries client-side with the key in the URL fragment and update in place without breaking printed QR codes.",
     "highlights": [
-      "Offline-first Svelte 5 PWA with inline itinerary editing, undo history, and zero-backend Google Drive sync + attachment storage.",
-      "Updatable client-side E2E encrypted share links where decryption keys stay in the URL fragment and recipient checklists survive itinerary updates."
+      "Offline-first Svelte 5 PWA, layered by lint: a pure domain core, with network and storage kept in infra.",
+      "No app server — syncs through the user's own Google Drive by content fingerprint, never silently overwriting.",
+      "End-to-end encrypted share links through a Cloudflare Worker that only ever sees ciphertext.",
+      "Gemini assistant that edits the itinerary from chat, every change undoable."
     ],
     "stack": ["Svelte 5", "TypeScript", "Vite", "Tailwind v4", "PWA", "Google Drive API"],
     "year": 2026,
@@ -95,7 +100,7 @@
       "icon": "show-me-way",
       "tint": "#4cc2f7",
       "visual": "show-me-way",
-      "proves": "Pragmatic product execution · Client-side E2E cryptography",
+      "proves": "Product judgment · Sync & data safety · Privacy by design",
       "architecture": "YAML Schema -> Offline PWA -> Google Drive Sync + E2E Share Link"
     },
     "resume": true
