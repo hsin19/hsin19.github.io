@@ -1,0 +1,190 @@
+import {
+    existsSync,
+    readFileSync,
+} from "node:fs";
+import {
+    dirname,
+    resolve,
+} from "node:path";
+import { fileURLToPath } from "node:url";
+
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const dataDir = resolve(rootDir, "data");
+const iconsDir = resolve(rootDir, "icons");
+
+const errors: string[] = [];
+const warnings: string[] = [];
+
+function readJson(file: string): unknown {
+    const filePath = resolve(dataDir, file);
+    try {
+        return JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+    } catch (error) {
+        errors.push(`${file}: invalid JSON (${String(error)})`);
+        return null;
+    }
+}
+
+function assertNonEmptyString(value: unknown, label: string): value is string {
+    if (typeof value !== "string" || value.trim().length === 0) {
+        errors.push(`${label} must be a non-empty string`);
+        return false;
+    }
+    return true;
+}
+
+function assertUrl(value: unknown, label: string): void {
+    if (!assertNonEmptyString(value, label)) return;
+    try {
+        new URL(value);
+    } catch {
+        errors.push(`${label} must be a valid URL (got "${value}")`);
+    }
+}
+
+function assertIcon(value: unknown, label: string): void {
+    if (!assertNonEmptyString(value, label)) return;
+    const iconPath = resolve(iconsDir, `${value}.svg`);
+    if (!existsSync(iconPath)) {
+        errors.push(`${label} references missing icon "${value}.svg"`);
+    }
+}
+
+function validateProfile(): void {
+    const raw = readJson("profile.json");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        errors.push("profile.json must be an object");
+        return;
+    }
+    const data = raw as Record<string, unknown>;
+    for (const key of ["name", "nativeName", "romanizedName", "handle", "role", "location", "coordinates", "timezone", "lead", "bio", "email"]) {
+        assertNonEmptyString(data[key], `profile.${key}`);
+    }
+    assertUrl(data.github, "profile.github");
+    assertUrl(data.source, "profile.source");
+
+    if (!Array.isArray(data.skills) || data.skills.length === 0) {
+        errors.push("profile.skills must be a non-empty array");
+    } else {
+        for (const [i, group] of data.skills.entries()) {
+            const g = group as Record<string, unknown>;
+            assertNonEmptyString(g?.group, `profile.skills[${i}].group`);
+            if (!Array.isArray(g?.items) || g.items.length === 0) {
+                errors.push(`profile.skills[${i}].items must be a non-empty array`);
+            }
+        }
+    }
+}
+
+function validateProjects(): void {
+    const raw = readJson("projects.json");
+    if (!Array.isArray(raw) || raw.length === 0) {
+        errors.push("projects.json must be a non-empty array");
+        return;
+    }
+    const ids = new Set<string>();
+    for (const [i, entry] of raw.entries()) {
+        const p = entry as Record<string, unknown>;
+        const label = `projects[${i}]`;
+        if (assertNonEmptyString(p?.id, `${label}.id`)) {
+            if (ids.has(p.id)) errors.push(`${label}.id duplicate "${p.id}"`);
+            ids.add(p.id);
+        }
+        assertNonEmptyString(p?.name, `${label}.name`);
+        assertNonEmptyString(p?.category, `${label}.category`);
+        assertNonEmptyString(p?.kicker, `${label}.kicker`);
+        assertNonEmptyString(p?.description, `${label}.description`);
+        if (typeof p?.year !== "number" || p.year < 2010 || p.year > 2100) {
+            errors.push(`${label}.year must be a valid year`);
+        }
+        if (!Array.isArray(p?.stack) || p.stack.length === 0) {
+            errors.push(`${label}.stack must be a non-empty string array`);
+        }
+        if (!Array.isArray(p?.links) || p.links.length === 0) {
+            errors.push(`${label}.links must be a non-empty array`);
+        } else {
+            for (const [j, link] of p.links.entries()) {
+                const l = link as Record<string, unknown>;
+                assertNonEmptyString(l?.label, `${label}.links[${j}].label`);
+                assertUrl(l?.href, `${label}.links[${j}].href`);
+            }
+        }
+        if (p?.featured !== undefined) {
+            const f = p.featured as Record<string, unknown>;
+            assertIcon(f?.icon, `${label}.featured.icon`);
+            assertNonEmptyString(f?.tint, `${label}.featured.tint`);
+            assertNonEmptyString(f?.visual, `${label}.featured.visual`);
+            assertNonEmptyString(f?.architecture, `${label}.featured.architecture`);
+        }
+    }
+}
+
+function validateExperience(): void {
+    const raw = readJson("experience.json");
+    if (!Array.isArray(raw) || raw.length === 0) {
+        errors.push("experience.json must be a non-empty array");
+        return;
+    }
+    const ids = new Set<string>();
+    for (const [i, entry] of raw.entries()) {
+        const item = entry as Record<string, unknown>;
+        const label = `experience[${i}]`;
+        if (assertNonEmptyString(item?.id, `${label}.id`)) {
+            if (ids.has(item.id)) errors.push(`${label}.id duplicate "${item.id}"`);
+            ids.add(item.id);
+        }
+        assertNonEmptyString(item?.org, `${label}.org`);
+        assertNonEmptyString(item?.role, `${label}.role`);
+        assertNonEmptyString(item?.start, `${label}.start`);
+        assertNonEmptyString(item?.summary, `${label}.summary`);
+        if (item?.kind !== "work" && item?.kind !== "education") {
+            errors.push(`${label}.kind must be "work" or "education"`);
+        }
+        if (typeof item?.todo === "string" && item.todo.length > 0) {
+            warnings.push(`experience.${String(item.id)}: TODO — ${item.todo}`);
+        }
+    }
+}
+
+function validateServices(): void {
+    const raw = readJson("services.json");
+    if (!Array.isArray(raw) || raw.length === 0) {
+        errors.push("services.json must be a non-empty array");
+        return;
+    }
+    const ids = new Set<string>();
+    for (const [i, entry] of raw.entries()) {
+        const s = entry as Record<string, unknown>;
+        const label = `services[${i}]`;
+        if (assertNonEmptyString(s?.id, `${label}.id`)) {
+            if (ids.has(s.id)) errors.push(`${label}.id duplicate "${s.id}"`);
+            ids.add(s.id);
+        }
+        assertNonEmptyString(s?.name, `${label}.name`);
+        assertNonEmptyString(s?.note, `${label}.note`);
+        assertUrl(s?.href, `${label}.href`);
+        if (s?.icon !== undefined) assertIcon(s.icon, `${label}.icon`);
+        if (s?.scope !== "public" && s?.scope !== "edge" && s?.scope !== "homelab") {
+            errors.push(`${label}.scope must be "public", "edge", or "homelab"`);
+        }
+    }
+}
+
+assertIcon("seal", "core.seal");
+validateProfile();
+validateProjects();
+validateExperience();
+validateServices();
+
+for (const warning of warnings) {
+    console.warn(`[content warn] ${warning}`);
+}
+
+if (errors.length > 0) {
+    for (const error of errors) {
+        console.error(`[content error] ${error}`);
+    }
+    process.exit(1);
+}
+
+console.log("[content] All JSON data and SVG icons validated successfully.");

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "show-me-way",
+    "name": "Show Me Way",
+    "note": "Offline YAML travel PWA",
+    "href": "https://trip.hsin19.com",
+    "icon": "show-me-way",
+    "scope": "public",
+    "showInHero": true
+  },
+  {
+    "id": "finchie",
+    "name": "Finchie",
+    "note": "Self-hosted personal finance",
+    "href": "https://github.com/hsin19/finchie",
+    "icon": "finchie",
+    "scope": "homelab",
+    "showInHero": true
+  },
+  {
+    "id": "teams-gateway",
+    "name": "teams-gateway",
+    "note": "Teams HTTP/SSE/MCP bridge",
+    "href": "https://github.com/hsin19/teams-gateway",
+    "icon": "teams-gateway",
+    "scope": "homelab",
+    "showInHero": true
+  },
+  {
+    "id": "hop",
+    "name": "hop",
+    "note": "Encrypted relay & short links",
+    "href": "https://github.com/hsin19/hop",
+    "icon": "hop",
+    "scope": "edge",
+    "showInHero": false
+  },
+  {
+    "id": "github",
+    "name": "GitHub",
+    "note": "All repositories",
+    "href": "https://github.com/hsin19",
+    "scope": "public",
+    "showInHero": false
+  }
+]

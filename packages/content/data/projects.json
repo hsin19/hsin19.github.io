@@ -1,0 +1,102 @@
+[
+  {
+    "id": "finchie",
+    "name": "Finchie",
+    "category": "Personal Finance Platform",
+    "kicker": "Self-hosted statement ingestion, reconciliation, and investment ledger.",
+    "description": "Turns bank and credit-card e-mail statements — including password-protected and OCR-only PDFs — plus crypto exchange feeds into a reconciled personal ledger and net-worth tracker. Built as a Go core with an embedded SvelteKit PWA, an internal Python gRPC parser, a Cloudflare Email Worker mailbox, and an auto-generated CLI for AI agents.",
+    "highlights": [
+      "Architected a Go + Python gRPC + PostgreSQL pipeline that stores raw .eml originals and reconciles every parsed statement against printed totals",
+      "Automated statement ingestion via Cloudflare Email Workers, bank-specific PDF decryption rules, and OCR for image-only bank statements",
+      "Deployed on homelab Docker Compose behind Cloudflare Tunnel and Cloudflare Access with multi-arch GHCR images and an agent-facing CLI"
+    ],
+    "stack": ["Go", "Python", "gRPC", "PostgreSQL", "SvelteKit", "Cloudflare Workers"],
+    "year": 2026,
+    "links": [
+      { "label": "Source", "href": "https://github.com/hsin19/finchie" }
+    ],
+    "featured": {
+      "icon": "finchie",
+      "tint": "#ffb020",
+      "visual": "finchie",
+      "architecture": "CF Access -> Tunnel -> Go API + SvelteKit -> gRPC -> Python OCR"
+    },
+    "resume": true
+  },
+  {
+    "id": "show-me-way",
+    "name": "Show Me Way",
+    "category": "Offline-First Travel PWA",
+    "kicker": "A YAML-driven travel companion with inline editing, Drive sync, and E2E-encrypted sharing.",
+    "description": "Write a trip as one YAML file — or edit it inline on the road — to get a day-by-day timeline, packing checklists, full-screen hotel address cards for taxi drivers, weather forecasts, and departure countdowns completely offline. Share links encrypt the itinerary in the browser with the decryption key kept in the URL fragment, and update in place without breaking printed QR codes.",
+    "highlights": [
+      "Built an offline-first Svelte 5 runes PWA with full inline itinerary editing, undo support, and Google Drive sync + attachment storage",
+      "Designed updatable client-side E2E encrypted share links where the key never leaves the URL fragment and recipient checklists stay intact across updates"
+    ],
+    "stack": ["Svelte 5", "TypeScript", "Vite", "Tailwind v4", "PWA", "Google Drive API"],
+    "year": 2026,
+    "links": [
+      { "label": "Open App", "href": "https://trip.hsin19.com" },
+      { "label": "Source", "href": "https://github.com/hsin19/show-me-way" }
+    ],
+    "featured": {
+      "icon": "show-me-way",
+      "tint": "#4cc2f7",
+      "visual": "show-me-way",
+      "architecture": "YAML Schema -> Offline PWA -> Google Drive Sync + E2E Share Link"
+    },
+    "resume": true
+  },
+  {
+    "id": "teams-gateway",
+    "name": "teams-gateway",
+    "category": "Protocol Bridge & MCP Server",
+    "kicker": "Personal Microsoft Teams wrapped into an HTTP/SSE gateway, Native AOT Slack relay, and MCP server.",
+    "description": "Personal Microsoft Teams has no official bot API or webhooks. This .NET Aspire monorepo bridges a dedicated account into a clean REST + SSE event stream, pairs it with a Native AOT bidirectional Slack relay (including edit and delete sync), and exposes a native MCP endpoint so AI agents and Python scripts can read and reply over plain HTTP.",
+    "highlights": [
+      "Reverse-engineered personal Teams Trouter real-time events into a single-writer .NET HTTP/SSE gateway with SQLite/Postgres auto-migrations and OpenTelemetry",
+      "Shipped a Native AOT chiseled container for bidirectional Teams <-> Slack relay (including message edits/deletions) plus a native /mcp server for AI agents"
+    ],
+    "stack": ["C#", ".NET", "Aspire", "Native AOT", "SSE", "MCP", "OpenTelemetry"],
+    "year": 2026,
+    "links": [
+      { "label": "Source", "href": "https://github.com/hsin19/teams-gateway" }
+    ],
+    "featured": {
+      "icon": "teams-gateway",
+      "tint": "#6e70c4",
+      "visual": "teams-gateway",
+      "architecture": "Teams Trouter -> .NET Gateway (REST/SSE/MCP) <-> Native AOT Slack Relay"
+    },
+    "resume": true
+  },
+  {
+    "id": "hop",
+    "name": "hop",
+    "category": "Edge Utility",
+    "kicker": "Short links and an end-to-end encrypted blob relay.",
+    "description": "One Cloudflare Worker with two deliberately isolated trust levels: anonymous ciphertext drops that can never redirect, and admin-only short links. The decryption key stays in the URL fragment so the edge never sees plaintext.",
+    "highlights": [
+      "Built a dual-trust Hono + Cloudflare Workers KV service powering E2E-encrypted sharing for Show Me Way and personal short links"
+    ],
+    "stack": ["TypeScript", "Hono", "Cloudflare Workers", "KV"],
+    "year": 2026,
+    "links": [
+      { "label": "Source", "href": "https://github.com/hsin19/hop" }
+    ],
+    "resume": true
+  },
+  {
+    "id": "dotfiles",
+    "name": "dotfiles",
+    "category": "Developer Tooling",
+    "kicker": "One-command macOS and Ubuntu environment bootstrap.",
+    "description": "Bare-repo tracked workstation setup covering zsh, Ghostty, tmux, Brewfile, editor tooling, and an AI-assisted commit helper across macOS and Ubuntu.",
+    "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
+    "year": 2026,
+    "links": [
+      { "label": "Source", "href": "https://github.com/hsin19/dotfiles" }
+    ],
+    "resume": false
+  }
+]

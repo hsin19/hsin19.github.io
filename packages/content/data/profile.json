@@ -1,0 +1,33 @@
+{
+  "name": "Eric Yeh",
+  "nativeName": "葉信賢",
+  "romanizedName": "Hsin-Hsien Yeh",
+  "handle": "hsin19",
+  "role": "Software Engineer",
+  "location": "Taiwan",
+  "coordinates": "25.03°N 121.56°E",
+  "timezone": "Asia/Taipei",
+  "lead": "I build small, sharp tools for my own life — then ship them so they hold up in the real world.",
+  "bio": "Started in C# control software for pharmaceutical packaging machines, moved across .NET back ends and distributed systems, and build personal infrastructure spanning Go, TypeScript, Svelte, and Cloudflare Workers. From self-hosted finance pipelines and offline travel companions to reverse-engineered messaging gateways.",
+  "email": "eric91343@gmail.com",
+  "github": "https://github.com/hsin19",
+  "source": "https://github.com/hsin19/hsin19.github.io",
+  "skills": [
+    {
+      "group": "Languages",
+      "items": ["TypeScript", "C#", "Go", "Python", "SQL"]
+    },
+    {
+      "group": "Frontend",
+      "items": ["React 19", "Svelte 5", "Tailwind CSS", "Vite", "PWA"]
+    },
+    {
+      "group": "Backend & Edge",
+      "items": [".NET / Aspire", "Hono", "gRPC", "Cloudflare Workers", "PostgreSQL"]
+    },
+    {
+      "group": "Infrastructure",
+      "items": ["Docker", "Cloudflare Tunnel & Access", "GitHub Actions", "OpenTelemetry", "Linux"]
+    }
+  ]
+}

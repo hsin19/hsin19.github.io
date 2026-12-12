@@ -1,0 +1,82 @@
+export type IconId = "finchie" | "hop" | "seal" | "show-me-way" | "teams-gateway";
+
+export type ProjectVisualId = "finchie" | "show-me-way" | "teams-gateway";
+
+export interface SkillGroup {
+    group: string;
+    items: string[];
+}
+
+export interface Profile {
+    name: string;
+    nativeName: string;
+    romanizedName: string;
+    handle: string;
+    role: string;
+    location: string;
+    coordinates: string;
+    timezone: string;
+    lead: string;
+    bio: string;
+    email: string;
+    github: string;
+    source: string;
+    skills: SkillGroup[];
+}
+
+export interface ProjectLink {
+    label: string;
+    href: string;
+}
+
+export interface FeaturedProjectMeta {
+    icon: IconId;
+    tint: string;
+    visual: ProjectVisualId;
+    architecture: string;
+}
+
+export interface Project {
+    id: string;
+    name: string;
+    category: string;
+    kicker: string;
+    description: string;
+    highlights?: string[];
+    stack: string[];
+    year: number;
+    links: ProjectLink[];
+    featured?: FeaturedProjectMeta;
+    resume?: boolean;
+}
+
+export type ExperienceKind = "work" | "education";
+
+export interface ExperienceEntry {
+    id: string;
+    org: string;
+    role: string;
+    start: string;
+    end?: string;
+    location?: string;
+    summary: string;
+    highlights?: string[];
+    stack?: string[];
+    kind: ExperienceKind;
+    draft?: boolean;
+    resume?: boolean;
+    todo?: string;
+}
+
+export type ServiceScope = "public" | "edge" | "homelab";
+
+export interface ServiceItem {
+    id: string;
+    name: string;
+    note: string;
+    href: string;
+    icon?: IconId;
+    scope: ServiceScope;
+    showInHero?: boolean;
+    healthUrl?: string;
+}
