@@ -17,6 +17,8 @@
     "format": "dprint fmt",
     "format:check": "dprint check",
     "check": "pnpm run format && pnpm run lint && pnpm run validate && pnpm run typecheck && pnpm run build",
+    "deploy:cf": "wrangler deploy",
+    "deploy:dry": "wrangler deploy --dry-run",
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {
@@ -30,6 +32,7 @@
     "dprint": "^0.66.3",
     "lint-staged": "^17.7.0",
     "oxlint": "^1.97.0",
-    "simple-git-hooks": "^2.14.0"
+    "simple-git-hooks": "^2.14.0",
+    "wrangler": "^4.173.1"
   }
 }

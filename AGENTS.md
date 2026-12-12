@@ -18,7 +18,7 @@ pnpm 12 monorepo:
 - **UI**: React 19 + **React Compiler** (`@vitejs/plugin-react` `reactCompilerPreset` via `@rolldown/plugin-babel`)
   - **NO manual memoization**: Do NOT write `useMemo`, `useCallback`, or `React.memo`; let the React Compiler optimize automatically.
 - **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) with CSS-first `@theme` tokens in `apps/web/src/styles/index.css`
-- **Routing**: TanStack Router (`@tanstack/react-router`) with `404.html` SPA fallback for GitHub Pages
+- **Routing**: TanStack Router (`@tanstack/react-router`) with native SPA fallback on Cloudflare Workers Static Assets (`wrangler.jsonc`, `hsin19.com`) and `404.html` fallback on GitHub Pages (`hsin19.github.io`)
 - **Motion**: GSAP (`@gsap/react` `useGSAP()` only — never raw GSAP in `useEffect`) + Lenis (active on `/` only, disabled on `/dashboard` and under `prefers-reduced-motion`)
 - **Quality**: `dprint` (never Prettier), `oxlint`, `simple-git-hooks` + `lint-staged`
 

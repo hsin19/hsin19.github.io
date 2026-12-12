@@ -3,7 +3,9 @@ packages:
   - 'apps/*'
 allowBuilds:
   dprint: true
+  esbuild: true
   simple-git-hooks: true
+  workerd: true
 minimumReleaseAgeExclude:
   - '@babel/core@8.1.7'
   - '@babel/generator@8.1.7'

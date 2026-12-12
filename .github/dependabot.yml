@@ -1,17 +1,50 @@
 version: 2
 updates:
-  - package-ecosystem: npm
-    directory: /
+  - package-ecosystem: 'npm'
+    directory: '/'
     schedule:
-      interval: weekly
+      interval: 'weekly'
     groups:
       react-vite:
-        patterns: ['react*', '@vitejs/*', 'vite*', '@rolldown/*', '@tailwindcss/*', 'tailwindcss']
+        patterns:
+          - 'react*'
+          - '@vitejs/*'
+          - 'vite*'
+          - '@rolldown/*'
+          - '@tailwindcss/*'
+          - 'tailwindcss'
+      cloudflare:
+        patterns:
+          - 'wrangler'
+          - '@cloudflare/*'
       tooling:
-        patterns: ['*']
-        exclude-patterns: ['react*', '@vitejs/*', 'vite*', '@rolldown/*', '@tailwindcss/*', 'tailwindcss']
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'react*'
+          - '@vitejs/*'
+          - 'vite*'
+          - '@rolldown/*'
+          - '@tailwindcss/*'
+          - 'tailwindcss'
+          - 'wrangler'
+          - '@cloudflare/*'
 
-  - package-ecosystem: github-actions
-    directory: /
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: weekly
+      interval: 'weekly'
+    groups:
+      actions:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'cloudflare/wrangler-action'
+      # Only runs on push to main (not exercised by PR checks) — keep manual.
+      deploy-actions-manual:
+        patterns:
+          - 'cloudflare/wrangler-action'
+      deploy-actions-security-manual:
+        applies-to: security-updates
+        patterns:
+          - 'cloudflare/wrangler-action'
