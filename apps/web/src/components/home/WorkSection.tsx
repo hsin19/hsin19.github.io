@@ -49,7 +49,7 @@ export default function WorkSection() {
                     {featured.map((project, index) => (
                         <article
                             key={project.id}
-                            className="work-reveal grid gap-8 py-10 sm:py-14 lg:grid-cols-12 lg:items-stretch lg:gap-10"
+                            className="work-reveal grid gap-8 py-10 sm:py-14 lg:grid-cols-12 lg:items-center lg:gap-10"
                         >
                             <div className="flex flex-col justify-between gap-6 lg:col-span-5">
                                 <div>
@@ -57,18 +57,17 @@ export default function WorkSection() {
                                         <span className="text-ink">{String(index + 1).padStart(2, "0")}</span>
                                         <span className="text-white/20">/</span>
                                         <span>{project.category}</span>
-                                        <span className="ml-auto">{project.year}</span>
                                     </div>
 
                                     <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">
                                         {project.name}
                                     </h3>
 
-                                    {project.featured?.proves && (
+                                    {project.featured && project.featured.proves.length > 0 && (
                                         <p className="mt-2.5 flex items-baseline gap-2 font-mono text-[11px] leading-relaxed tracking-[0.06em] text-signal/90">
                                             <span className="shrink-0 text-ink-3 uppercase">Proves</span>
                                             <span className="shrink-0 text-white/20">/</span>
-                                            <span>{project.featured.proves}</span>
+                                            <span>{project.featured.proves.join(" · ")}</span>
                                         </p>
                                     )}
 
@@ -76,7 +75,7 @@ export default function WorkSection() {
                                         {project.kicker}
                                     </p>
 
-                                    {project.highlights && project.highlights.length > 0 ? (
+                                    {project.highlights && project.highlights.length > 0 && (
                                         <ul className="mt-3.5 space-y-2 text-[13px] leading-relaxed text-ink-2">
                                             {project.highlights.map(highlight => (
                                                 <li key={highlight} className="flex gap-2.5">
@@ -85,10 +84,6 @@ export default function WorkSection() {
                                                 </li>
                                             ))}
                                         </ul>
-                                    ) : (
-                                        <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                                            {project.description}
-                                        </p>
                                     )}
                                 </div>
 

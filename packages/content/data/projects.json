@@ -4,12 +4,12 @@
     "name": "Finchie",
     "category": "Personal Finance Platform",
     "kicker": "Self-hosted personal finance: statements arrive by email and land in one reconciled ledger.",
-    "description": "Self-hosted personal finance monorepo that ingests bank, credit-card, and crypto statements into one reconciled ledger — spanning a Go API, Python gRPC parser, SvelteKit PWA, Cloudflare Email Worker, and agent CLI.",
     "highlights": [
-      "Contract-first monorepo: Go API, Python parser, SvelteKit PWA, Cloudflare Email Worker, and an agent CLI.",
-      "gRPC (buf) aligns Go and Python; OpenAPI generates the Go server, TypeScript client, and CLI — CI fails on drift.",
-      "Originals stored as-is, with every statement reconciled against its statement total.",
-      "Statements from 8 Taiwanese institutions, encrypted and scanned PDFs included, tested end to end on the built images."
+      "Every statement must add up to its printed total (Δ 0.00); mismatches are kept but flagged for review, never trusted.",
+      "Two services, not ten: a stateless Python parser sits behind one gRPC contract because bank layouts change on a different clock than features.",
+      "Originals stored as-is, so every parsed result can be rebuilt as parsers improve.",
+      "Reads statements from 8 Taiwanese institutions, including password-protected PDFs and text only OCR can recover.",
+      "Contract-first: buf gRPC and OpenAPI generate the server, TypeScript client, and agent CLI — CI fails on drift."
     ],
     "stack": ["Go", "SvelteKit", "Python", "gRPC", "PostgreSQL", "Cloudflare Workers"],
     "year": 2026,
@@ -21,35 +21,34 @@
       "icon": "finchie",
       "tint": "#ffb020",
       "visual": "finchie",
-      "proves": "Full-stack system design · Data integrity · Architecture discipline",
-      "architecture": "SvelteKit PWA -> CF Access + Tunnel -> Go API + Postgres -> gRPC OCR"
+      "proves": ["Data integrity", "Full-stack system design", "Architecture discipline"]
     },
     "resume": true
   },
   {
     "id": "teams-gateway",
     "name": "Teams Gateway",
-    "category": "Protocol Bridge & MCP Server",
-    "kicker": "Personal Microsoft Teams has no bot API, so this gateway gives it one.",
-    "description": ".NET Aspire monorepo wrapping personal Microsoft Teams into a REST + SSE gateway, a two-way Native AOT Slack relay, and a native /mcp endpoint for AI agents.",
+    "category": "Bot API & Event Gateway",
+    "kicker": "Personal Microsoft Teams ships no bot API and no webhooks — so I built them.",
     "highlights": [
-      "Reverse-engineered Teams' real-time Trouter channel into a single-writer .NET gateway over REST and SSE.",
-      "Two-way Teams ↔ Slack relay packaged as a minimal (chiseled), non-root Native AOT container — edits and deletes included.",
-      "Native /mcp endpoint for AI agents; orchestrated with .NET Aspire and traced with OpenTelemetry.",
-      "Three test layers: unit tests on faked sockets, functional tests on both SQLite and Postgres, and a daily live canary that round-trips real messages to catch undocumented Teams changes."
+      "Reverse-engineered Teams' Trouter channel into a single-writer .NET event gateway.",
+      "Exposes REST, replayable SSE, and SSRF-guarded HMAC webhooks on one event log.",
+      "Two-way Teams ↔ Slack relay in a chiseled, non-root Native AOT container (edit/delete sync).",
+      "Native /mcp endpoint for AI agents and a Python client, instrumented with Aspire and OpenTelemetry.",
+      "Three test layers: faked-socket unit, SQLite + Postgres functional, and daily live canary."
     ],
-    "stack": ["C#", ".NET", "Aspire", "Native AOT", "SSE", "MCP", "OpenTelemetry"],
+    "stack": ["C#", ".NET", "Aspire", "Native AOT", "MCP", "OpenTelemetry"],
     "year": 2026,
     "links": [
       { "label": "Source", "href": "https://github.com/hsin19/teams-gateway" },
-      { "label": "ADRs", "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr" }
+      { "label": "ADRs", "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr" },
+      { "label": "API Docs", "href": "https://teams.hsin19.com" }
     ],
     "featured": {
       "icon": "teams-gateway",
       "tint": "#6e70c4",
       "visual": "teams-gateway",
-      "proves": ".NET depth · Reverse engineering · Test architecture",
-      "architecture": "Teams Trouter -> .NET Gateway (REST/SSE/MCP) <-> Native AOT Slack Relay"
+      "proves": ["API & event design", "Test architecture", ".NET depth"]
     },
     "resume": true
   },
@@ -58,12 +57,12 @@
     "name": "Homelab",
     "category": "GitOps Infrastructure",
     "kicker": "One Mac mini, zero open ports — every change ships as a pull request.",
-    "description": "Zero-open-port GitOps infrastructure running Finchie, Teams Gateway, and AI agents on a Mac mini — with OpenTofu IaC, blast-radius-split SOPS secrets, bucket-locked backups, and Grafana Cloud observability.",
     "highlights": [
-      "Zero open ports: Cloudflare Tunnel, Access, and WAF in front of every service.",
-      "GitOps end to end — OpenTofu with weekly drift checks, push-to-deploy on a self-hosted runner.",
-      "SOPS + age keys split by blast radius: CI and the host can't read each other's secrets.",
-      "Backup-gated upgrades, nightly encrypted backups to bucket-locked R2, Grafana Cloud observability as code."
+      "Zero open ports: all traffic enters through Cloudflare Tunnel and WAF.",
+      "Cloudflare Access gates private UIs while token auth guards public APIs.",
+      "OpenTofu IaC with weekly drift checks and push-to-deploy on a self-hosted runner.",
+      "Blast-radius-split SOPS + age keys: CI and the Mac mini cannot read each other's secrets.",
+      "Backup-gated upgrades, nightly encrypted backups to bucket-locked Cloudflare R2, and Grafana Cloud observability as code."
     ],
     "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],
     "year": 2026,
@@ -73,8 +72,7 @@
       "icon": "homelab",
       "tint": "#2dd4bf",
       "visual": "homelab",
-      "proves": "GitOps & SRE in practice · Zero-trust networking · Secrets & DR",
-      "architecture": "git push -> self-hosted runner -> Compose behind CF Tunnel + Access -> Alloy -> Grafana Cloud · R2 backups"
+      "proves": ["GitOps & SRE in practice", "Zero-trust networking", "Secrets & DR"]
     },
     "resume": true
   },
@@ -83,12 +81,11 @@
     "name": "Show Me Way",
     "category": "Offline-First Travel PWA",
     "kicker": "An offline travel PWA in real use — 5 trips so far, and friends use it too.",
-    "description": "Offline-first Svelte 5 travel PWA driven by YAML and inline editing, synced via the user's own Google Drive and shared through browser E2E-encrypted links.",
     "highlights": [
-      "Offline-first Svelte 5 PWA, layered by lint: a pure domain core, with network and storage kept in infra.",
-      "No app server — syncs through the user's own Google Drive by content fingerprint, never silently overwriting.",
-      "End-to-end encrypted share links through a Cloudflare Worker that only ever sees ciphertext.",
-      "Gemini assistant that edits the itinerary from chat, every change undoable."
+      "Offline-first Svelte 5 PWA with a lint-enforced pure domain core.",
+      "Zero app server — syncs via the user's Google Drive by content fingerprint, never silently overwriting.",
+      "E2E-encrypted share links: Cloudflare Worker sees ciphertext only, key stays in URL #fragment.",
+      "Gemini itinerary chat assistant where every edit is undoable."
     ],
     "stack": ["Svelte 5", "TypeScript", "Vite", "Tailwind v4", "PWA", "Google Drive API"],
     "year": 2026,
@@ -100,8 +97,7 @@
       "icon": "show-me-way",
       "tint": "#4cc2f7",
       "visual": "show-me-way",
-      "proves": "Product judgment · Sync & data safety · Privacy by design",
-      "architecture": "YAML Schema -> Offline PWA -> Google Drive Sync + E2E Share Link"
+      "proves": ["Product judgment", "Sync & data safety", "Privacy by design"]
     },
     "resume": true
   },
@@ -110,9 +106,9 @@
     "name": "Shared Actions",
     "category": "Reusable CI/CD Workflows",
     "kicker": "Reusable Dependabot auto-merge for 5 repos, 100+ PRs a month.",
-    "description": "Shared GitHub Actions workflow automating 100+ dependency PRs per month across 5 repositories. Checks whether the base branch moved since PR checks ran (rebasing instead of landing an untested merge tree), pins squash merges to the checked head SHA, triggers post-merge deploys via a fine-grained PAT, and holds -manual groups (like deploy-only actions) for human review.",
     "highlights": [
-      "Built a shared reusable Dependabot auto-merge workflow handling 100+ dependency PRs/month across 5 repos: blocks merges if the base branch moved after checks (triggering rebase to prevent untested lockfile trees), pins squash merges to the verified head SHA, and holds -manual deploy-only groups for human review."
+      "Blocks merges when the base branch moved after checks ran, rebasing instead of landing untested lockfile trees.",
+      "Pins squash merges to the verified head SHA, triggers post-merge deploys via fine-grained PAT, and holds -manual groups for human review."
     ],
     "stack": ["GitHub Actions", "Dependabot", "CI/CD"],
     "year": 2026,
@@ -126,9 +122,9 @@
     "name": "Hop",
     "category": "Edge Utility",
     "kicker": "Short links and an end-to-end encrypted blob relay.",
-    "description": "One Cloudflare Worker with two isolated trust levels: anonymous ciphertext drops that can never redirect, and admin-only short links. The decryption key stays in the URL fragment so the edge never sees plaintext.",
     "highlights": [
-      "Built a dual-trust Hono + Cloudflare Workers KV service powering E2E-encrypted sharing for Show Me Way and personal short links."
+      "Separates anonymous ciphertext drops (which can never redirect) from admin-only short links on one Cloudflare Worker.",
+      "Keeps decryption keys in the URL fragment so the edge never sees plaintext; powers Show Me Way sharing."
     ],
     "stack": ["TypeScript", "Hono", "Cloudflare Workers", "KV"],
     "year": 2026,
@@ -142,7 +138,6 @@
     "name": "Dotfiles",
     "category": "Developer Tooling",
     "kicker": "One-command macOS and Ubuntu environment bootstrap.",
-    "description": "Bare-repo tracked workstation setup covering zsh, Ghostty, tmux, Brewfile, editor tooling, and an AI-assisted commit helper across macOS and Ubuntu.",
     "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
     "year": 2026,
     "links": [
@@ -155,9 +150,8 @@
     "name": "H.EFCore.Extensions",
     "category": "Open-Source Library",
     "kicker": "EF Core helpers for string-based sorting, entity-instance queries, and lambda composition.",
-    "description": "A NuGet package of EF Core and LINQ expression-tree utilities: dynamic OrderBy / ThenBy by property name, key-matched entity lookup, and composable lambda expressions translatable by EF Core.",
     "highlights": [
-      "Published an EF Core extension library to NuGet with expression-tree utilities for dynamic sorting, key-based entity lookup, and lambda composition."
+      "NuGet package of EF Core expression-tree utilities: dynamic OrderBy / ThenBy by property name, key-matched entity lookup, and composable lambdas."
     ],
     "stack": ["C#", "EF Core", "LINQ Expressions", "NuGet"],
     "year": 2022,

@@ -114,7 +114,15 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             assertNonEmptyString(p?.name, `${label}.name`);
             assertNonEmptyString(p?.category, `${label}.category`);
             assertNonEmptyString(p?.kicker, `${label}.kicker`);
-            assertNonEmptyString(p?.description, `${label}.description`);
+            if (p?.highlights !== undefined) {
+                if (!Array.isArray(p.highlights) || p.highlights.length === 0) {
+                    errors.push(`${label}.highlights must be a non-empty string array when provided`);
+                } else {
+                    for (const [j, item] of p.highlights.entries()) {
+                        assertNonEmptyString(item, `${label}.highlights[${j}]`);
+                    }
+                }
+            }
             if (typeof p?.year !== "number" || p.year < 2010 || p.year > 2100) {
                 errors.push(`${label}.year must be a valid year`);
             }
@@ -135,8 +143,13 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
                 assertIcon(f?.icon, `${label}.featured.icon`);
                 assertNonEmptyString(f?.tint, `${label}.featured.tint`);
                 assertNonEmptyString(f?.visual, `${label}.featured.visual`);
-                assertNonEmptyString(f?.proves, `${label}.featured.proves`);
-                assertNonEmptyString(f?.architecture, `${label}.featured.architecture`);
+                if (!Array.isArray(f?.proves) || f.proves.length === 0) {
+                    errors.push(`${label}.featured.proves must be a non-empty string array`);
+                } else {
+                    for (const [j, item] of f.proves.entries()) {
+                        assertNonEmptyString(item, `${label}.featured.proves[${j}]`);
+                    }
+                }
             }
         }
     }

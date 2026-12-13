@@ -2,7 +2,7 @@
   {
     "id": "finchie",
     "name": "Finchie",
-    "note": "Self-hosted personal finance",
+    "note": "Personal finance · CF Access",
     "href": "https://finchie.hsin19.com",
     "icon": "finchie",
     "scope": "homelab",
@@ -11,7 +11,7 @@
   {
     "id": "teams-gateway",
     "name": "Teams Gateway",
-    "note": "Teams HTTP/SSE/MCP bridge",
+    "note": "Teams bot API · Live Scalar docs",
     "href": "https://teams.hsin19.com",
     "healthUrl": "https://teams.hsin19.com/health",
     "icon": "teams-gateway",

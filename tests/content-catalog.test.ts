@@ -47,7 +47,7 @@ const validProjects = [
         name: "Demo",
         category: "Tool",
         kicker: "Test",
-        description: "Demo project.",
+        highlights: ["Ships clean contracts."],
         year: 2026,
         stack: ["TypeScript"],
         links: [{ label: "Source", href: "https://github.com/hsin19/demo" }],
@@ -55,8 +55,7 @@ const validProjects = [
             icon: "demo",
             tint: "#ffffff",
             visual: "demo",
-            proves: "End-to-end ownership",
-            architecture: "CLI -> API",
+            proves: ["End-to-end ownership"],
         },
     },
 ];
