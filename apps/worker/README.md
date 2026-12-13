@@ -1,0 +1,34 @@
+# @hsin19/worker
+
+Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite client assets (`apps/web/dist/client`, built and wired via `@cloudflare/vite-plugin`) on `hsin19.com`.
+
+## Endpoints
+
+| Path                          | Auth              | Purpose                                                                                  |
+| ----------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)    |
+| `GET /api/session`            | Cloudflare Access | Verified user email, auth mode, and integration flags (`github`, `grafana`, `workspace`) |
+| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d), open PRs, issues, failed CI runs (7d)   |
+| `GET /api/telemetry/overview` | Cloudflare Access | Service probe status from Grafana Cloud Prometheus (falls back to static baseline)       |
+| `GET /api/workspace`          | Cloudflare Access | Personal Quick Links and Scratchpad via `WorkspaceStore` (Cloudflare KV adapter)         |
+| `PUT /api/workspace/links`    | Cloudflare Access | Persist Quick Links via `WorkspaceStore`                                                 |
+| `PUT /api/workspace/note`     | Cloudflare Access | Persist Scratchpad via `WorkspaceStore`                                                  |
+
+## Secrets (Cloudflare Workers)
+
+Configure via `pnpm exec wrangler secret put <NAME> --cwd apps/web`:
+
+- `CF_ACCESS_TEAM_DOMAIN` — Team domain (e.g. `<team>.cloudflareaccess.com`)
+- `CF_ACCESS_AUD` — Audience tag from the Cloudflare Access application protecting `hsin19.com/dashboard` and `hsin19.com/api/*`
+- `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`, `Actions`)
+- `GRAFANA_PROM_URL`, `GRAFANA_PROM_USER`, `GRAFANA_READ_TOKEN` — Optional read-only Grafana Cloud Prometheus query credentials
+
+Optional Cloudflare KV binding for remote Workspace sync (`apps/web/wrangler.jsonc`):
+
+```jsonc
+"kv_namespaces": [{ "binding": "DASHBOARD_KV", "id": "<namespace-id>" }]
+```
+
+## Local Development
+
+Copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` (gitignored), then run `pnpm dev` — `@cloudflare/vite-plugin` runs both the Vite SPA and the Cloudflare Worker on `http://localhost:6476`.

@@ -1,4 +1,7 @@
-import type { ServiceItem } from "@hsin19/content";
+import {
+    describeServiceScope,
+    type ServiceItem,
+} from "@hsin19/content";
 import type { ServiceHealth } from "../contracts/dashboard.ts";
 
 export interface HealthProbe {
@@ -7,7 +10,7 @@ export interface HealthProbe {
 
 /**
  * v1 static-safe probe: reports scope availability without triggering browser CORS errors.
- * Swap with a Cloudflare Workers or Homelab Hono /api/health endpoint when backend is added.
+ * Used as fallback when the Worker /api/telemetry/overview endpoint is unavailable locally.
  */
 export class StaticHealthProbe implements HealthProbe {
     async checkAll(services: ServiceItem[]): Promise<Record<string, ServiceHealth>> {
@@ -15,31 +18,14 @@ export class StaticHealthProbe implements HealthProbe {
         const result: Record<string, ServiceHealth> = {};
 
         for (const service of services) {
-            if (service.scope === "homelab") {
-                result[service.id] = {
-                    serviceId: service.id,
-                    scope: service.scope,
-                    state: "standby",
-                    label: "HOMELAB · TUNNEL",
-                    checkedAt,
-                };
-            } else if (service.scope === "edge") {
-                result[service.id] = {
-                    serviceId: service.id,
-                    scope: service.scope,
-                    state: "ready",
-                    label: "CF EDGE",
-                    checkedAt,
-                };
-            } else {
-                result[service.id] = {
-                    serviceId: service.id,
-                    scope: service.scope,
-                    state: "ready",
-                    label: "PUBLIC",
-                    checkedAt,
-                };
-            }
+            const baseline = describeServiceScope(service.scope);
+            result[service.id] = {
+                serviceId: service.id,
+                scope: service.scope,
+                state: baseline.state,
+                label: baseline.label,
+                checkedAt,
+            };
         }
 
         return result;

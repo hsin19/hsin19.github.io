@@ -21,8 +21,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "pnpm run lint:fix && pnpm run format && pnpm run validate && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run deploy:dry && E2E_SKIP_BUILD=1 pnpm run test:e2e",
-    "deploy:cf": "wrangler deploy",
-    "deploy:dry": "wrangler deploy --dry-run",
+    "deploy:cf": "pnpm run build && wrangler deploy --cwd apps/web",
+    "deploy:dry": "wrangler deploy --dry-run --cwd apps/web",
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {

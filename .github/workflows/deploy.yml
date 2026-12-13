@@ -58,10 +58,11 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/web
           packageManager: pnpm
           command: deploy
 
       - name: Smoke check hsin19.com
         run: |
           curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://hsin19.com/ >/dev/null
-          curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://hsin19.com/dashboard >/dev/null
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://hsin19.com/healthz | grep -q '"ok":true'

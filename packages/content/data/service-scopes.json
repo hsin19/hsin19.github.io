@@ -1,0 +1,14 @@
+{
+  "homelab": {
+    "state": "standby",
+    "label": "HOMELAB · TUNNEL"
+  },
+  "edge": {
+    "state": "ready",
+    "label": "CF EDGE"
+  },
+  "public": {
+    "state": "ready",
+    "label": "PUBLIC"
+  }
+}

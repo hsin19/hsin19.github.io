@@ -75,6 +75,13 @@ export interface ExperienceEntry {
 
 export type ServiceScope = "public" | "edge" | "homelab";
 
+export interface ServiceScopeMeta {
+    state: "standby" | "ready";
+    label: string;
+}
+
+export type ServiceScopeMap = Record<ServiceScope, ServiceScopeMeta>;
+
 export interface ServiceItem {
     id: string;
     name: string;
@@ -84,4 +91,6 @@ export interface ServiceItem {
     scope: ServiceScope;
     showInHero?: boolean;
     healthUrl?: string;
+    /** Prometheus blackbox job name in Grafana Cloud (e.g. "finchie-health"). */
+    probeJob?: string;
 }

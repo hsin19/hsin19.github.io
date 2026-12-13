@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hsin19",
+  "main": "../worker/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "upload_source_maps": true,
+  // Single Worker serves both the SPA static assets and /api/* + /healthz on one origin.
+  // @cloudflare/vite-plugin injects assets.directory from the client build output.
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/healthz"]
+  },
+  "routes": [
+    { "pattern": "hsin19.com", "custom_domain": true }
+  ],
+  "vars": {
+    "GITHUB_OWNER": "hsin19"
+  },
+  "observability": {
+    "enabled": true,
+    // Mirrors hop's account-level Grafana Cloud OTLP destinations.
+    "logs": { "enabled": true, "destinations": ["grafana-logs"], "persist": true },
+    "traces": { "enabled": true, "destinations": ["grafana-traces"], "persist": true }
+  }
+  // Secrets (set via apps/web/.dev.vars locally, `wrangler secret put --cwd apps/web` in prod), never committed:
+  //   CF_ACCESS_TEAM_DOMAIN - e.g. your-team.cloudflareaccess.com
+  //   CF_ACCESS_AUD         - Cloudflare Access application Audience tag
+  //   GITHUB_TOKEN          - Fine-grained read-only PAT (Metadata, PRs, Issues, Actions)
+  //   GRAFANA_PROM_URL / GRAFANA_PROM_USER / GRAFANA_READ_TOKEN
+}

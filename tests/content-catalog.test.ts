@@ -19,6 +19,7 @@ interface FixtureFiles {
     projects?: unknown;
     experience?: unknown;
     services?: unknown;
+    serviceScopes?: unknown;
     icons?: string[];
 }
 
@@ -92,6 +93,12 @@ const validServices = [
     },
 ];
 
+const validServiceScopes = {
+    homelab: { state: "standby", label: "HOMELAB · TUNNEL" },
+    edge: { state: "ready", label: "CF EDGE" },
+    public: { state: "ready", label: "PUBLIC" },
+};
+
 const createdDirs: string[] = [];
 
 function createCatalog(overrides: FixtureFiles = {}) {
@@ -106,6 +113,7 @@ function createCatalog(overrides: FixtureFiles = {}) {
     writeFileSync(join(dataDir, "projects.json"), JSON.stringify(overrides.projects ?? validProjects));
     writeFileSync(join(dataDir, "experience.json"), JSON.stringify(overrides.experience ?? validExperience));
     writeFileSync(join(dataDir, "services.json"), JSON.stringify(overrides.services ?? validServices));
+    writeFileSync(join(dataDir, "service-scopes.json"), JSON.stringify(overrides.serviceScopes ?? validServiceScopes));
 
     for (const icon of overrides.icons ?? ["seal", "demo"]) {
         writeFileSync(join(iconsDir, `${icon}.svg`), "<svg></svg>");
@@ -188,12 +196,24 @@ describe("content catalog integrity", () => {
         );
     });
 
-    it("rejects unknown service deployment scopes", () => {
+    it("rejects unknown service deployment scopes, duplicate or unsafe probe jobs, and invalid service scopes metadata", () => {
         const result = validateContent(
             createCatalog({
-                services: [{ ...validServices[0], scope: "lan" }],
+                services: [
+                    { ...validServices[0], scope: "lan", probeJob: "bad|regex" },
+                    { ...validServices[0], id: "site-2", probeJob: "dup-job" },
+                    { ...validServices[0], id: "site-3", probeJob: "dup-job" },
+                ],
+                serviceScopes: {
+                    ...validServiceScopes,
+                    homelab: { state: "unknown", label: "" },
+                },
             }),
         );
         expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
+        expect(result.errors).toContain('services[0].probeJob must contain only alphanumeric, "/", "_", or "-" characters');
+        expect(result.errors).toContain('services[2].probeJob duplicate "dup-job"');
+        expect(result.errors).toContain('service-scopes.homelab.state must be "standby" or "ready"');
+        expect(result.errors).toContain("service-scopes.homelab.label must be a non-empty string");
     });
 });

@@ -197,6 +197,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             return;
         }
         const ids = new Set<string>();
+        const probeJobs = new Set<string>();
         for (const [i, entry] of raw.entries()) {
             const s = entry as Record<string, unknown>;
             const label = `services[${i}]`;
@@ -211,6 +212,36 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             if (s?.scope !== "public" && s?.scope !== "edge" && s?.scope !== "homelab") {
                 errors.push(`${label}.scope must be "public", "edge", or "homelab"`);
             }
+            if (s?.probeJob !== undefined) {
+                if (!assertNonEmptyString(s.probeJob, `${label}.probeJob`)) {
+                    // error already recorded
+                } else if (!/^[a-z0-9/_-]+$/i.test(s.probeJob)) {
+                    errors.push(`${label}.probeJob must contain only alphanumeric, "/", "_", or "-" characters`);
+                } else {
+                    if (probeJobs.has(s.probeJob)) errors.push(`${label}.probeJob duplicate "${s.probeJob}"`);
+                    probeJobs.add(s.probeJob);
+                }
+            }
+        }
+    }
+
+    function validateServiceScopes(): void {
+        const raw = readJson("service-scopes.json");
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            errors.push("service-scopes.json must be an object");
+            return;
+        }
+        const map = raw as Record<string, unknown>;
+        for (const scope of ["public", "edge", "homelab"]) {
+            const entry = map[scope] as Record<string, unknown> | undefined;
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+                errors.push(`service-scopes.${scope} must be an object`);
+                continue;
+            }
+            if (entry.state !== "standby" && entry.state !== "ready") {
+                errors.push(`service-scopes.${scope}.state must be "standby" or "ready"`);
+            }
+            assertNonEmptyString(entry.label, `service-scopes.${scope}.label`);
         }
     }
 
@@ -218,6 +249,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
     validateProfile();
     validateProjects();
     validateExperience();
+    validateServiceScopes();
     validateServices();
 
     return { errors, warnings };

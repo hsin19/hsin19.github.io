@@ -1,9 +1,9 @@
 import { profile } from "@hsin19/content";
-import { Link } from "@tanstack/react-router";
 import {
     Check,
     Command,
     Copy,
+    Lock,
     Mail,
 } from "lucide-react";
 import { useState } from "react";
@@ -111,9 +111,13 @@ export default function ContactSection() {
                         </span>
                     </div>
                     <div className="flex items-center gap-4">
-                        <Link to="/dashboard" className="transition-colors hover:text-ink">
-                            /dashboard
-                        </Link>
+                        <a
+                            href="/dashboard"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+                        >
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <span>Sign in</span>
+                        </a>
                         <a
                             href={profile.source}
                             target="_blank"

@@ -1,0 +1,14 @@
+# Copy to apps/web/.dev.vars (gitignored) for local `pnpm dev`.
+# Never commit real tokens or set DEV_AUTH_BYPASS in production.
+
+# Bypass Cloudflare Access JWT verification on localhost only.
+DEV_AUTH_BYPASS=true
+DEV_AUTH_EMAIL=dev@local
+
+# Optional: read-only fine-grained GitHub PAT (Metadata, Pull requests, Issues, Actions).
+# GITHUB_TOKEN=github_pat_...
+
+# Optional: read-only Grafana Cloud Prometheus query credentials (metrics:read).
+# GRAFANA_PROM_URL=https://prometheus-prod-xx.grafana.net/api/prom
+# GRAFANA_PROM_USER=123456
+# GRAFANA_READ_TOKEN=glc_...

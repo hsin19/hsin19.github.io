@@ -1,3 +1,4 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -10,6 +11,8 @@ export default defineConfig({
         babel({
             presets: [reactCompilerPreset()],
         }),
+        // Runs the Cloudflare Worker (with ASSETS binding) inside Vite dev/preview/build on one origin.
+        cloudflare(),
     ],
     build: {
         rolldownOptions: {
@@ -25,6 +28,7 @@ export default defineConfig({
     },
     server: {
         port: 6476,
+        strictPort: true,
     },
     preview: {
         port: 6477,

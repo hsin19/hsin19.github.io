@@ -1,6 +1,8 @@
 import { profile } from "@hsin19/content";
-import { Link } from "@tanstack/react-router";
-import { Command } from "lucide-react";
+import {
+    Command,
+    Lock,
+} from "lucide-react";
 import LiveClock from "../LiveClock.tsx";
 import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
@@ -58,13 +60,14 @@ export default function TopBar() {
                         <span>K</span>
                     </button>
 
-                    <Link
-                        to="/dashboard"
+                    {/* Full navigation triggers Cloudflare Access OAuth directly when /dashboard is edge-gated. */}
+                    <a
+                        href="/dashboard"
                         className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-signal/50 hover:text-ink"
                     >
-                        <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-                        <span>Desk</span>
-                    </Link>
+                        <Lock className="h-3 w-3 text-signal" aria-hidden="true" />
+                        <span>Sign in</span>
+                    </a>
                 </div>
             </div>
         </header>

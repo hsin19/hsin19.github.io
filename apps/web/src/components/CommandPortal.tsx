@@ -95,14 +95,19 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
         {
             id: "nav-toggle-mode",
             group: "Navigation",
-            label: isDashboard ? "Switch to Public Showcase" : "Open Internal Dashboard",
-            detail: isDashboard ? "/" : "/dashboard — Launchpad, bookmarks & scratchpad",
-            keywords: "dashboard desk workspace home public showcase portal",
-            badge: isDashboard ? "PUBLIC" : "DESK",
+            label: isDashboard ? "Switch to Public Showcase" : "Open Control Room",
+            detail: isDashboard ? "/" : "/dashboard — Sign in via Cloudflare Access",
+            keywords: "dashboard desk console admin login signin workspace home public showcase portal",
+            badge: isDashboard ? "PUBLIC" : "ACCESS",
             kind: "route",
             run: () => {
-                void navigate({ to: isDashboard ? "/" : "/dashboard" });
                 onClose();
+                if (isDashboard) {
+                    void navigate({ to: "/" });
+                } else {
+                    // Full navigation triggers Cloudflare Access OAuth directly when /dashboard is edge-gated.
+                    window.location.assign("/dashboard");
+                }
             },
         },
         {

@@ -6,7 +6,8 @@
     "href": "https://finchie.hsin19.com",
     "icon": "finchie",
     "scope": "homelab",
-    "showInHero": true
+    "showInHero": true,
+    "probeJob": "finchie-health"
   },
   {
     "id": "teams-gateway",
@@ -16,7 +17,8 @@
     "healthUrl": "https://teams.hsin19.com/health",
     "icon": "teams-gateway",
     "scope": "homelab",
-    "showInHero": true
+    "showInHero": true,
+    "probeJob": "teams-gateway-health"
   },
   {
     "id": "show-me-way",

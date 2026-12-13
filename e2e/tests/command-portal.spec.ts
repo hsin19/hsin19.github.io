@@ -5,6 +5,14 @@ import {
 
 test.describe("command portal", () => {
     test("user toggles the portal, filters real content, and switches between / and /dashboard", async ({ page }) => {
+        // Isolate from any local apps/web/.dev.vars so E2E never hits external GitHub APIs.
+        await page.route("**/api/session", route =>
+            route.fulfill({
+                status: 401,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "Access sign-in required" }),
+            }));
+
         await page.goto("/");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
@@ -24,9 +32,9 @@ test.describe("command portal", () => {
         await expect(dialog.getByRole("button", { name: /^Finchie\b/ })).toBeVisible();
 
         await search.fill("dashboard");
-        await dialog.getByRole("button", { name: /Open Internal Dashboard/ }).click();
+        await dialog.getByRole("button", { name: /Open Control Room/ }).click();
         await expect(page).toHaveURL(/\/dashboard$/);
-        await expect(page.getByRole("heading", { name: "Quick Links" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /DESK/ })).toBeVisible();
 
         await page.getByRole("link", { name: "Public", exact: true }).click();
         await expect(page).toHaveURL(/\/$/);

@@ -6,6 +6,9 @@ dist
 *.local
 .env
 .env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 
 .vscode/*
 !.vscode/extensions.json

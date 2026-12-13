@@ -37,11 +37,40 @@ const DEFAULT_NOTE: ScratchpadNote = {
     updatedAt: "",
 };
 
-function readStorage<T>(key: string, fallback: T): T {
+function isSafeHttpUrl(raw: string): boolean {
+    try {
+        const parsed = new URL(raw);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
+function isValidQuickLink(value: unknown): value is QuickLink {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const item = value as Record<string, unknown>;
+    return typeof item.id === "string"
+        && item.id.length > 0
+        && typeof item.label === "string"
+        && item.label.length > 0
+        && typeof item.href === "string"
+        && isSafeHttpUrl(item.href)
+        && typeof item.createdAt === "string"
+        && (item.group === undefined || typeof item.group === "string");
+}
+
+function isValidScratchpadNote(value: unknown): value is ScratchpadNote {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const item = value as Record<string, unknown>;
+    return typeof item.content === "string" && typeof item.updatedAt === "string";
+}
+
+function readStorage<T>(key: string, fallback: T, validate: (value: unknown) => T | null): T {
     try {
         const raw = window.localStorage.getItem(key);
         if (!raw) return fallback;
-        return JSON.parse(raw) as T;
+        const parsed = JSON.parse(raw) as unknown;
+        return validate(parsed) ?? fallback;
     } catch {
         return fallback;
     }
@@ -61,8 +90,11 @@ export class LocalStorageDashboardStore implements DashboardStore {
     async load(): Promise<DashboardSnapshot> {
         return {
             mode: this.mode,
-            quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS),
-            note: readStorage<ScratchpadNote>(NOTE_KEY, DEFAULT_NOTE),
+            quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS, raw => {
+                if (!Array.isArray(raw)) return null;
+                return raw.filter(isValidQuickLink);
+            }),
+            note: readStorage<ScratchpadNote>(NOTE_KEY, DEFAULT_NOTE, raw => (isValidScratchpadNote(raw) ? raw : null)),
         };
     }
 
