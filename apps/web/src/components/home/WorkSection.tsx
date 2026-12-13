@@ -1,9 +1,28 @@
 import { useGSAP } from "@gsap/react";
-import { projects } from "@hsin19/content";
+import {
+    type ProjectLink,
+    projects,
+} from "@hsin19/content";
 import gsap from "gsap";
-import { ArrowUpRight } from "lucide-react";
+import {
+    BookOpen,
+    FileText,
+    Globe,
+    Package,
+} from "lucide-react";
 import { useRef } from "react";
+import { GitHubIcon } from "../BrandIcons.tsx";
 import ProjectVisual from "./ProjectVisual.tsx";
+
+function ProjectLinkIcon({ link, className }: { link: ProjectLink; className: string; }) {
+    if (link.label === "GitHub") return <GitHubIcon className={className} />;
+    if (link.label === "ADRs") return <FileText className={className} aria-hidden="true" />;
+    if (link.label === "API Docs") return <BookOpen className={className} aria-hidden="true" />;
+    if (link.label === "Open App") return <Globe className={className} aria-hidden="true" />;
+    if (link.label === "NuGet") return <Package className={className} aria-hidden="true" />;
+    if (link.href.startsWith("https://github.com/")) return <GitHubIcon className={className} />;
+    return null;
+}
 
 export default function WorkSection() {
     const sectionRef = useRef<HTMLElement>(null);
@@ -92,29 +111,26 @@ export default function WorkSection() {
                                         {project.stack.join(" / ")}
                                     </p>
 
-                                    <div className="flex flex-wrap items-center gap-2.5">
-                                        {project.links.map((link, linkIndex) => (
-                                            <a
-                                                key={link.href}
-                                                href={link.href}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className={`group inline-flex items-center gap-1.5 border px-4 py-2 font-mono text-xs tracking-[0.08em] uppercase transition-colors ${
-                                                    linkIndex === 0
-                                                        ? "border-ink bg-ink text-void hover:border-signal hover:bg-signal"
-                                                        : "border-white/15 text-ink hover:border-white/40"
-                                                }`}
-                                            >
-                                                <span>{link.label}</span>
-                                                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                            </a>
-                                        ))}
-                                        {project.private && (
-                                            <span className="inline-flex items-center border border-dashed border-white/15 px-4 py-2 font-mono text-xs tracking-[0.08em] text-ink-3 uppercase">
-                                                Private repo
-                                            </span>
-                                        )}
-                                    </div>
+                                    {project.links.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            {project.links.map((link, linkIndex) => (
+                                                <a
+                                                    key={link.href}
+                                                    href={link.href}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={`inline-flex items-center gap-2 border px-4 py-2 font-mono text-xs tracking-[0.08em] uppercase transition-colors ${
+                                                        linkIndex === 0
+                                                            ? "border-ink bg-ink text-void hover:border-signal hover:bg-signal"
+                                                            : "border-white/15 text-ink hover:border-white/40"
+                                                    }`}
+                                                >
+                                                    <ProjectLinkIcon link={link} className="h-3.5 w-3.5 shrink-0" />
+                                                    <span>{link.label}</span>
+                                                </a>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -150,7 +166,12 @@ export default function WorkSection() {
                                             {project.stack.slice(0, 2).join(" / ")}
                                         </span>
                                         <span className="flex items-center justify-start sm:col-span-1 sm:justify-end">
-                                            <ArrowUpRight className="h-4 w-4 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal" />
+                                            {project.links[0] && (
+                                                <ProjectLinkIcon
+                                                    link={project.links[0]}
+                                                    className="h-4 w-4 text-ink-3 transition-colors group-hover:text-signal"
+                                                />
+                                            )}
                                         </span>
                                     </a>
                                 </li>

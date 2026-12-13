@@ -25,6 +25,10 @@ import {
     useState,
 } from "react";
 import { ICONS } from "../lib/icons.ts";
+import {
+    GitHubIcon,
+    LinkedInIcon,
+} from "./BrandIcons.tsx";
 
 interface CommandPortalProps {
     open: boolean;
@@ -39,6 +43,7 @@ interface CommandItem {
     keywords: string;
     badge?: string;
     iconUrl?: string;
+    brandIcon?: "github" | "linkedin";
     kind: "external" | "route" | "section" | "action";
     run: () => void;
 }
@@ -80,6 +85,7 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             keywords: `${service.name} ${service.note} ${service.scope} ${service.href}`.toLowerCase(),
             badge: service.scope.toUpperCase(),
             iconUrl: service.icon ? ICONS[service.icon] : undefined,
+            brandIcon: service.id === "github" ? "github" : undefined,
             kind: "external",
             run: () => {
                 window.open(service.href, "_blank", "noopener,noreferrer");
@@ -154,6 +160,7 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             label: "Open LinkedIn Profile",
             detail: "linkedin.com/in/hsin19",
             keywords: "linkedin profile career resume experience",
+            brandIcon: "linkedin",
             kind: "external",
             run: () => {
                 window.open(profile.linkedin, "_blank", "noopener,noreferrer");
@@ -163,9 +170,10 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
         {
             id: "act-source",
             group: "Actions",
-            label: "Inspect Site Source",
+            label: "Open Site on GitHub",
             detail: "github.com/hsin19/hsin19.github.io",
             keywords: "source code github repository",
+            brandIcon: "github",
             kind: "external",
             run: () => {
                 window.open(profile.source, "_blank", "noopener,noreferrer");
@@ -273,7 +281,7 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
                                                         className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${active ? "bg-white/[0.07] text-ink" : "text-ink-2 hover:bg-white/[0.04]"}`}
                                                     >
                                                         <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-white/10 bg-void">
-                                                            {item.iconUrl ? <img src={item.iconUrl} alt="" className="h-4 w-4 object-contain" /> : item.kind === "route" ? <LayoutDashboard className="h-3.5 w-3.5 text-signal" /> : item.kind === "section" ? <Compass className="h-3.5 w-3.5 text-ink-2" /> : item.id === "act-copy-email" ? (
+                                                            {item.iconUrl ? <img src={item.iconUrl} alt="" className="h-4 w-4 object-contain" /> : item.brandIcon === "github" ? <GitHubIcon className="h-3.5 w-3.5 text-ink-2" /> : item.brandIcon === "linkedin" ? <LinkedInIcon className="h-3.5 w-3.5 text-ink-2" /> : item.kind === "route" ? <LayoutDashboard className="h-3.5 w-3.5 text-signal" /> : item.kind === "section" ? <Compass className="h-3.5 w-3.5 text-ink-2" /> : item.id === "act-copy-email" ? (
                                                                 copied ? <Check className="h-3.5 w-3.5 text-signal" /> : <Copy className="h-3.5 w-3.5 text-ink-2" />
                                                             ) : <Terminal className="h-3.5 w-3.5 text-ink-2" />}
                                                         </span>

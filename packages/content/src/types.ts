@@ -47,7 +47,7 @@ export interface Project {
     stack: string[];
     year: number;
     links: ProjectLink[];
-    /** Source stays closed: `links` may be empty and the page shows a private-repo tag instead. */
+    /** Source stays closed; allows `links` to be empty during validation. */
     private?: boolean;
     featured?: FeaturedProjectMeta;
     resume?: boolean;

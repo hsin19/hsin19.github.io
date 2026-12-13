@@ -33,8 +33,10 @@ function ExperienceCard({ item, current }: { item: ExperienceEntry; current: boo
         <div
             className={`path-entry relative border border-white/[0.08] bg-surface/65 p-5 sm:p-6 ${item.draft ? "border-dashed border-seal/60" : ""}`}
         >
+            {/* Card has 1px left border, so its padding-box sits at 29px (pl-7) / 41px (sm:pl-10); 11px dot at -29/-41 centers at 5.5px on the left-[5px] w-px spine. */}
             <span
-                className={`absolute top-6 -left-[27px] h-2.5 w-2.5 rounded-full border sm:-left-[39px] ${
+                data-timeline-marker
+                className={`absolute top-6 -left-[29px] h-[11px] w-[11px] rounded-full border sm:-left-[41px] ${
                     current
                         ? "border-signal bg-signal shadow-[0_0_12px_rgba(61,220,132,0.7)]"
                         : item.kind === "education"
@@ -91,8 +93,10 @@ function ExperienceCard({ item, current }: { item: ExperienceEntry; current: boo
 function TransferMark({ to }: { to: ExperienceEntry; }) {
     return (
         <div className="relative flex items-center gap-2 py-3 pl-1 font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">
+            {/* Transfer row has no border (padding-box at 28px / 40px); 9px diamond at -27/-39 centers at 5.5px on the spine. */}
             <span
-                className="absolute top-1/2 -left-[26px] h-2 w-2 -translate-y-1/2 rotate-45 border border-signal/70 bg-void sm:-left-[38px]"
+                data-timeline-marker
+                className="absolute top-1/2 -left-[27px] h-[9px] w-[9px] -translate-y-1/2 rotate-45 border border-signal/70 bg-void sm:-left-[39px]"
                 aria-hidden="true"
             />
             <span className="text-signal/80">↑</span>

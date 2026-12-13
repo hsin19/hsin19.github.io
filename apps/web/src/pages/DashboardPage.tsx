@@ -17,6 +17,7 @@ import {
     useEffect,
     useState,
 } from "react";
+import { GitHubIcon } from "../components/BrandIcons.tsx";
 import LiveClock from "../components/LiveClock.tsx";
 import { usePortal } from "../components/portal-context.tsx";
 import SealMark from "../components/SealMark.tsx";
@@ -228,7 +229,7 @@ export default function DashboardPage() {
                                                                     alt=""
                                                                     className="h-full w-full object-contain"
                                                                 />
-                                                            ) : (
+                                                            ) : service.id === "github" ? <GitHubIcon className="h-4 w-4 text-ink" /> : (
                                                                 <span className="font-mono text-xs text-ink">
                                                                     {service.name.slice(0, 2).toUpperCase()}
                                                                 </span>

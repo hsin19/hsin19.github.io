@@ -14,7 +14,7 @@
     "stack": ["Go", "SvelteKit", "Python", "gRPC", "PostgreSQL", "Cloudflare Workers"],
     "year": 2026,
     "links": [
-      { "label": "Source", "href": "https://github.com/hsin19/finchie" },
+      { "label": "GitHub", "href": "https://github.com/hsin19/finchie" },
       { "label": "ADRs", "href": "https://github.com/hsin19/finchie/tree/main/docs/adr" }
     ],
     "featured": {
@@ -40,7 +40,7 @@
     "stack": ["C#", ".NET", "Aspire", "Native AOT", "MCP", "OpenTelemetry"],
     "year": 2026,
     "links": [
-      { "label": "Source", "href": "https://github.com/hsin19/teams-gateway" },
+      { "label": "GitHub", "href": "https://github.com/hsin19/teams-gateway" },
       { "label": "ADRs", "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr" },
       { "label": "API Docs", "href": "https://teams.hsin19.com" }
     ],
@@ -91,7 +91,7 @@
     "year": 2026,
     "links": [
       { "label": "Open App", "href": "https://trip.hsin19.com" },
-      { "label": "Source", "href": "https://github.com/hsin19/show-me-way" }
+      { "label": "GitHub", "href": "https://github.com/hsin19/show-me-way" }
     ],
     "featured": {
       "icon": "show-me-way",
@@ -113,7 +113,7 @@
     "stack": ["GitHub Actions", "Dependabot", "CI/CD"],
     "year": 2026,
     "links": [
-      { "label": "Source", "href": "https://github.com/hsin19/actions" }
+      { "label": "GitHub", "href": "https://github.com/hsin19/actions" }
     ],
     "resume": true
   },
@@ -129,7 +129,7 @@
     "stack": ["TypeScript", "Hono", "Cloudflare Workers", "KV"],
     "year": 2026,
     "links": [
-      { "label": "Source", "href": "https://github.com/hsin19/hop" }
+      { "label": "GitHub", "href": "https://github.com/hsin19/hop" }
     ],
     "resume": true
   },
@@ -141,7 +141,7 @@
     "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
     "year": 2026,
     "links": [
-      { "label": "Source", "href": "https://github.com/hsin19/dotfiles" }
+      { "label": "GitHub", "href": "https://github.com/hsin19/dotfiles" }
     ],
     "resume": false
   },
@@ -157,7 +157,7 @@
     "year": 2022,
     "links": [
       { "label": "NuGet", "href": "https://www.nuget.org/packages/H.EFCore.Extensions" },
-      { "label": "Source", "href": "https://github.com/hsin19/H.EFCore.Extensions" }
+      { "label": "GitHub", "href": "https://github.com/hsin19/H.EFCore.Extensions" }
     ],
     "resume": true
   }

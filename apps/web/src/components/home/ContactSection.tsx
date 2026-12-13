@@ -1,11 +1,16 @@
 import { profile } from "@hsin19/content";
 import { Link } from "@tanstack/react-router";
 import {
-    ArrowUpRight,
     Check,
+    Command,
     Copy,
+    Mail,
 } from "lucide-react";
 import { useState } from "react";
+import {
+    GitHubIcon,
+    LinkedInIcon,
+} from "../BrandIcons.tsx";
 import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
 
@@ -59,35 +64,39 @@ export default function ContactSection() {
                     <div className="flex flex-wrap items-center gap-5 font-mono text-xs tracking-[0.12em] text-ink-2 uppercase">
                         <a
                             href={`mailto:${profile.email}`}
-                            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+                            className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
-                            <span>Open Mail</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-signal" />
+                            <Mail className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" aria-hidden="true" />
+                            <span>Mail</span>
                         </a>
                         <a
                             href={profile.github}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+                            className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
+                            <GitHubIcon className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" />
                             <span>GitHub</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-signal" />
                         </a>
                         <a
                             href={profile.linkedin}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+                            className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
+                            <LinkedInIcon className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" />
                             <span>LinkedIn</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-signal" />
                         </a>
                         <button
                             type="button"
                             onClick={openPortal}
-                            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+                            className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
-                            <span>⌘K Portal</span>
+                            <span className="inline-flex items-center gap-0.5">
+                                <Command className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" aria-hidden="true" />
+                                <span>K</span>
+                            </span>
+                            <span>Portal</span>
                         </button>
                     </div>
                 </div>
@@ -109,9 +118,11 @@ export default function ContactSection() {
                             href={profile.source}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="transition-colors hover:text-ink"
+                            title="Site source on GitHub"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
-                            Source ↗
+                            <GitHubIcon className="h-3.5 w-3.5" />
+                            <span>GitHub</span>
                         </a>
                     </div>
                 </div>

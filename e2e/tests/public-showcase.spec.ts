@@ -20,6 +20,24 @@ test.describe("public showcase", () => {
 
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, "page must not overflow horizontally").toBeLessThanOrEqual(0);
+
+        const markerOffsets = await page.evaluate(() => {
+            const spine = document.querySelector("#path .path-spine-fill");
+            if (!spine) return null;
+            const spineRect = spine.getBoundingClientRect();
+            const spineCenterX = spineRect.left + spineRect.width / 2;
+            const markers = [...document.querySelectorAll("#path [data-timeline-marker]")];
+            return markers.map(marker => {
+                const rect = marker.getBoundingClientRect();
+                return Math.abs(rect.left + rect.width / 2 - spineCenterX);
+            });
+        });
+        expect(markerOffsets, "timeline spine and markers must render").not.toBeNull();
+        expect(markerOffsets!.length).toBeGreaterThan(0);
+        for (const offset of markerOffsets!) {
+            expect(offset, "timeline markers must be centered on the spine").toBeLessThanOrEqual(0.25);
+        }
+
         expect(errors).toEqual([]);
     });
 });
