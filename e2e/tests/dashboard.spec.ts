@@ -304,6 +304,17 @@ test.describe("control room dashboard", () => {
                             url: "https://github.com/hsin19/finchie/actions/runs/9001",
                             updatedAt: "2026-12-13T09:00:00.000Z",
                         },
+                        {
+                            // Dependabot runs carry long unbroken branch names and titles; they must not widen the page.
+                            id: 9002,
+                            repo: "hsin19.github.io",
+                            workflowName: "Pull Request",
+                            branch: "dependabot/npm_and_yarn/apps/web/cloudflare/vite-plugin-1.31.0",
+                            event: "pull_request",
+                            title: "build(deps-dev): bump @cloudflare/workers-types from 5.20261201.1 to 5.20261210.1 in the dev-dependencies group",
+                            url: "https://github.com/hsin19/hsin19.github.io/actions/runs/9002",
+                            updatedAt: "2026-12-13T08:00:00.000Z",
+                        },
                     ],
                 }),
             }));
@@ -361,6 +372,8 @@ test.describe("control room dashboard", () => {
         await page.goto("/dashboard");
         await expect(page.locator("main").getByText("owner@example.com")).toBeVisible();
         await expect(page.getByText("fix: parser edge case")).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, "long CI run branches and titles must truncate, not widen the page").toBeLessThanOrEqual(0);
         await expect(page.getByText("Add bank statement parser")).toBeVisible();
         await expect(page.getByText("Bump vite from 8.4.0 to 8.4.2")).toBeHidden();
 

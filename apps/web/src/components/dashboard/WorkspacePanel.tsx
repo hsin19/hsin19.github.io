@@ -151,7 +151,7 @@ export default function WorkspacePanel({
     }
 
     return (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section className="border border-white/[0.09] bg-surface lg:col-span-7">
                 <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
                     <div>

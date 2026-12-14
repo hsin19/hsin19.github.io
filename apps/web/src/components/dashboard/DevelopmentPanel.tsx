@@ -140,7 +140,8 @@ export default function DevelopmentPanel({ overview, loading, offline, fetchErro
                     Refresh failed: {fetchError} (showing last loaded snapshot)
                 </div>
             )}
-            <div className="grid gap-6 lg:grid-cols-12">
+            {/* grid-cols-1 is minmax(0, 1fr): without it the mobile column grows to the longest title and truncate never applies. */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="space-y-6 lg:col-span-7">
                     <section className="border border-white/[0.09] bg-surface">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
@@ -182,7 +183,7 @@ export default function DevelopmentPanel({ overview, loading, offline, fetchErro
                                                     <span className="text-seal">{run.repo}</span>
                                                     <span className="text-white/20">/</span>
                                                     <span className="text-ink-2">{run.workflowName}</span>
-                                                    <span className="border border-white/10 bg-void px-1.5 py-0.5 text-[10px] text-ink-3">
+                                                    <span className="max-w-full truncate border border-white/10 bg-void px-1.5 py-0.5 text-[10px] text-ink-3" title={run.branch}>
                                                         {run.branch}
                                                     </span>
                                                 </div>

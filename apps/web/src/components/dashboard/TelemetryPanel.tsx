@@ -61,7 +61,7 @@ export default function TelemetryPanel({ telemetry, localHealth, offline, fetchE
                     </span>
                 </div>
 
-                <ul className="grid divide-y divide-white/[0.07] sm:grid-cols-2 lg:grid-cols-3 sm:divide-y-0">
+                <ul className="grid grid-cols-1 divide-y divide-white/[0.07] sm:grid-cols-2 lg:grid-cols-3 sm:divide-y-0">
                     {services.map(service => {
                         const remote = telemetryById.get(service.id);
                         const fallback = localHealth[service.id];
