@@ -18,6 +18,8 @@ export interface WorkerEnv {
     GRAFANA_PROM_URL?: string;
     GRAFANA_PROM_USER?: string;
     GRAFANA_READ_TOKEN?: string;
+    GRAFANA_LOKI_URL?: string;
+    GRAFANA_LOKI_USER?: string;
 
     // Local development only (.dev.vars, never set in wrangler.jsonc)
     DEV_AUTH_BYPASS?: string;

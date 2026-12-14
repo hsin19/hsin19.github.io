@@ -4,15 +4,16 @@ Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite clie
 
 ## Endpoints
 
-| Path                          | Auth              | Purpose                                                                                  |
-| ----------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
-| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)    |
-| `GET /api/session`            | Cloudflare Access | Verified user email, auth mode, and integration flags (`github`, `grafana`, `workspace`) |
-| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d), open PRs, issues, failed CI runs (7d)   |
-| `GET /api/telemetry/overview` | Cloudflare Access | Service probe status from Grafana Cloud Prometheus (falls back to static baseline)       |
-| `GET /api/workspace`          | Cloudflare Access | Personal Quick Links and Scratchpad via `WorkspaceStore` (Cloudflare KV adapter)         |
-| `PUT /api/workspace/links`    | Cloudflare Access | Persist Quick Links via `WorkspaceStore`                                                 |
-| `PUT /api/workspace/note`     | Cloudflare Access | Persist Scratchpad via `WorkspaceStore`                                                  |
+| Path                          | Auth              | Purpose                                                                                                   |
+| ----------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                     |
+| `GET /api/session`            | Cloudflare Access | Verified user email, auth mode, and integration flags (`github`, `grafana`, `workspace`)                  |
+| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d), open PRs, issues, failed CI runs (7d)                    |
+| `GET /api/telemetry/overview` | Cloudflare Access | Service probe status from Grafana Cloud Prometheus (falls back to static baseline)                        |
+| `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `service`, `level` (comma list), `range`, `q` |
+| `GET /api/workspace`          | Cloudflare Access | Personal Quick Links and Scratchpad via `WorkspaceStore` (Cloudflare KV adapter)                          |
+| `PUT /api/workspace/links`    | Cloudflare Access | Persist Quick Links via `WorkspaceStore`                                                                  |
+| `PUT /api/workspace/note`     | Cloudflare Access | Persist Scratchpad via `WorkspaceStore`                                                                   |
 
 ## Secrets (Cloudflare Workers)
 
@@ -22,6 +23,7 @@ Configure via `pnpm exec wrangler secret put <NAME> --cwd apps/web`:
 - `CF_ACCESS_AUD` — Audience tag from the Cloudflare Access application protecting `hsin19.com/dashboard` and `hsin19.com/api/*`
 - `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`, `Actions`)
 - `GRAFANA_PROM_URL`, `GRAFANA_PROM_USER`, `GRAFANA_READ_TOKEN` — Optional read-only Grafana Cloud Prometheus query credentials
+- `GRAFANA_LOKI_URL`, `GRAFANA_LOKI_USER` — Optional Grafana Cloud Loki query endpoint and logs user ID; reuses `GRAFANA_READ_TOKEN` (needs `logs:read`). Logs are filtered by the `service_name` label and Loki's `detected_level`, folding aliases such as `fatal` and `WARNING` into the dashboard's levels. Any user Cloudflare Access lets in can read every service's lines; there is no allowlist or redaction
 
 Optional Cloudflare KV binding for remote Workspace sync (`apps/web/wrangler.jsonc`):
 

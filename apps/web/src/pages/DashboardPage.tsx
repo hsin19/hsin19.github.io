@@ -19,6 +19,7 @@ import {
     useState,
 } from "react";
 import DevelopmentPanel from "../components/dashboard/DevelopmentPanel.tsx";
+import LogsPanel from "../components/dashboard/LogsPanel.tsx";
 import TelemetryPanel from "../components/dashboard/TelemetryPanel.tsx";
 import WorkspacePanel, { type NoteSaveStatus } from "../components/dashboard/WorkspacePanel.tsx";
 import LiveClock from "../components/LiveClock.tsx";
@@ -638,12 +639,21 @@ export default function DashboardPage() {
                             )}
 
                             {tab === "telemetry" && (
-                                <TelemetryPanel
-                                    telemetry={telemetry}
-                                    localHealth={localHealth}
-                                    offline={authState === "offline"}
-                                    fetchError={telemetryError}
-                                />
+                                <div className="space-y-6">
+                                    <TelemetryPanel
+                                        telemetry={telemetry}
+                                        localHealth={localHealth}
+                                        offline={authState === "offline"}
+                                        fetchError={telemetryError}
+                                    />
+                                    <LogsPanel
+                                        session={authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline"}
+                                        onUnauthenticated={reason => {
+                                            setAuthState("unauthenticated");
+                                            setAuthReason(reason);
+                                        }}
+                                    />
+                                </div>
                             )}
 
                             {tab === "workspace" && (

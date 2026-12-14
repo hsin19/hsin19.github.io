@@ -29,4 +29,5 @@
   //   CF_ACCESS_AUD         - Cloudflare Access application Audience tag
   //   GITHUB_TOKEN          - Fine-grained read-only PAT (Metadata, PRs, Issues, Actions)
   //   GRAFANA_PROM_URL / GRAFANA_PROM_USER / GRAFANA_READ_TOKEN
+  //   GRAFANA_LOKI_URL / GRAFANA_LOKI_USER (reuse GRAFANA_READ_TOKEN with logs:read)
 }

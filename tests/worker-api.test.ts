@@ -10,11 +10,13 @@ import {
     createApp,
 } from "../apps/worker/src/app.ts";
 import { clearJwksCache } from "../apps/worker/src/auth.ts";
-import type {
-    GitHubOverviewResponse,
-    SessionResponse,
-    TelemetryOverviewResponse,
-    WorkspaceResponse,
+import {
+    type GitHubOverviewResponse,
+    LOG_SEARCH_MAX_LENGTH,
+    type LogsResponse,
+    type SessionResponse,
+    type TelemetryOverviewResponse,
+    type WorkspaceResponse,
 } from "../apps/worker/src/contracts.ts";
 import type { WorkerEnv } from "../apps/worker/src/env.ts";
 import { createMemoryWorkspaceStore } from "../apps/worker/src/workspace.ts";
@@ -107,6 +109,35 @@ function createMemoryCache(options?: { failPut?: boolean; }): CacheLike & { stor
     };
 }
 
+const LOKI_ENV: WorkerEnv = {
+    DEV_AUTH_BYPASS: "true",
+    GRAFANA_LOKI_URL: "https://logs.example.com/",
+    GRAFANA_LOKI_USER: "67890",
+    GRAFANA_READ_TOKEN: "glc_fake",
+};
+
+type LokiRoute = "labels" | "range" | "count";
+type LokiReplies = Partial<Record<LokiRoute, () => Response | Promise<Response>>>;
+
+/** Fake Grafana Loki: each endpoint answers from `replies` (read per call, so tests can swap them), and every call is recorded. */
+function createLokiFake(replies: LokiReplies) {
+    const calls: Array<{ route: LokiRoute; path: string; params: URLSearchParams; auth: string | null; }> = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
+        const route: LokiRoute = url.pathname.endsWith("/label/service_name/values")
+            ? "labels"
+            : url.pathname.endsWith("/query_range")
+            ? "range"
+            : "count";
+        calls.push({ route, path: url.pathname, params: url.searchParams, auth: new Headers(init?.headers).get("Authorization") });
+        const reply = replies[route];
+        if (reply) return reply();
+        return Response.json({ status: "success", data: route === "labels" ? [] : { result: [] } });
+    };
+    const lastQuery = (route: LokiRoute) => calls.findLast(call => call.route === route)?.params.get("query");
+    return { calls, fetchImpl, lastQuery };
+}
+
 beforeEach(() => {
     clearJwksCache();
 });
@@ -129,6 +160,7 @@ describe("worker control-room API", () => {
         };
         const missingHeaderRes = await app.request("/api/session", {}, configuredEnv);
         expect(missingHeaderRes.status).toBe(401);
+        expect((await app.request("/api/telemetry/logs", {}, configuredEnv)).status).toBe(401);
     });
 
     it("only allows DEV_AUTH_BYPASS on localhost and rejects it on production hostnames", async () => {
@@ -523,5 +555,213 @@ describe("worker control-room API", () => {
         const memWs = (await memWsRes.json()) as WorkspaceResponse;
         expect(memWs.storage).toBe("remote");
         expect(memWs.note.content).toBe("In-memory note");
+    });
+
+    it("queries Loki logs by service and level with escaped LogQL, merges streams newest-first, and counts levels without the level filter", async () => {
+        const loki = createLokiFake({
+            labels: () => Response.json({ status: "success", data: ["postgres", "finchie-backend", "postgres", "name with spaces"] }),
+            range: () =>
+                Response.json({
+                    status: "success",
+                    data: {
+                        resultType: "streams",
+                        result: [
+                            {
+                                stream: { service_name: "finchie-backend", detected_level: "error" },
+                                values: [["1765627170000000000", "db timeout"], ["1765627110000000000", "db timeout (retry)"]],
+                            },
+                            {
+                                stream: { service_name: "postgres", detected_level: "warning" },
+                                values: [["1765627140000000000", "checkpoints too frequent"]],
+                            },
+                            {
+                                // No detected_level: counted as unknown, so it must also be shown as unknown.
+                                stream: { service_name: "postgres", level: "error" },
+                                values: [["1765627100000000000", "untagged line"]],
+                            },
+                        ],
+                    },
+                }),
+            count: () =>
+                Response.json({
+                    status: "success",
+                    data: {
+                        result: [
+                            { metric: { detected_level: "info" }, value: [1700000000, "30"] },
+                            { metric: { detected_level: "error" }, value: [1700000000, "2"] },
+                            { metric: { detected_level: "fatal" }, value: [1700000000, "1"] },
+                            // Several raw values fold into one level: their counts add up rather than overwrite.
+                            { metric: { detected_level: "WARNING" }, value: [1700000000, "4"] },
+                            { metric: { detected_level: "warn" }, value: [1700000000, "1"] },
+                            { metric: {}, value: [1700000000, "3"] },
+                            { metric: { detected_level: "notice" }, value: [1700000000, "2"] },
+                        ],
+                    },
+                }),
+        });
+
+        const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
+        const unconfigured = await app.request("http://localhost/api/telemetry/logs", {}, { DEV_AUTH_BYPASS: "true" });
+        const unconfiguredBody = (await unconfigured.json()) as LogsResponse;
+        expect(unconfiguredBody.status).toBe("unconfigured");
+        expect(unconfiguredBody.levelCounts).toBeNull();
+        expect(loki.calls).toHaveLength(0);
+
+        const search = encodeURIComponent('say "hi" \\ bye');
+        const res = await app.request(`http://localhost/api/telemetry/logs?service=finchie-backend&level=error,warn&range=6h&q=${search}`, {}, LOKI_ENV);
+        expect(res.status).toBe(200);
+        expect(res.headers.get("Cache-Control")).toBe("no-store");
+        const body = (await res.json()) as LogsResponse;
+        expect(body.status).toBe("ok");
+        expect(body.message).toBeUndefined();
+        expect(loki.calls.every(call => call.auth === `Basic ${btoa("67890:glc_fake")}`)).toBe(true);
+
+        const rangeCall = loki.calls.find(call => call.route === "range")!;
+        expect(rangeCall.path).toBe("/loki/api/v1/query_range");
+        expect(rangeCall.params.get("query")).toBe(
+            '{service_name="finchie-backend"} |= "say \\"hi\\" \\\\ bye" | detected_level=~"(?i)(error|err|warn|warning)"',
+        );
+        expect(rangeCall.params.get("direction")).toBe("backward");
+        expect(BigInt(rangeCall.params.get("end")!) - BigInt(rangeCall.params.get("start")!)).toBe(6n * 3600n * 1_000_000_000n);
+        expect(loki.lastQuery("count")).toBe(
+            'sum by (detected_level) (count_over_time({service_name="finchie-backend"} |= "say \\"hi\\" \\\\ bye" | keep detected_level [6h]))',
+        );
+
+        // A name the API would reject as `service` is never offered back to the dropdown.
+        expect(body.services).toEqual(["finchie-backend", "postgres"]);
+        expect(body.levelCounts).toEqual([
+            { level: "critical", count: 1 },
+            { level: "error", count: 2 },
+            { level: "warn", count: 5 },
+            { level: "info", count: 30 },
+            { level: "unknown", count: 5 },
+        ]);
+        expect(body.entries.map(entry => [entry.service, entry.level, entry.line])).toEqual([
+            ["finchie-backend", "error", "db timeout"],
+            ["postgres", "warn", "checkpoints too frequent"],
+            ["finchie-backend", "error", "db timeout (retry)"],
+            ["postgres", "unknown", "untagged line"],
+        ]);
+        expect(new Set(body.entries.map(entry => entry.id)).size).toBe(body.entries.length);
+
+        await app.request("http://localhost/api/telemetry/logs?service=all", {}, LOKI_ENV);
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+"}');
+    });
+
+    it("folds Loki level aliases into level filters so a chip's count matches the lines it returns", async () => {
+        const loki = createLokiFake({});
+        const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
+        const known = "critical|crit|fatal|panic|error|err|warn|warning|info|debug|trace";
+
+        await app.request("http://localhost/api/telemetry/logs?level=critical", {}, LOKI_ENV);
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+"} | detected_level=~"(?i)(critical|crit|fatal|panic)"');
+
+        // `unknown` also has to catch lines without any detected_level, which match as "".
+        await app.request("http://localhost/api/telemetry/logs?level=unknown", {}, LOKI_ENV);
+        expect(loki.lastQuery("range")).toBe(`{service_name=~".+"} | detected_level!~"(?i)(${known})"`);
+
+        await app.request("http://localhost/api/telemetry/logs?level=warn,unknown", {}, LOKI_ENV);
+        expect(loki.lastQuery("range")).toBe(`{service_name=~".+"} | detected_level=~"(?i)(warn|warning)" or detected_level!~"(?i)(${known})"`);
+
+        // Every level selected is no filter at all.
+        await app.request("http://localhost/api/telemetry/logs?level=critical,error,warn,info,debug,trace,unknown", {}, LOKI_ENV);
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+"}');
+
+        // Counts never carry the level filter.
+        expect(loki.lastQuery("count")).toBe('sum by (detected_level) (count_over_time({service_name=~".+"} | keep detected_level [1h]))');
+    });
+
+    it("keeps a log row's id when newer lines push it down on refresh", async () => {
+        const older: [string, string] = ["1765627100000000000", "db timeout"];
+        let values: Array<[string, string]> = [older];
+        const loki = createLokiFake({
+            range: () =>
+                Response.json({
+                    status: "success",
+                    data: { resultType: "streams", result: [{ stream: { service_name: "api", detected_level: "error" }, values }] },
+                }),
+        });
+        const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
+
+        const first = (await (await app.request("http://localhost/api/telemetry/logs", {}, LOKI_ENV)).json()) as LogsResponse;
+        values = [["1765627170000000000", "db timeout"], older];
+        const second = (await (await app.request("http://localhost/api/telemetry/logs", {}, LOKI_ENV)).json()) as LogsResponse;
+
+        expect(second.entries).toHaveLength(2);
+        expect(second.entries[1]!.id).toBe(first.entries[0]!.id);
+        expect(second.entries[0]!.id).not.toBe(first.entries[0]!.id);
+    });
+
+    it("still returns lines when the service list or level counts fail, and reports failed lines as an error status", async () => {
+        const linesReply = () =>
+            Response.json({
+                status: "success",
+                data: { resultType: "streams", result: [{ stream: { service_name: "api", detected_level: "info" }, values: [["1765627100000000000", "ok"]] }] },
+            });
+        const replies: LokiReplies = {
+            range: linesReply,
+            count: () => new Response("gateway timeout", { status: 504 }),
+        };
+        const loki = createLokiFake(replies);
+        const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
+        const get = async (env: WorkerEnv = LOKI_ENV) => {
+            const res = await app.request("http://localhost/api/telemetry/logs", {}, env);
+            expect(res.status).toBe(200);
+            return (await res.json()) as LogsResponse;
+        };
+
+        const countsDown = await get();
+        expect(countsDown.status).toBe("ok");
+        expect(countsDown.entries.map(entry => entry.line)).toEqual(["ok"]);
+        expect(countsDown.levelCounts).toBeNull();
+        expect(countsDown.message).toBe("Level counts unavailable: Grafana Loki returned HTTP 504: gateway timeout");
+
+        replies.labels = () => Promise.reject(new TypeError("fetch failed"));
+        const bothDown = await get();
+        expect(bothDown.status).toBe("ok");
+        expect(bothDown.services).toEqual([]);
+        expect(bothDown.message).toBe(
+            "Service list unavailable: Grafana Loki request failed: TypeError: fetch failed · Level counts unavailable: Grafana Loki returned HTTP 504: gateway timeout",
+        );
+
+        replies.range = () => new Response("parse error at line 1, col 20: syntax error", { status: 400 });
+        const badQuery = await get();
+        expect(badQuery.status).toBe("error");
+        expect(badQuery.entries).toEqual([]);
+        expect(badQuery.levelCounts).toBeNull();
+        expect(badQuery.message).toBe("Grafana Loki returned HTTP 400: parse error at line 1, col 20: syntax error");
+
+        replies.range = () => Response.json({ status: "error", error: "too many outstanding requests" });
+        expect((await get()).message).toBe("Grafana Loki error: too many outstanding requests");
+
+        replies.range = () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+        const timedOut = await get();
+        expect(timedOut.status).toBe("error");
+        expect(timedOut.message).toContain("Grafana Loki request failed: TimeoutError");
+
+        // btoa rejects non-Latin-1 credentials; that is a misconfiguration to report, not a 500.
+        loki.calls.length = 0;
+        const badCredentials = await get({ ...LOKI_ENV, GRAFANA_LOKI_USER: "ops\u2603" });
+        expect(badCredentials.status).toBe("error");
+        expect(loki.calls).toHaveLength(0);
+    });
+
+    it("rejects malformed logs filters before they reach LogQL and blanks control characters in search", async () => {
+        const loki = createLokiFake({});
+        const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
+
+        const tooLong = "x".repeat(LOG_SEARCH_MAX_LENGTH + 1);
+        for (const bad of ['service=x"} or {a=~".%2B', "service=name%20with%20spaces", "level=verbose", "range=7d", `q=${tooLong}`]) {
+            const rejected = await app.request(`http://localhost/api/telemetry/logs?${bad}`, {}, LOKI_ENV);
+            expect(rejected.status, bad).toBe(400);
+            expect(rejected.headers.get("Cache-Control")).toBe("no-store");
+        }
+        expect(loki.calls).toHaveLength(0);
+
+        const longest = await app.request(`http://localhost/api/telemetry/logs?q=${"x".repeat(LOG_SEARCH_MAX_LENGTH)}`, {}, LOKI_ENV);
+        expect(longest.status).toBe(200);
+
+        await app.request(`http://localhost/api/telemetry/logs?q=${encodeURIComponent("a\nb\tc")}`, {}, LOKI_ENV);
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+"} |= "a b c"');
     });
 });

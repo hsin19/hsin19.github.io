@@ -1,5 +1,7 @@
 import type {
     GitHubOverviewResponse,
+    LogsQuery,
+    LogsResponse,
     QuickLink,
     ScratchpadNote,
     SessionResponse,
@@ -106,6 +108,14 @@ export function fetchGitHubOverview(forceRefresh = false): Promise<ApiResult<Git
 
 export function fetchTelemetryOverview(): Promise<ApiResult<TelemetryOverviewResponse>> {
     return fetchApiJson<TelemetryOverviewResponse>("/api/telemetry/overview", { noStore: true });
+}
+
+export function fetchLogs(filter: LogsQuery): Promise<ApiResult<LogsResponse>> {
+    const params = new URLSearchParams({ range: filter.range });
+    if (filter.service) params.set("service", filter.service);
+    if (filter.levels.length > 0) params.set("level", filter.levels.join(","));
+    if (filter.search.trim()) params.set("q", filter.search.trim());
+    return fetchApiJson<LogsResponse>(`/api/telemetry/logs?${params.toString()}`, { noStore: true });
 }
 
 export function fetchRemoteWorkspace(): Promise<ApiResult<WorkspaceResponse>> {
