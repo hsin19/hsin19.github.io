@@ -14,7 +14,8 @@ pages-redirect.yml  redirect edits -> deploy static redirect to GitHub Pages (hs
 ## Required Repository Settings & Secrets
 
 1. **Cloudflare Workers deploy** (Settings -> Secrets and variables -> Actions):
-   - Secret `CLOUDFLARE_API_TOKEN`: Account API token scoped to `Workers > hsin19` (`Individual Workers Editor`) and `hsin19.com` (`Zone Read`, `Workers Routes Write`, `DNS Write`).
+   - Secret `CLOUDFLARE_API_TOKEN`: Account API token scoped to `Workers > hsin19` (`Individual Workers Editor`), all Workers (`Metadata Read-Only`), and `hsin19.com` (`Zone Read`, `Workers Routes Write`, `DNS Write`).
+     The all-Workers read is not optional: once the Worker was last deployed from the dashboard, `wrangler deploy` first downloads its remote config, including the account-level Custom Domains list, which per-Worker roles cannot read; without it every deploy fails with "Unable to fetch bindings, routes, or services metadata".
    - Variable `CLOUDFLARE_ACCOUNT_ID`: Target Cloudflare account ID.
 2. **Dependency Review** (Settings -> Code security / Advanced Security):
    - Enable **Dependency graph** (and Dependabot alerts / security updates) so `actions/dependency-review-action` can run on PRs.
