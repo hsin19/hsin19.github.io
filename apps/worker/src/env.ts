@@ -10,6 +10,8 @@ export interface WorkerEnv {
 
     // Non-secret config (wrangler.jsonc vars)
     GITHUB_OWNER?: string;
+    GRAFANA_LOKI_URL?: string;
+    GRAFANA_LOKI_USER?: string;
 
     // Secrets (wrangler secret put)
     CF_ACCESS_TEAM_DOMAIN?: string;
@@ -18,8 +20,6 @@ export interface WorkerEnv {
     GRAFANA_PROM_URL?: string;
     GRAFANA_PROM_USER?: string;
     GRAFANA_READ_TOKEN?: string;
-    GRAFANA_LOKI_URL?: string;
-    GRAFANA_LOKI_USER?: string;
 
     // Local development only (.dev.vars, never set in wrangler.jsonc)
     DEV_AUTH_BYPASS?: string;

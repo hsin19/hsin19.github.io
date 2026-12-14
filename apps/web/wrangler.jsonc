@@ -16,7 +16,10 @@
     { "pattern": "hsin19.com", "custom_domain": true }
   ],
   "vars": {
-    "GITHUB_OWNER": "hsin19"
+    "GITHUB_OWNER": "hsin19",
+    // Grafana Cloud Loki query endpoint and logs instance ID: identifiers, useless without GRAFANA_READ_TOKEN.
+    "GRAFANA_LOKI_URL": "https://logs-prod-030.grafana.net",
+    "GRAFANA_LOKI_USER": "1845410"
   },
   "observability": {
     "enabled": true,
@@ -28,6 +31,6 @@
   //   CF_ACCESS_TEAM_DOMAIN - e.g. your-team.cloudflareaccess.com
   //   CF_ACCESS_AUD         - Cloudflare Access application Audience tag
   //   GITHUB_TOKEN          - Fine-grained read-only PAT (Metadata, PRs, Issues, Actions)
-  //   GRAFANA_PROM_URL / GRAFANA_PROM_USER / GRAFANA_READ_TOKEN
-  //   GRAFANA_LOKI_URL / GRAFANA_LOKI_USER (reuse GRAFANA_READ_TOKEN with logs:read)
+  //   GRAFANA_PROM_URL / GRAFANA_PROM_USER
+  //   GRAFANA_READ_TOKEN    - Grafana Cloud access policy token (metrics:read, plus logs:read for the Logs panel)
 }
