@@ -15,9 +15,12 @@
   "routes": [
     { "pattern": "hsin19.com", "custom_domain": true }
   ],
+  // Identifiers, not credentials: access still needs CF_ACCESS_AUD-matching Access JWTs and GRAFANA_READ_TOKEN.
   "vars": {
     "GITHUB_OWNER": "hsin19",
-    // Grafana Cloud Loki query endpoint and logs instance ID: identifiers, useless without GRAFANA_READ_TOKEN.
+    "CF_ACCESS_TEAM_DOMAIN": "rough-river-510a.cloudflareaccess.com",
+    "GRAFANA_PROM_URL": "https://prometheus-prod-49-prod-ap-northeast-0.grafana.net/api/prom",
+    "GRAFANA_PROM_USER": "3699491",
     "GRAFANA_LOKI_URL": "https://logs-prod-030.grafana.net",
     "GRAFANA_LOKI_USER": "1845410"
   },
@@ -28,9 +31,7 @@
     "traces": { "enabled": true, "destinations": ["grafana-traces"], "persist": true }
   }
   // Secrets (set via apps/web/.dev.vars locally, `wrangler secret put --cwd apps/web` in prod), never committed:
-  //   CF_ACCESS_TEAM_DOMAIN - e.g. your-team.cloudflareaccess.com
   //   CF_ACCESS_AUD         - Cloudflare Access application Audience tag
   //   GITHUB_TOKEN          - Fine-grained read-only PAT (Metadata, PRs, Issues, Actions)
-  //   GRAFANA_PROM_URL / GRAFANA_PROM_USER
   //   GRAFANA_READ_TOKEN    - Grafana Cloud access policy token (metrics:read, plus logs:read for the Logs panel)
 }

@@ -8,10 +8,6 @@ DEV_AUTH_EMAIL=dev@local
 # Optional: read-only fine-grained GitHub PAT (Metadata, Pull requests, Issues, Actions).
 # GITHUB_TOKEN=github_pat_...
 
-# Optional: read-only Grafana Cloud Prometheus query credentials (metrics:read).
-# GRAFANA_PROM_URL=https://prometheus-prod-xx.grafana.net/api/prom
-# GRAFANA_PROM_USER=123456
+# Optional: Grafana Cloud access policy token (metrics:read, logs:read). The Prometheus and
+# Loki endpoints and user IDs come from wrangler.jsonc vars, so this alone enables telemetry and logs.
 # GRAFANA_READ_TOKEN=glc_...
-
-# Logs: GRAFANA_LOKI_URL / GRAFANA_LOKI_USER come from wrangler.jsonc vars;
-# setting GRAFANA_READ_TOKEN (with logs:read) above is enough to stream them locally.
