@@ -15,10 +15,12 @@
   "routes": [
     { "pattern": "hsin19.com", "custom_domain": true }
   ],
-  // Identifiers, not credentials: access still needs CF_ACCESS_AUD-matching Access JWTs and GRAFANA_READ_TOKEN.
+  // Identifiers, not credentials: the AUD tag is inside every Access JWT anyway, and reading data still needs
+  // an Access-signed JWT plus the GITHUB_TOKEN / GRAFANA_READ_TOKEN secrets below.
   "vars": {
     "GITHUB_OWNER": "hsin19",
     "CF_ACCESS_TEAM_DOMAIN": "rough-river-510a.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "1b9291491921a957a1142dd5d6fad2d04138e720caf3a2e9e8c7ed2d0434fb26",
     "GRAFANA_PROM_URL": "https://prometheus-prod-49-prod-ap-northeast-0.grafana.net/api/prom",
     "GRAFANA_PROM_USER": "3699491",
     "GRAFANA_LOKI_URL": "https://logs-prod-030.grafana.net",
@@ -31,7 +33,6 @@
     "traces": { "enabled": true, "destinations": ["grafana-traces"], "persist": true }
   }
   // Secrets (set via apps/web/.dev.vars locally, `wrangler secret put --cwd apps/web` in prod), never committed:
-  //   CF_ACCESS_AUD         - Cloudflare Access application Audience tag
   //   GITHUB_TOKEN          - Fine-grained read-only PAT (Metadata, PRs, Issues, Actions)
   //   GRAFANA_READ_TOKEN    - Grafana Cloud access policy token (metrics:read, plus logs:read for the Logs panel)
 }

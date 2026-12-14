@@ -19,7 +19,6 @@ Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite clie
 
 Configure via `pnpm exec wrangler secret put <NAME> --cwd apps/web`:
 
-- `CF_ACCESS_AUD` — Audience tag from the Cloudflare Access application protecting `hsin19.com/dashboard` and `hsin19.com/api/*`
 - `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`, `Actions`)
 - `GRAFANA_READ_TOKEN` — Optional Grafana Cloud access policy token: `metrics:read` for telemetry probes, `logs:read` for the Logs panel
 
@@ -27,6 +26,7 @@ Non-secret config lives in `vars` of `apps/web/wrangler.jsonc` (applied on every
 
 - `GITHUB_OWNER` — GitHub account the dev overview scans
 - `CF_ACCESS_TEAM_DOMAIN` — Cloudflare Access team domain (`<team>.cloudflareaccess.com`); JWT issuer and JWKS host
+- `CF_ACCESS_AUD` — Application Audience (AUD) tag of the Access application protecting `hsin19.com/dashboard` and `hsin19.com/api/*`; shown as "Token" in the application's overview
 - `GRAFANA_PROM_URL`, `GRAFANA_PROM_USER` — Grafana Cloud Prometheus query endpoint and metrics instance ID; queried with `GRAFANA_READ_TOKEN`
 - `GRAFANA_LOKI_URL`, `GRAFANA_LOKI_USER` — Grafana Cloud Loki query endpoint (no `/loki/api/v1` suffix) and logs instance ID; queried with `GRAFANA_READ_TOKEN`. Logs are filtered by the `service_name` label and Loki's `detected_level`, folding aliases such as `fatal` and `WARNING` into the dashboard's levels. Any user Cloudflare Access lets in can read every service's lines; there is no allowlist or redaction
 
