@@ -131,14 +131,14 @@ export default function TelemetryPanel({ telemetry, localHealth, offline, fetchE
                     <Activity className={`mt-0.5 h-4 w-4 shrink-0 ${hasError ? "text-seal" : "text-signal"}`} />
                     <div className="space-y-1">
                         <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                            Grafana Cloud Metrics &amp; Logs
+                            Grafana Cloud Metrics
                         </h2>
                         <p className="max-w-2xl font-mono text-xs leading-relaxed text-ink-2">
                             {fetchError
                                 ?? (telemetry?.status === "ok"
-                                    ? "Connected to Grafana Cloud Prometheus. Host vitals, Cloudflare Tunnel metrics, and Loki log streaming will expand into this panel next."
+                                    ? "Connected to Grafana Cloud Prometheus. Host vitals and Cloudflare Tunnel metrics will expand into this panel next."
                                     : telemetry?.message
-                                        ?? "Ready for Grafana Cloud read-only Prometheus and Loki credentials (metrics:read, logs:read) to stream host vitals, tunnel health, and container logs.")}
+                                        ?? "Ready for Grafana Cloud read-only Prometheus credentials (metrics:read) to stream host vitals and tunnel health.")}
                         </p>
                     </div>
                 </div>

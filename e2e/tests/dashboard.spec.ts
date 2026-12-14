@@ -1,7 +1,66 @@
 import {
     expect,
+    type Page,
+    type Route,
     test,
 } from "@playwright/test";
+import type {
+    LogEntry,
+    LogsResponse,
+} from "../../apps/worker/src/contracts.ts";
+
+const FETCHED_AT = "2026-12-13T12:00:00.000Z";
+
+function fulfillJson(route: Route, body: unknown, status = 200) {
+    return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+}
+
+// Typed against the Worker contract, so a contract change breaks these mocks at typecheck instead of drifting.
+function logsResponse(overrides: Partial<LogsResponse> = {}): LogsResponse {
+    return {
+        status: "ok",
+        fetchedAt: FETCHED_AT,
+        range: "1h",
+        limit: 200,
+        services: [],
+        levelCounts: [],
+        entries: [],
+        ...overrides,
+    };
+}
+
+const UNCONFIGURED_LOGS = logsResponse({
+    status: "unconfigured",
+    levelCounts: null,
+    message: "Set GRAFANA_LOKI_URL, GRAFANA_LOKI_USER, and GRAFANA_READ_TOKEN (logs:read) to stream logs.",
+});
+
+/** Signed-in Control Room with GitHub and Prometheus unconfigured; `sessionGate` holds the session probe open. */
+async function mockSignedInControlRoom(page: Page, options?: { sessionGate?: Promise<void>; }) {
+    await page.route("**/api/session", async route => {
+        await options?.sessionGate;
+        await fulfillJson(route, {
+            email: "dev@local",
+            authMode: "dev-bypass",
+            integrations: { github: false, grafana: true, workspace: false },
+            checkedAt: FETCHED_AT,
+        });
+    });
+    await page.route("**/api/github/overview*", route =>
+        fulfillJson(route, {
+            status: "unconfigured",
+            owner: "hsin19",
+            windowDays: 180,
+            fetchedAt: FETCHED_AT,
+            activeRepos: [],
+            totalOpenPrs: 0,
+            totalOpenIssues: 0,
+            pullRequests: [],
+            issues: [],
+            failedRuns: [],
+        }));
+    await page.route("**/api/telemetry/overview", route => fulfillJson(route, { status: "unconfigured", fetchedAt: FETCHED_AT, services: [] }));
+}
 
 test.describe("control room dashboard", () => {
     test("real Worker exposes /healthz publicly and /dashboard renders Access sign-in gate on 401", async ({ page, request }) => {
@@ -67,12 +126,18 @@ test.describe("control room dashboard", () => {
                 }),
             }));
 
+        await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
+
         await page.goto("/dashboard");
         await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
 
         await page.getByRole("tab", { name: "Telemetry" }).click();
         await expect(page.getByText("CF EDGE").first()).toBeVisible();
         await expect(page.getByText("HOMELAB · TUNNEL").first()).toBeVisible();
+        const logsPanel = page.getByRole("region", { name: "Logs" });
+        await expect(logsPanel.getByText("NOT CONFIGURED")).toBeVisible();
+        await expect(logsPanel.getByText(UNCONFIGURED_LOGS.message!)).toBeVisible();
+        await expect(logsPanel.getByRole("button", { name: "All levels", exact: true })).toBeVisible();
 
         await page.getByRole("tab", { name: "Workspace" }).click();
 
@@ -291,6 +356,8 @@ test.describe("control room dashboard", () => {
             });
         });
 
+        await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
+
         await page.goto("/dashboard");
         await expect(page.locator("main").getByText("owner@example.com")).toBeVisible();
         await expect(page.getByText("fix: parser edge case")).toBeVisible();
@@ -429,5 +496,147 @@ test.describe("control room dashboard", () => {
         await expect(page.getByRole("link", { name: /Cloudflare Dashboard/ })).toBeVisible();
         await expect(page.locator("textarea")).toHaveValue(/Scratchpad/);
         expect(errors).toEqual([]);
+    });
+
+    test("filters Loki logs by service dropdown, level chips with counts, time range, and debounced search", async ({ page }) => {
+        const logRequests: URLSearchParams[] = [];
+
+        // Fake timers (flowing naturally until paused) make the search debounce window deterministic.
+        await page.clock.install();
+        await mockSignedInControlRoom(page);
+        await page.route("**/api/telemetry/logs*", route => {
+            const params = new URL(route.request().url()).searchParams;
+            logRequests.push(params);
+            const service = params.get("service");
+            const levels = (params.get("level") ?? "").split(",").filter(Boolean);
+            const all: LogEntry[] = [
+                { id: "3-a", timestamp: "2026-12-13T11:59:30.000Z", service: "finchie-backend", level: "error", line: "db timeout after 5s" },
+                { id: "2-b", timestamp: "2026-12-13T11:59:00.000Z", service: "postgres", level: "warn", line: "checkpoints are occurring too frequently" },
+                { id: "1-c", timestamp: "2026-12-13T11:58:00.000Z", service: "finchie-backend", level: "info", line: "GET /health 200" },
+            ];
+            const entries = all.filter(entry => (!service || entry.service === service) && (levels.length === 0 || levels.includes(entry.level)));
+            return fulfillJson(
+                route,
+                logsResponse({
+                    range: (params.get("range") ?? "1h") as LogsResponse["range"],
+                    services: ["finchie-backend", "postgres"],
+                    levelCounts: service === "postgres"
+                        ? [{ level: "warn", count: 4 }]
+                        : [{ level: "error", count: 2 }, { level: "warn", count: 4 }, { level: "info", count: 30 }],
+                    entries,
+                }),
+            );
+        });
+
+        await page.goto("/dashboard");
+        await page.getByRole("tab", { name: "Telemetry" }).click();
+
+        const logs = page.getByRole("list", { name: "Log lines" });
+        await expect(page.getByText("LOKI LIVE")).toBeVisible();
+        await expect(logs.getByRole("listitem")).toHaveCount(3);
+        await expect(page.getByRole("button", { name: /All levels 36/ })).toHaveAttribute("aria-pressed", "true");
+
+        await page.getByRole("button", { name: /^error 2$/i }).click();
+        await page.getByRole("button", { name: /^warn 4$/i }).click();
+        await expect(logs.getByRole("listitem")).toHaveCount(2);
+        await expect(logs.getByText("GET /health 200")).toBeHidden();
+        expect(logRequests.at(-1)?.get("level")).toBe("error,warn");
+
+        await page.getByLabel("Service").selectOption("postgres");
+        await expect(logs.getByRole("listitem")).toHaveCount(1);
+        await expect(logs.getByText("checkpoints are occurring too frequently")).toBeVisible();
+        expect(logRequests.at(-1)?.get("service")).toBe("postgres");
+
+        await page.getByRole("button", { name: "6h" }).click();
+        await expect.poll(() => logRequests.at(-1)?.get("range")).toBe("6h");
+
+        // Paused time makes the debounce window exact regardless of runner speed: a pause just under
+        // 400 ms sends nothing, and once the window passes exactly one request goes out.
+        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
+        const before = logRequests.length;
+        const searchBox = page.getByLabel("Search log lines");
+        await searchBox.pressSequentially("check");
+        await page.clock.runFor(399);
+        await searchBox.pressSequentially("point");
+        await page.clock.runFor(400);
+        await expect.poll(() => logRequests.at(-1)?.get("q")).toBe("checkpoint");
+        expect(logRequests.slice(before).map(params => params.get("q"))).toEqual(["checkpoint"]);
+        await page.clock.resume();
+
+        // Clearing the service fires its own request (still filtered by level); wait for the one after "All levels".
+        await page.getByLabel("Service").selectOption("");
+        await page.getByRole("button", { name: /All levels/ }).click();
+        await expect.poll(() => {
+            const last = logRequests.at(-1);
+            return last && { service: last.has("service"), level: last.has("level") };
+        }).toEqual({ service: false, level: false });
+    });
+
+    test("logs panel waits for the session, keeps an opened row across refreshes, and drops stale lines on errors, partial counts, empty results, and expiry", async ({ page }) => {
+        let releaseSession!: () => void;
+        const sessionGate = new Promise<void>(resolve => {
+            releaseSession = resolve;
+        });
+        await mockSignedInControlRoom(page, { sessionGate });
+
+        const panic: LogEntry = { id: "100-a", timestamp: "2026-12-13T11:59:30.000Z", service: "finchie-backend", level: "critical", line: "panic: assignment to entry in nil map\ngoroutine 1 [running]" };
+        const health: LogEntry = { id: "200-b", timestamp: "2026-12-13T11:59:50.000Z", service: "finchie-backend", level: "info", line: "GET /health 200" };
+        let reply: (route: Route) => Promise<void> = route => fulfillJson(route, logsResponse({ entries: [panic], levelCounts: [{ level: "critical", count: 1 }] }));
+        await page.route("**/api/telemetry/logs*", route => reply(route));
+
+        await page.goto("/dashboard");
+        await page.getByRole("tab", { name: "Telemetry" }).click();
+        const panel = page.getByRole("region", { name: "Logs" });
+        const lines = panel.getByRole("list", { name: "Log lines" });
+        const refresh = panel.getByRole("button", { name: "Refresh logs" });
+
+        // While the session probe is pending the panel waits instead of claiming the user is signed out.
+        await expect(panel.getByText("LOKI PENDING")).toBeVisible();
+        await expect(panel.getByText(/signed-in Control Room session/)).toBeHidden();
+        releaseSession();
+
+        const panicRow = lines.getByRole("button", { name: /panic: assignment/ });
+        await panicRow.click();
+        await expect(panicRow).toHaveAttribute("aria-expanded", "true");
+
+        // A newer line on refresh must not collapse the row the reader opened.
+        reply = route => fulfillJson(route, logsResponse({ entries: [health, panic], levelCounts: [{ level: "critical", count: 1 }, { level: "info", count: 1 }] }));
+        await refresh.click();
+        await expect(lines.getByRole("listitem")).toHaveCount(2);
+        await expect(panicRow).toHaveAttribute("aria-expanded", "true");
+
+        reply = route => fulfillJson(route, logsResponse({ status: "error", message: "Grafana Loki returned HTTP 502: bad gateway", levelCounts: null }));
+        await refresh.click();
+        await expect(panel.getByText("LOKI ERROR")).toBeVisible();
+        await expect(panel.getByText("Grafana Loki returned HTTP 502: bad gateway")).toBeVisible();
+        await expect(lines).toBeHidden();
+        // Counts are unknown here, so the chips carry no number rather than a false 0.
+        await expect(panel.getByRole("button", { name: "All levels", exact: true })).toBeVisible();
+
+        // When the Worker request itself fails, the previous filter's lines must not stay on screen.
+        reply = route => fulfillJson(route, logsResponse({ entries: [health, panic] }));
+        await refresh.click();
+        await expect(lines.getByRole("listitem")).toHaveCount(2);
+        reply = route => fulfillJson(route, { error: "Internal server error" }, 500);
+        await panel.getByRole("button", { name: "6h" }).click();
+        await expect(panel.getByText("Internal server error")).toBeVisible();
+        await expect(lines).toBeHidden();
+
+        // Lines without counts: show the lines, say what is missing, and show no count rather than a false 0.
+        reply = route => fulfillJson(route, logsResponse({ range: "6h", entries: [panic], levelCounts: null, message: "Level counts unavailable: Grafana Loki returned HTTP 504" }));
+        await refresh.click();
+        await expect(lines.getByRole("listitem")).toHaveCount(1);
+        await expect(panel.getByText("LOKI LIVE")).toBeVisible();
+        await expect(panel.getByText("Level counts unavailable: Grafana Loki returned HTTP 504")).toBeVisible();
+        await expect(panel.getByRole("button", { name: "All levels", exact: true })).toBeVisible();
+        await expect(panel.getByRole("button", { name: "error", exact: true })).toBeVisible();
+
+        reply = route => fulfillJson(route, logsResponse({ range: "6h" }));
+        await refresh.click();
+        await expect(panel.getByText("No log lines match these filters in the last 6h.")).toBeVisible();
+
+        reply = route => fulfillJson(route, { error: "Cloudflare Access session expired" }, 401);
+        await refresh.click();
+        await expect(page.getByRole("heading", { name: "Sign in required" })).toBeVisible();
     });
 });

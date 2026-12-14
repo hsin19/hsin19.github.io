@@ -11,6 +11,10 @@ import type {
 import type { WorkerEnv } from "./env.ts";
 import { fetchGitHubOverview } from "./github.ts";
 import {
+    fetchLogs,
+    parseLogsQuery,
+} from "./logs.ts";
+import {
     fetchTelemetryOverview,
     isGrafanaConfigured,
 } from "./telemetry.ts";
@@ -160,6 +164,23 @@ export function createApp(options?: CreateAppOptions) {
 
     app.get("/api/telemetry/overview", async c => {
         const data = await fetchTelemetryOverview(c.env, {
+            fetchImpl: options?.fetchImpl,
+            nowMs: nowMs(),
+        });
+        return c.json(data, 200, { "Cache-Control": "no-store" });
+    });
+
+    app.get("/api/telemetry/logs", async c => {
+        const parsed = parseLogsQuery({
+            service: c.req.query("service"),
+            level: c.req.query("level"),
+            range: c.req.query("range"),
+            q: c.req.query("q"),
+        });
+        if (!parsed.ok) {
+            return c.json({ error: parsed.error }, 400, { "Cache-Control": "no-store" });
+        }
+        const data = await fetchLogs(c.env, parsed.query, {
             fetchImpl: options?.fetchImpl,
             nowMs: nowMs(),
         });

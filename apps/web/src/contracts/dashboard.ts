@@ -4,7 +4,8 @@ import type {
     ScratchpadNote,
 } from "@hsin19/worker/contracts";
 
-export type { AuthMode, CheckState, GitHubActiveRepo, GitHubFailedRun, GitHubIssue, GitHubOverviewResponse, GitHubPullRequest, IntegrationStatus, QuickLink, ScratchpadNote, SessionResponse, TelemetryOverviewResponse, TelemetryServiceState, TelemetryServiceSummary, WorkspaceResponse } from "@hsin19/worker/contracts";
+export type { AuthMode, CheckState, GitHubActiveRepo, GitHubFailedRun, GitHubIssue, GitHubOverviewResponse, GitHubPullRequest, IntegrationStatus, LogEntry, LogLevel, LogLevelCount, LogRange, LogsQuery, LogsResponse, QuickLink, ScratchpadNote, SessionResponse, TelemetryOverviewResponse, TelemetryServiceState, TelemetryServiceSummary, WorkspaceResponse } from "@hsin19/worker/contracts";
+export { LOG_ENTRY_LIMIT, LOG_LEVELS, LOG_RANGES, LOG_SEARCH_MAX_LENGTH } from "@hsin19/worker/contracts";
 
 export type BackendMode = "local" | "cloud" | "homelab";
 
