@@ -44,12 +44,13 @@ const JWKS_TIMEOUT_MS = 8_000;
 const CLOCK_SKEW_SECONDS = 60;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 
+// Plain data only. workerd ties a fetch to the request that started it and, under
+// handle_cross_request_promise_resolution, a promise from a request that has ended never settles,
+// so sharing an in-flight JWKS fetch would strand every other request if the first client went away.
 const jwksCache = new Map<string, CachedJwks>();
-const jwksInFlight = new Map<string, Promise<AccessJwk[]>>();
 
 export function clearJwksCache(): void {
     jwksCache.clear();
-    jwksInFlight.clear();
 }
 
 function normalizeTeamDomain(raw: string): string {
@@ -101,29 +102,17 @@ async function fetchJwks(
         }
     }
 
-    const existing = jwksInFlight.get(teamDomain);
-    if (existing) return existing;
-
-    const promise = (async () => {
-        const response = await fetchImpl(`https://${teamDomain}/cdn-cgi/access/certs`, {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(JWKS_TIMEOUT_MS),
-        });
-        if (!response.ok) {
-            throw new Error(`JWKS fetch failed (${response.status})`);
-        }
-        const body = (await response.json()) as JwksResponse;
-        const keys = Array.isArray(body.keys) ? body.keys : [];
-        jwksCache.set(teamDomain, { keys, fetchedAt: nowMs, expiresAt: nowMs + JWKS_TTL_MS });
-        return keys;
-    })();
-
-    jwksInFlight.set(teamDomain, promise);
-    try {
-        return await promise;
-    } finally {
-        jwksInFlight.delete(teamDomain);
+    const response = await fetchImpl(`https://${teamDomain}/cdn-cgi/access/certs`, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(JWKS_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+        throw new Error(`JWKS fetch failed (${response.status})`);
     }
+    const body = (await response.json()) as JwksResponse;
+    const keys = Array.isArray(body.keys) ? body.keys : [];
+    jwksCache.set(teamDomain, { keys, fetchedAt: nowMs, expiresAt: nowMs + JWKS_TTL_MS });
+    return keys;
 }
 
 function matchesAudience(aud: string | string[] | undefined, expected: string): boolean {

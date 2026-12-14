@@ -438,6 +438,53 @@ describe("worker control-room API", () => {
         expect(errBody.message).toContain("bad_data");
     });
 
+    it("fetches JWKS per request, so a request whose client went away cannot strand the others", async () => {
+        const { publicJwk, signJwt } = await createSigningFixture();
+        let markFirstFetchStarted!: () => void;
+        const firstFetchStarted = new Promise<void>(resolve => {
+            markFirstFetchStarted = resolve;
+        });
+        let jwksFetches = 0;
+        const fakeFetch: typeof fetch = async () => {
+            jwksFetches += 1;
+            if (jwksFetches === 1) {
+                markFirstFetchStarted();
+                // In workerd, a fetch owned by a request that has ended never settles for anyone else.
+                return new Promise<Response>(() => {});
+            }
+            return Response.json({ keys: [publicJwk] });
+        };
+
+        const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
+        const accessEnv: WorkerEnv = { CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN, CF_ACCESS_AUD: ACCESS_AUD };
+        const nowSeconds = Math.floor(FIXED_NOW_MS / 1000);
+        const token = await signJwt({ iss: `https://${TEAM_DOMAIN}`, aud: [ACCESS_AUD], email: "owner@example.com", exp: nowSeconds + 3600 });
+        const headers = { "Cf-Access-Jwt-Assertion": token };
+
+        void app.request("https://hsin19.com/api/session", { headers }, accessEnv);
+        await firstFetchStarted;
+        const second = app.request("https://hsin19.com/api/session", { headers }, accessEnv);
+
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const stranded = new Promise<never>((_, reject) => {
+            timer = setTimeout(
+                () =>
+                    reject(
+                        new Error(
+                            "The second request awaited the first request's JWKS fetch. Workers drop promises across requests "
+                                + "(handle_cross_request_promise_resolution): share cached data between requests, never in-flight I/O.",
+                        ),
+                    ),
+                1_000,
+            );
+        });
+        try {
+            expect((await Promise.race([second, stranded])).status).toBe(200);
+        } finally {
+            clearTimeout(timer);
+        }
+    });
+
     it("throttles unknown-kid JWKS refreshes, rejects javascript: links, and returns JSON 429 on KV rate limits", async () => {
         const { publicJwk, signJwt } = await createSigningFixture();
         let nowMs = FIXED_NOW_MS;
