@@ -17,9 +17,9 @@ import type {
     MetricsResponse,
     MetricTone,
     MetricUnit,
-} from "../../contracts/dashboard.ts";
+} from "../../contracts/admin.ts";
 import { ICONS } from "../../lib/icons.ts";
-import { fetchMetrics } from "../../services/dashboard-api.ts";
+import { fetchMetrics } from "../../services/admin-api.ts";
 
 interface MetricsPanelProps {
     /** Same meaning as in LogsPanel: only `ready` fetches. */
@@ -275,7 +275,7 @@ export default function MetricsPanel({ session, refreshCount, onUnauthenticated 
         ? "GRAFANA LIVE"
         : "GRAFANA PENDING";
     const notice = session === "offline"
-        ? "Metrics stream through the Worker API and need a signed-in Control Room session."
+        ? "Metrics stream through the Worker API and need a signed-in session."
         : fetchError ?? data?.message;
 
     return (

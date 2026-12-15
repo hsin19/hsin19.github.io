@@ -2,7 +2,7 @@ import {
     describeServiceScope,
     type ServiceItem,
 } from "@hsin19/content";
-import type { ServiceHealth } from "../contracts/dashboard.ts";
+import type { ServiceHealth } from "../contracts/admin.ts";
 
 export interface HealthProbe {
     checkAll(services: ServiceItem[]): Promise<Record<string, ServiceHealth>>;

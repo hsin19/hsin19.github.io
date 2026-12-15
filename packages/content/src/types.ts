@@ -92,7 +92,7 @@ export interface ServiceItem {
     id: string;
     name: string;
     note: string;
-    /** Omit for services without a public page; they stay out of the public Hero and Command Portal. */
+    /** Omit for services without a public page; they stay out of the public Hero and Portal. */
     href?: string;
     icon?: IconId;
     scope: ServiceScope;

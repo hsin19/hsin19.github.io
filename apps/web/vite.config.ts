@@ -13,7 +13,7 @@ export default defineConfig(({ command, isPreview }) => ({
         }),
         // Runs the Cloudflare Worker (with ASSETS binding) inside Vite dev/preview/build on one origin.
         cloudflare({
-            // Sign in automatically under `pnpm dev`, so the dashboard opens without a .dev.vars file.
+            // Sign in automatically under `pnpm dev`, so the admin page opens without a .dev.vars file.
             // Builds never get this var, and the Worker honors it only for localhost requests.
             config: command === "serve" && !isPreview ? { vars: { DEV_AUTH_BYPASS: "true" } } : undefined,
         }),

@@ -66,7 +66,7 @@ export function createApp(options?: CreateAppOptions) {
 
     function resolveWorkspaceStore(env: WorkerEnv): WorkspaceStore | null {
         if (options?.workspaceStore) return options.workspaceStore;
-        if (env.DASHBOARD_KV) return createCloudflareKvWorkspaceStore(env.DASHBOARD_KV);
+        if (env.ADMIN_KV) return createCloudflareKvWorkspaceStore(env.ADMIN_KV);
         return null;
     }
 

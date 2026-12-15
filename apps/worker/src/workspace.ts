@@ -8,7 +8,7 @@ export interface WorkspaceData {
     note: ScratchpadNote;
 }
 
-/** Storage-agnostic persistence port for personal dashboard bookmarks and notes. */
+/** Storage-agnostic persistence port for personal bookmarks and notes. */
 export interface WorkspaceStore {
     load(): Promise<WorkspaceData>;
     saveLinks(links: QuickLink[]): Promise<void>;

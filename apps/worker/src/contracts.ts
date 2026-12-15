@@ -153,10 +153,10 @@ export type LogRange = typeof LOG_RANGES[number];
 
 /** Most lines one logs response carries (newest first). */
 export const LOG_ENTRY_LIMIT = 200;
-/** Longest `q` the logs API accepts; the dashboard search box enforces the same cap. */
+/** Longest `q` the logs API accepts; the admin search box enforces the same cap. */
 export const LOG_SEARCH_MAX_LENGTH = 200;
 
-/** Filters of `GET /api/telemetry/logs`, shared by the Worker parser and the dashboard's filter state. */
+/** Filters of `GET /api/telemetry/logs`, shared by the Worker parser and the admin page's filter state. */
 export interface LogsQuery {
     /** `null` means all services. */
     service: string | null;
@@ -191,7 +191,7 @@ export interface LogsResponse {
     /**
      * Per-level counts for the selected service + search, ignoring the level filter so chips show what is hidden.
      * `null` whenever counts are unknown (Loki unconfigured, the lines query failed, or only the count query failed),
-     * so the dashboard shows no number instead of a false 0.
+     * so the admin page shows no number instead of a false 0.
      */
     levelCounts: LogLevelCount[] | null;
     entries: LogEntry[];

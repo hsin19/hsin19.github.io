@@ -17,12 +17,12 @@ import {
     type LogLevel,
     type LogRange,
     type LogsResponse,
-} from "../../contracts/dashboard.ts";
-import { fetchLogs } from "../../services/dashboard-api.ts";
+} from "../../contracts/admin.ts";
+import { fetchLogs } from "../../services/admin-api.ts";
 
 interface LogsPanelProps {
     /**
-     * `checking` while the Control Room session probe runs; `offline` in static preview, where `/api/*` is unavailable.
+     * `checking` while the session probe runs; `offline` in static preview, where `/api/*` is unavailable.
      * Only `ready` fetches logs.
      */
     session: "checking" | "ready" | "offline";
@@ -159,7 +159,7 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
         : "LOKI LIVE";
     // On `ok`, `message` names the optional parts that could not be fetched.
     const notice = session === "offline"
-        ? "Logs stream through the Worker API and need a signed-in Control Room session."
+        ? "Logs stream through the Worker API and need a signed-in session."
         : enabled
         ? fetchError ?? data?.message
         : undefined;

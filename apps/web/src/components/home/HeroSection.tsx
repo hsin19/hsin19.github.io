@@ -78,7 +78,7 @@ export default function HeroSection() {
                     <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:items-end">
                         <div className="w-full max-w-md border border-white/[0.09] bg-surface/80 backdrop-blur-sm">
                             <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2 font-mono text-[10px] tracking-[0.18em] text-ink-3 uppercase">
-                                <span>Quick Portal</span>
+                                <span>Services</span>
                                 <span className="text-signal/80">⌘K ANYWHERE</span>
                             </div>
                             <ul className="divide-y divide-white/[0.06]">

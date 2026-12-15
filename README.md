@@ -1,17 +1,17 @@
 # hsin19.github.io
 
-Personal showcase, command portal (`⌘K`), and internal dashboard for Eric Yeh (`hsin19`), deployed to `https://hsin19.com/` on Cloudflare Workers Static Assets, with `https://hsin19.github.io/` redirecting there via GitHub Pages.
+Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19`), deployed to `https://hsin19.com/` on Cloudflare Workers Static Assets, with `https://hsin19.github.io/` redirecting there via GitHub Pages.
 
 ## Workspace
 
 | Path                                                | Purpose                                                                                                                                                                                |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`packages/content/`](packages/content/)            | `@hsin19/content` — Language-agnostic JSON data (`profile`, `projects`, `experience`, `services`, `service-scopes`), SVG icons, and schema validator                                   |
-| [`apps/web/`](apps/web/)                            | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` public showcase, `/dashboard` control room)                                                     |
+| [`apps/web/`](apps/web/)                            | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` home, `/admin` private admin page)                                                              |
 | [`apps/worker/`](apps/worker/)                      | `@hsin19/worker` — Cloudflare Worker (Hono) API for `/api/*`: Cloudflare Access JWT verification, GitHub dev overview, Grafana telemetry and Loki logs, and optional KV workspace sync |
 | [`apps/pages-redirect/`](apps/pages-redirect/)      | Static HTML redirect published to GitHub Pages (`hsin19.github.io` → `hsin19.com`)                                                                                                     |
 | [`tests/`](tests/)                                  | Behavior-oriented Vitest checks (content catalog invariants, Worker API & auth, repository hygiene)                                                                                    |
-| [`e2e/`](e2e/)                                      | Behavior-oriented Playwright tests against the built SPA (`public-showcase`, `command-portal`, `dashboard`)                                                                            |
+| [`e2e/`](e2e/)                                      | Behavior-oriented Playwright tests against the built SPA (`home`, `portal`, `admin`)                                                                                                   |
 | [`.github/workflows/`](.github/workflows/README.md) | CI checks, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                                                                               |
 
 ## Development
@@ -24,4 +24,4 @@ pnpm run test:e2e   # Run Playwright sociable E2E tests against the built app
 pnpm run check      # Format, lint, validate content, typecheck, tests, build, wrangler --dry-run, and E2E
 ```
 
-`pnpm dev` signs in to `/dashboard` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.
+`pnpm dev` signs in to `/admin` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.

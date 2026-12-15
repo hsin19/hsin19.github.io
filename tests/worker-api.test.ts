@@ -143,7 +143,7 @@ beforeEach(() => {
     clearJwksCache();
 });
 
-describe("worker control-room API", () => {
+describe("worker admin API", () => {
     it("exposes /healthz publicly while failing closed on all /api/* routes", async () => {
         const app = createApp({ nowMs: () => FIXED_NOW_MS });
 
@@ -661,7 +661,7 @@ describe("worker control-room API", () => {
                 throw new Error("KV PUT failed: 429 Too Many Requests");
             },
         };
-        const devEnv: WorkerEnv = { DEV_AUTH_BYPASS: "true", DASHBOARD_KV: rateLimitedKv };
+        const devEnv: WorkerEnv = { DEV_AUTH_BYPASS: "true", ADMIN_KV: rateLimitedKv };
 
         const xssRes = await app.request("http://localhost/api/workspace/links", {
             method: "PUT",
@@ -687,7 +687,7 @@ describe("worker control-room API", () => {
         const app = createApp({ fetchImpl: async () => new Response("ok"), nowMs: () => FIXED_NOW_MS });
         const env: WorkerEnv = {
             DEV_AUTH_BYPASS: "true",
-            DASHBOARD_KV: kv,
+            ADMIN_KV: kv,
         };
 
         const ghRes = await app.request("http://localhost/api/github/overview", {}, env);
@@ -725,7 +725,7 @@ describe("worker control-room API", () => {
         expect(ws.quickLinks).toHaveLength(1);
         expect(ws.note.content).toBe("Check alert rules");
 
-        // Swapping in a non-Cloudflare WorkspaceStore works without touching DASHBOARD_KV.
+        // Swapping in a non-Cloudflare WorkspaceStore works without touching ADMIN_KV.
         const memoryApp = createApp({
             nowMs: () => FIXED_NOW_MS,
             workspaceStore: createMemoryWorkspaceStore({

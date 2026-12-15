@@ -3,8 +3,8 @@ import {
     test,
 } from "@playwright/test";
 
-test.describe("command portal", () => {
-    test("user toggles the portal, filters real content, and switches between / and /dashboard", async ({ page }) => {
+test.describe("portal", () => {
+    test("user toggles the portal, filters real content, and switches between / and /admin", async ({ page }) => {
         // Isolate from any local apps/web/.dev.vars so E2E never hits external GitHub APIs.
         await page.route("**/api/session", route =>
             route.fulfill({
@@ -23,8 +23,8 @@ test.describe("command portal", () => {
         await page.keyboard.press("Escape");
         await expect(dialog).toBeHidden();
 
-        // TopBar trigger opens the portal, filters live catalog items, and navigates to /dashboard.
-        await page.getByRole("button", { name: "Open command portal" }).click();
+        // TopBar trigger opens the portal, filters live catalog items, and navigates to /admin.
+        await page.getByRole("button", { name: "Open portal" }).click();
         await expect(dialog).toBeVisible();
 
         const search = dialog.getByRole("textbox");
@@ -35,12 +35,12 @@ test.describe("command portal", () => {
         await search.fill("scout");
         await expect(dialog.getByRole("button", { name: /^Scout\b/ })).toHaveCount(0);
 
-        await search.fill("dashboard");
-        await dialog.getByRole("button", { name: /Open Control Room/ }).click();
-        await expect(page).toHaveURL(/\/dashboard$/);
-        await expect(page.getByRole("heading", { name: /DESK/ })).toBeVisible();
+        await search.fill("admin");
+        await dialog.getByRole("button", { name: /^Admin\b/ }).click();
+        await expect(page).toHaveURL(/\/admin$/);
+        await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
 
-        await page.getByRole("link", { name: "Public", exact: true }).click();
+        await page.getByRole("link", { name: "Home", exact: true }).click();
         await expect(page).toHaveURL(/\/$/);
     });
 });

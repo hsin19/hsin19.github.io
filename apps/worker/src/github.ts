@@ -12,7 +12,7 @@ const ACTIVE_WINDOW_DAYS = 180;
 const CI_LOOKBACK_DAYS = 7;
 const MAX_REPOS_FOR_CI_SCAN = 20;
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
-const GITHUB_USER_AGENT = "hsin19-control-room";
+const GITHUB_USER_AGENT = "hsin19-admin";
 
 const ACTIVE_REPOS_QUERY = `
 query ActiveRepos($owner: String!) {

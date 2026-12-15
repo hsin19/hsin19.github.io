@@ -11,16 +11,16 @@ import {
     useEffect,
     useState,
 } from "react";
-import CommandPortal from "./components/CommandPortal.tsx";
 import { PortalContext } from "./components/portal-context.tsx";
+import Portal from "./components/Portal.tsx";
 import HomePage from "./pages/HomePage.tsx";
 
-const LazyDashboardPage = lazy(() => import("./pages/DashboardPage.tsx"));
+const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
 
-function DashboardRouteView() {
+function AdminRouteView() {
     return (
         <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
-            <LazyDashboardPage />
+            <LazyAdminPage />
         </Suspense>
     );
 }
@@ -49,7 +49,7 @@ function RootLayout() {
             }}
         >
             <Outlet />
-            <CommandPortal open={isOpen} onClose={() => setIsOpen(false)} />
+            <Portal open={isOpen} onClose={() => setIsOpen(false)} />
         </PortalContext.Provider>
     );
 }
@@ -60,7 +60,7 @@ function NotFoundView() {
             <p className="font-mono text-xs tracking-[0.22em] text-signal uppercase">404 · Route Not Found</p>
             <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink sm:text-7xl">Off the map.</h1>
             <p className="mt-4 max-w-md text-sm text-ink-2">
-                That path does not exist here. Head back to the public showcase.
+                That path does not exist here.
             </p>
             <Link
                 to="/"
@@ -83,13 +83,13 @@ const indexRoute = createRoute({
     component: HomePage,
 });
 
-const dashboardRoute = createRoute({
+const adminRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/dashboard",
-    component: DashboardRouteView,
+    path: "/admin",
+    component: AdminRouteView,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, dashboardRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, adminRoute]);
 
 export const router = createRouter({
     routeTree,

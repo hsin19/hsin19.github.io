@@ -3,7 +3,7 @@ import {
     test,
 } from "@playwright/test";
 
-test.describe("public showcase", () => {
+test.describe("home page", () => {
     test("visitor sees profile, experience, work, and contact with no console errors or horizontal overflow", async ({ page }) => {
         const errors: string[] = [];
         page.on("pageerror", error => errors.push(`pageerror: ${error.message}`));
@@ -43,11 +43,12 @@ test.describe("public showcase", () => {
             expect(offset, "timeline markers must be centered on the spine").toBeLessThanOrEqual(0.25);
         }
 
-        await expect(page.locator('a[href="/dashboard"]'), "the private dashboard is not advertised to visitors").toHaveCount(0);
+        await expect(page.getByRole("banner").locator('a[href="/admin"]'), "the top bar shortcut is for the signed-in owner").toHaveCount(0);
+        await expect(page.locator("#contact").getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
         expect(errors).toEqual([]);
     });
 
-    test("signed-in owner gets a dashboard link in the top bar", async ({ page }) => {
+    test("signed-in owner gets an admin link in the top bar", async ({ page }) => {
         await page.route("**/api/session", route =>
             route.fulfill({
                 status: 200,
@@ -61,6 +62,6 @@ test.describe("public showcase", () => {
             }));
 
         await page.goto("/");
-        await expect(page.getByRole("banner").getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
+        await expect(page.getByRole("banner").getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
     });
 });

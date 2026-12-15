@@ -19,11 +19,11 @@ import {
     useRef,
     useState,
 } from "react";
-import DevelopmentPanel from "../components/dashboard/DevelopmentPanel.tsx";
-import LogsPanel from "../components/dashboard/LogsPanel.tsx";
-import MetricsPanel from "../components/dashboard/MetricsPanel.tsx";
-import ServiceStrip from "../components/dashboard/ServiceStrip.tsx";
-import WorkspacePanel, { type NoteSaveStatus } from "../components/dashboard/WorkspacePanel.tsx";
+import DevelopmentPanel from "../components/admin/DevelopmentPanel.tsx";
+import LogsPanel from "../components/admin/LogsPanel.tsx";
+import MetricsPanel from "../components/admin/MetricsPanel.tsx";
+import ServiceStrip from "../components/admin/ServiceStrip.tsx";
+import WorkspacePanel, { type NoteSaveStatus } from "../components/admin/WorkspacePanel.tsx";
 import LiveClock from "../components/LiveClock.tsx";
 import { usePortal } from "../components/portal-context.tsx";
 import SealMark from "../components/SealMark.tsx";
@@ -34,7 +34,7 @@ import type {
     ServiceHealth,
     SessionResponse,
     TelemetryOverviewResponse,
-} from "../contracts/dashboard.ts";
+} from "../contracts/admin.ts";
 import {
     fetchGitHubOverview,
     fetchRemoteWorkspace,
@@ -42,8 +42,8 @@ import {
     fetchTelemetryOverview,
     saveRemoteLinks,
     saveRemoteNote,
-} from "../services/dashboard-api.ts";
-import { dashboardStore } from "../services/dashboard-store.ts";
+} from "../services/admin-api.ts";
+import { adminStore } from "../services/admin-store.ts";
 import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
@@ -53,7 +53,7 @@ const TABS = [
     { id: "workspace", label: "Workspace", icon: Bookmark },
 ] as const;
 
-type DashboardTab = (typeof TABS)[number]["id"];
+type AdminTab = (typeof TABS)[number]["id"];
 type AuthState = "loading" | "authenticated" | "unauthenticated" | "offline";
 
 // Debounce remote note saves to avoid hitting per-key write rate limits (e.g. 1/sec on KV).
@@ -66,9 +66,9 @@ function isNewerIso(candidate: string, baseline: string): boolean {
     return !Number.isFinite(b) || a > b;
 }
 
-export default function DashboardPage() {
+export default function AdminPage() {
     const { openPortal } = usePortal();
-    const [tab, setTab] = useState<DashboardTab>("metrics");
+    const [tab, setTab] = useState<AdminTab>("metrics");
     const [authState, setAuthState] = useState<AuthState>("loading");
     const [authReason, setAuthReason] = useState("");
     const [session, setSession] = useState<SessionResponse | null>(null);
@@ -307,7 +307,7 @@ export default function DashboardPage() {
 
         const bootstrap = async () => {
             const [localSnapshot, staticHealth, sessionResult] = await Promise.all([
-                dashboardStore.load(),
+                adminStore.load(),
                 healthProbe.checkAll(services),
                 fetchSession(),
             ]);
@@ -373,7 +373,7 @@ export default function DashboardPage() {
         setLinks(updated);
         latestLinksRef.current = updated;
         setLinksSaveError(null);
-        void dashboardStore.saveQuickLinks(updated);
+        void adminStore.saveQuickLinks(updated);
         if (usingRemoteStore) {
             queuedLinksRef.current = updated;
             void drainLinksQueue();
@@ -391,7 +391,7 @@ export default function DashboardPage() {
         setNote(updated);
         latestNoteRef.current = updated;
         localNoteBackupRef.current = updated;
-        void dashboardStore.saveNote(updated);
+        void adminStore.saveNote(updated);
         if (!usingRemoteStore) {
             setNoteSaveStatus("saved");
             return;
@@ -430,13 +430,12 @@ export default function DashboardPage() {
                             className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-white/30 hover:text-ink"
                         >
                             <ArrowLeft className="h-3.5 w-3.5" />
-                            <span>Public</span>
+                            <span>Home</span>
                         </Link>
                         <span className="h-3.5 w-px bg-white/12" aria-hidden="true" />
                         <h1 className="flex items-center gap-2 font-mono text-xs font-normal tracking-[0.12em] uppercase">
                             <SealMark className="h-3.5 w-3.5" decorative />
-                            <span className="text-ink">DESK</span>
-                            <span className="hidden text-ink-3 sm:inline">// CONTROL ROOM</span>
+                            <span className="text-ink">Admin</span>
                         </h1>
                     </div>
 
@@ -472,7 +471,7 @@ export default function DashboardPage() {
                                 type="button"
                                 disabled={authState === "loading" || cloudLoading}
                                 onClick={() => void handleRefresh()}
-                                aria-label="Refresh dashboard data"
+                                aria-label="Refresh data"
                                 className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <RefreshCw className={`h-3 w-3 ${cloudLoading ? "animate-spin text-signal" : ""}`} />
@@ -501,7 +500,7 @@ export default function DashboardPage() {
                             Sign in required
                         </h2>
                         <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                            The control room and its APIs are protected by Cloudflare Access. Sign in with an authorized account to continue.
+                            This page and its APIs are protected by Cloudflare Access. Sign in with an authorized account to continue.
                         </p>
                         {authReason && (
                             <p className="mt-3 font-mono text-[11px] text-ink-3">
@@ -511,7 +510,7 @@ export default function DashboardPage() {
                         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                             <button
                                 type="button"
-                                onClick={() => window.location.assign("/dashboard")}
+                                onClick={() => window.location.assign("/admin")}
                                 className="inline-flex items-center gap-2 border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium tracking-[0.08em] text-void uppercase transition-colors hover:border-signal hover:bg-signal"
                             >
                                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -521,7 +520,7 @@ export default function DashboardPage() {
                                 to="/"
                                 className="inline-flex items-center gap-1.5 border border-white/15 px-4 py-2 font-mono text-xs tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-white/35 hover:text-ink"
                             >
-                                <span>Back to Public Site</span>
+                                <span>Back to Home</span>
                             </Link>
                         </div>
                     </section>
@@ -557,7 +556,7 @@ export default function DashboardPage() {
                             error={telemetryError ?? (telemetry?.status === "error" ? telemetry.message ?? "Grafana request failed" : null)}
                         />
 
-                        <div role="tablist" aria-label="Control room sections" className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3">
+                        <div role="tablist" aria-label="Admin sections" className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3">
                             {TABS.map(({ id, label, icon: Icon }) => (
                                 <button
                                     key={id}

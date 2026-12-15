@@ -3,6 +3,7 @@ import {
     Check,
     Command,
     Copy,
+    Lock,
     Mail,
 } from "lucide-react";
 import { useState } from "react";
@@ -110,6 +111,14 @@ export default function ContactSection() {
                         </span>
                     </div>
                     <div className="flex items-center gap-4">
+                        {/* Full navigation, because Cloudflare Access gates /admin at the edge. */}
+                        <a
+                            href="/admin"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+                        >
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <span>Admin</span>
+                        </a>
                         <a
                             href={profile.source}
                             target="_blank"

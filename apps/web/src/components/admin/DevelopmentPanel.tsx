@@ -13,7 +13,7 @@ import {
 import type {
     CheckState,
     GitHubOverviewResponse,
-} from "../../contracts/dashboard.ts";
+} from "../../contracts/admin.ts";
 import { GitHubIcon } from "../BrandIcons.tsx";
 
 interface DevelopmentPanelProps {

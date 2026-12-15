@@ -41,8 +41,8 @@ function metricsResponse(overrides: Partial<MetricsResponse> = {}): MetricsRespo
     return { status: "ok", fetchedAt: FETCHED_AT, cards: [], ...overrides };
 }
 
-/** Signed-in Control Room with GitHub and Prometheus unconfigured; `sessionGate` holds the session probe open. */
-async function mockSignedInControlRoom(page: Page, options?: { sessionGate?: Promise<void>; }) {
+/** Signed-in admin page with GitHub and Prometheus unconfigured; `sessionGate` holds the session probe open. */
+async function mockSignedInAdmin(page: Page, options?: { sessionGate?: Promise<void>; }) {
     await page.route("**/api/session", async route => {
         await options?.sessionGate;
         await fulfillJson(route, {
@@ -81,13 +81,13 @@ async function expectSingleScrollingRow(row: Locator) {
     expect(layout).toEqual({ rows: 1, scrolled: true, pageOverflow: 0 });
 }
 
-test.describe("control room dashboard", () => {
+test.describe("admin page", () => {
     test.beforeEach(async ({ page }) => {
         // Without a mock the preview Worker answers 401, which flips the whole page to the sign-in gate.
         await page.route("**/api/telemetry/metrics", route => fulfillJson(route, metricsResponse({ status: "unconfigured" })));
     });
 
-    test("real Worker exposes /healthz publicly and /dashboard renders Access sign-in gate on 401", async ({ page, request }) => {
+    test("real Worker exposes /healthz publicly and /admin renders Access sign-in gate on 401", async ({ page, request }) => {
         const health = await request.get("/healthz");
         expect(health.status()).toBe(200);
         expect(await health.json()).toEqual({ ok: true, service: "hsin19" });
@@ -101,7 +101,7 @@ test.describe("control room dashboard", () => {
                 body: JSON.stringify({ error: "Missing Cf-Access-Jwt-Assertion header" }),
             }));
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await expect(page.getByRole("heading", { name: "Sign in required" })).toBeVisible();
         await expect(page.getByRole("button", { name: "Sign in with Cloudflare Access" })).toBeVisible();
     });
@@ -152,7 +152,7 @@ test.describe("control room dashboard", () => {
 
         await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await page.getByRole("tab", { name: "Development" }).click();
         await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
 
@@ -176,7 +176,7 @@ test.describe("control room dashboard", () => {
             };
         });
         expect(row).toEqual({ rows: 1, square: true, scrolled: true, pageOverflow: 0 });
-        await expectSingleScrollingRow(page.getByRole("tablist", { name: "Control room sections" }));
+        await expectSingleScrollingRow(page.getByRole("tablist", { name: "Admin sections" }));
 
         await page.getByRole("tab", { name: "Logs" }).click();
         await expectSingleScrollingRow(page.getByRole("group", { name: "Log levels" }));
@@ -257,7 +257,7 @@ test.describe("control room dashboard", () => {
                 }),
             }));
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await page.getByRole("tab", { name: "Development" }).click();
         await expect(page.getByText("Loading GitHub repositories")).toBeVisible();
         await expect(page.getByText("GitHub Integration Not Configured")).toBeHidden();
@@ -420,7 +420,7 @@ test.describe("control room dashboard", () => {
 
         await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await expect(page.locator("main").getByText("owner@example.com")).toBeVisible();
         await page.getByRole("tab", { name: "Development" }).click();
         await expect(page.getByText("fix: parser edge case")).toBeVisible();
@@ -458,7 +458,7 @@ test.describe("control room dashboard", () => {
         await expect(page.getByText("Unsaved changes...")).toBeVisible();
         expect(notePutCount).toBe(2);
 
-        await page.getByRole("link", { name: "Public", exact: true }).click();
+        await page.getByRole("link", { name: "Home", exact: true }).click();
         await expect(page).toHaveURL(/\/$/);
         await expect.poll(() => notePutCount).toBe(3);
     });
@@ -536,7 +536,7 @@ test.describe("control room dashboard", () => {
             return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
         });
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await page.getByRole("tab", { name: "Workspace" }).click();
         await expect(page.getByText("Failed to load synced workspace")).toBeVisible();
 
@@ -546,18 +546,18 @@ test.describe("control room dashboard", () => {
         expect(linksPutCount).toBe(0);
     });
 
-    test("dashboard recovers cleanly to defaults when localStorage holds corrupted JSON", async ({ page }) => {
+    test("admin page recovers cleanly to defaults when localStorage holds corrupted JSON", async ({ page }) => {
         const errors: string[] = [];
         page.on("pageerror", error => errors.push(`pageerror: ${error.message}`));
 
         await page.route("**/api/session", route => route.abort("failed"));
 
         await page.addInitScript(() => {
-            window.localStorage.setItem("hsin19:dashboard:links:v1", "{corrupted-json");
-            window.localStorage.setItem("hsin19:dashboard:note:v1", "not-json");
+            window.localStorage.setItem("hsin19:admin:links:v1", "{corrupted-json");
+            window.localStorage.setItem("hsin19:admin:note:v1", "not-json");
         });
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await page.getByRole("tab", { name: "Workspace" }).click();
 
         await expect(page.getByRole("link", { name: /Cloudflare Dashboard/ })).toBeVisible();
@@ -570,7 +570,7 @@ test.describe("control room dashboard", () => {
 
         // Fake timers (flowing naturally until paused) make the search debounce window deterministic.
         await page.clock.install();
-        await mockSignedInControlRoom(page);
+        await mockSignedInAdmin(page);
         await page.route("**/api/telemetry/logs*", route => {
             const params = new URL(route.request().url()).searchParams;
             logRequests.push(params);
@@ -595,7 +595,7 @@ test.describe("control room dashboard", () => {
             );
         });
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await page.getByRole("tab", { name: "Logs" }).click();
 
         const logs = page.getByRole("list", { name: "Log lines" });
@@ -644,14 +644,14 @@ test.describe("control room dashboard", () => {
         const sessionGate = new Promise<void>(resolve => {
             releaseSession = resolve;
         });
-        await mockSignedInControlRoom(page, { sessionGate });
+        await mockSignedInAdmin(page, { sessionGate });
 
         const panic: LogEntry = { id: "100-a", timestamp: "2026-12-13T11:59:30.000Z", service: "finchie-backend", level: "critical", line: "panic: assignment to entry in nil map\ngoroutine 1 [running]" };
         const health: LogEntry = { id: "200-b", timestamp: "2026-12-13T11:59:50.000Z", service: "finchie-backend", level: "info", line: "GET /health 200" };
         let reply: (route: Route) => Promise<void> = route => fulfillJson(route, logsResponse({ entries: [panic], levelCounts: [{ level: "critical", count: 1 }] }));
         await page.route("**/api/telemetry/logs*", route => reply(route));
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await page.getByRole("tab", { name: "Logs" }).click();
         const panel = page.getByRole("region", { name: "Logs" });
         const lines = panel.getByRole("list", { name: "Log lines" });
@@ -659,7 +659,7 @@ test.describe("control room dashboard", () => {
 
         // While the session probe is pending the panel waits instead of claiming the user is signed out.
         await expect(panel.getByText("LOKI PENDING")).toBeVisible();
-        await expect(panel.getByText(/signed-in Control Room session/)).toBeHidden();
+        await expect(panel.getByText(/need a signed-in session/)).toBeHidden();
         releaseSession();
 
         const panicRow = lines.getByRole("button", { name: /panic: assignment/ });
@@ -708,7 +708,7 @@ test.describe("control room dashboard", () => {
     });
 
     test("metrics panel shows current values, reads out and pins past periods, flags breaches and silent hosts, and refetches on Refresh", async ({ page }) => {
-        await mockSignedInControlRoom(page);
+        await mockSignedInAdmin(page);
         await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
         let memory = 71.2;
         await page.route("**/api/telemetry/metrics", route =>
@@ -742,7 +742,7 @@ test.describe("control room dashboard", () => {
             ));
 
         // Metrics is the landing tab, so nothing has to be clicked first.
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         const panel = page.getByRole("region", { name: "Metrics" });
         const tile = (label: string) => panel.getByRole("listitem").filter({ hasText: label });
         await expect(panel.getByText("GRAFANA LIVE")).toBeVisible();
@@ -765,7 +765,7 @@ test.describe("control room dashboard", () => {
 
         // Refresh means "show me now", so it also lets go of the pin.
         memory = 96.4;
-        await page.getByRole("button", { name: "Refresh dashboard data" }).click();
+        await page.getByRole("button", { name: "Refresh data" }).click();
         await expect(tile("Memory")).toContainText("96%");
         await expect(tile("Memory")).toContainText("ALERT");
         await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
@@ -781,10 +781,10 @@ test.describe("control room dashboard", () => {
     });
 
     test("a failed status check is explained under the service strip on every tab", async ({ page }) => {
-        await mockSignedInControlRoom(page);
+        await mockSignedInAdmin(page);
         await page.route("**/api/telemetry/overview", route => fulfillJson(route, { status: "error", fetchedAt: FETCHED_AT, message: "Grafana Prometheus returned HTTP 502", services: [] }));
 
-        await page.goto("/dashboard");
+        await page.goto("/admin");
         await expect(page.getByRole("region", { name: "Services" }).getByText("Service status unavailable: Grafana Prometheus returned HTTP 502")).toBeVisible();
     });
 });

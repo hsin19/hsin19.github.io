@@ -9,7 +9,7 @@ import { useState } from "react";
 import type {
     QuickLink,
     ScratchpadNote,
-} from "../../contracts/dashboard.ts";
+} from "../../contracts/admin.ts";
 
 export type NoteSaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 

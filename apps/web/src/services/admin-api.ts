@@ -8,7 +8,7 @@ import type {
     SessionResponse,
     TelemetryOverviewResponse,
     WorkspaceResponse,
-} from "../contracts/dashboard.ts";
+} from "../contracts/admin.ts";
 
 export type SessionProbeResult =
     | { kind: "authenticated"; session: SessionResponse; }

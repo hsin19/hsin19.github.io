@@ -1,19 +1,19 @@
 import type {
+    AdminSnapshot,
     BackendMode,
-    DashboardSnapshot,
     QuickLink,
     ScratchpadNote,
-} from "../contracts/dashboard.ts";
+} from "../contracts/admin.ts";
 
-export interface DashboardStore {
+export interface AdminStore {
     readonly mode: BackendMode;
-    load(): Promise<DashboardSnapshot>;
+    load(): Promise<AdminSnapshot>;
     saveQuickLinks(links: QuickLink[]): Promise<void>;
     saveNote(note: ScratchpadNote): Promise<void>;
 }
 
-const LINKS_KEY = "hsin19:dashboard:links:v1";
-const NOTE_KEY = "hsin19:dashboard:note:v1";
+const LINKS_KEY = "hsin19:admin:links:v1";
+const NOTE_KEY = "hsin19:admin:note:v1";
 
 const DEFAULT_LINKS: QuickLink[] = [
     {
@@ -84,10 +84,10 @@ function writeStorage(key: string, value: unknown): void {
     }
 }
 
-export class LocalStorageDashboardStore implements DashboardStore {
+export class LocalStorageAdminStore implements AdminStore {
     readonly mode: BackendMode = "local";
 
-    async load(): Promise<DashboardSnapshot> {
+    async load(): Promise<AdminSnapshot> {
         return {
             mode: this.mode,
             quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS, raw => {
@@ -107,4 +107,4 @@ export class LocalStorageDashboardStore implements DashboardStore {
     }
 }
 
-export const dashboardStore: DashboardStore = new LocalStorageDashboardStore();
+export const adminStore: AdminStore = new LocalStorageAdminStore();

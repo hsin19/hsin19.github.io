@@ -4,7 +4,7 @@ import {
     useEffect,
     useState,
 } from "react";
-import { fetchSession } from "../../services/dashboard-api.ts";
+import { fetchSession } from "../../services/admin-api.ts";
 import LiveClock from "../LiveClock.tsx";
 import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
@@ -66,22 +66,22 @@ export default function TopBar() {
                     <button
                         type="button"
                         onClick={openPortal}
-                        aria-label="Open command portal"
+                        aria-label="Open portal"
                         className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/25 hover:text-ink"
                     >
                         <Command className="h-3 w-3 text-signal" />
                         <span>K</span>
                     </button>
 
-                    {/* Only the owner has a use for this link, so visitors never see it; signing in starts from the command portal. */}
+                    {/* A shortcut for the signed-in owner only; signing in starts from the footer or the portal. */}
                     {signedIn && (
                         // Full navigation lets Cloudflare Access renew a session that expired while this page was open.
                         <a
-                            href="/dashboard"
+                            href="/admin"
                             className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-signal/50 hover:text-ink"
                         >
                             <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-                            <span>Dashboard</span>
+                            <span>Admin</span>
                         </a>
                     )}
                 </div>

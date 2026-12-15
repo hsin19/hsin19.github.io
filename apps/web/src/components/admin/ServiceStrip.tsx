@@ -3,7 +3,7 @@ import type {
     ServiceHealth,
     TelemetryOverviewResponse,
     TelemetryServiceState,
-} from "../../contracts/dashboard.ts";
+} from "../../contracts/admin.ts";
 import { ICONS } from "../../lib/icons.ts";
 
 interface ServiceStripProps {

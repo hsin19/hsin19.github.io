@@ -20,7 +20,7 @@ export interface ServiceHealth {
     checkedAt: string;
 }
 
-export interface DashboardSnapshot {
+export interface AdminSnapshot {
     mode: BackendMode;
     quickLinks: QuickLink[];
     note: ScratchpadNote;

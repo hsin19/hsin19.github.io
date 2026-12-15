@@ -30,7 +30,7 @@ import {
     LinkedInIcon,
 } from "./BrandIcons.tsx";
 
-interface CommandPortalProps {
+interface PortalProps {
     open: boolean;
     onClose: () => void;
 }
@@ -48,12 +48,12 @@ interface CommandItem {
     run: () => void;
 }
 
-export default function CommandPortal({ open, onClose }: CommandPortalProps) {
+export default function Portal({ open, onClose }: PortalProps) {
     if (!open) return null;
-    return <CommandPortalDialog onClose={onClose} />;
+    return <PortalDialog onClose={onClose} />;
 }
 
-function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
+function PortalDialog({ onClose }: { onClose: () => void; }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [query, setQuery] = useState("");
@@ -61,11 +61,11 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
     const [copied, setCopied] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const isDashboard = location.pathname.startsWith("/dashboard");
+    const onAdminPage = location.pathname.startsWith("/admin");
 
     const scrollToSection = (id: string) => {
         onClose();
-        if (isDashboard) {
+        if (onAdminPage) {
             void navigate({ to: "/" }).then(() => {
                 window.setTimeout(() => {
                     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -96,18 +96,18 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
         {
             id: "nav-toggle-mode",
             group: "Navigation",
-            label: isDashboard ? "Switch to Public Showcase" : "Open Control Room",
-            detail: isDashboard ? "/" : "/dashboard — Sign in via Cloudflare Access",
-            keywords: "dashboard desk console admin login signin workspace home public showcase portal",
-            badge: isDashboard ? "PUBLIC" : "ACCESS",
+            label: onAdminPage ? "Home" : "Admin",
+            detail: onAdminPage ? "/" : "/admin — Sign in via Cloudflare Access",
+            keywords: "admin dashboard control room desk console login signin workspace home public",
+            badge: onAdminPage ? "PUBLIC" : "ACCESS",
             kind: "route",
             run: () => {
                 onClose();
-                if (isDashboard) {
+                if (onAdminPage) {
                     void navigate({ to: "/" });
                 } else {
-                    // Full navigation triggers Cloudflare Access OAuth directly when /dashboard is edge-gated.
-                    window.location.assign("/dashboard");
+                    // Full navigation triggers Cloudflare Access OAuth directly when /admin is edge-gated.
+                    window.location.assign("/admin");
                 }
             },
         },
@@ -228,7 +228,7 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
             className="fixed inset-0 z-50 flex items-start justify-center bg-black/72 px-4 pt-[12svh] backdrop-blur-md"
             role="dialog"
             aria-modal="true"
-            aria-label="Command Portal"
+            aria-label="Portal"
             onClick={onClose}
         >
             <div
@@ -245,13 +245,13 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
                             setQuery(event.target.value);
                             setActiveIndex(0);
                         }}
-                        placeholder="Jump to service, section, or /dashboard..."
+                        placeholder="Jump to a service or section..."
                         className="w-full bg-transparent font-mono text-sm text-ink placeholder:text-ink-3 focus:outline-none"
                     />
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close command portal"
+                        aria-label="Close portal"
                         className="flex h-6 w-6 items-center justify-center border border-white/10 text-ink-3 transition-colors hover:border-white/25 hover:text-ink"
                     >
                         <X className="h-3.5 w-3.5" />
@@ -318,7 +318,7 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
                         <span>↵ Execute</span>
                         <span>ESC Close</span>
                     </span>
-                    <span className="text-signal/80">HSIN19 PORTAL</span>
+                    <span className="text-signal/80">PORTAL</span>
                 </div>
             </div>
         </div>

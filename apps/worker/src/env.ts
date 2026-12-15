@@ -6,7 +6,7 @@ export interface AssetsBinding {
 
 export interface WorkerEnv {
     ASSETS?: AssetsBinding;
-    DASHBOARD_KV?: CloudflareKvBinding;
+    ADMIN_KV?: CloudflareKvBinding;
 
     // Non-secret config (wrangler.jsonc vars)
     GITHUB_OWNER?: string;

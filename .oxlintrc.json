@@ -15,7 +15,7 @@
           },
           {
             "name": "lenis",
-            "message": "Keep Lenis scoped to apps/web/src/pages/HomePage.tsx so smooth scrolling stays disabled on /dashboard."
+            "message": "Keep Lenis scoped to apps/web/src/pages/HomePage.tsx so smooth scrolling stays disabled on /admin."
           }
         ]
       }
@@ -40,19 +40,19 @@
       {
         "object": "window",
         "property": "localStorage",
-        "message": "Go through apps/web/src/contracts/dashboard.ts and apps/web/src/services/ instead of touching localStorage directly."
+        "message": "Go through apps/web/src/contracts/admin.ts and apps/web/src/services/ instead of touching localStorage directly."
       },
       {
         "object": "globalThis",
         "property": "localStorage",
-        "message": "Go through apps/web/src/contracts/dashboard.ts and apps/web/src/services/ instead of touching localStorage directly."
+        "message": "Go through apps/web/src/contracts/admin.ts and apps/web/src/services/ instead of touching localStorage directly."
       }
     ],
     "no-restricted-globals": [
       "error",
       {
         "name": "localStorage",
-        "message": "Go through apps/web/src/contracts/dashboard.ts and apps/web/src/services/ instead of touching localStorage directly."
+        "message": "Go through apps/web/src/contracts/admin.ts and apps/web/src/services/ instead of touching localStorage directly."
       }
     ]
   },
