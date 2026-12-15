@@ -1,13 +1,10 @@
-# Copy to apps/web/.dev.vars (gitignored) for local `pnpm dev`.
-# Never commit real tokens or set DEV_AUTH_BYPASS in production.
+# Copy to apps/web/.dev.vars (gitignored) to load live data in local `pnpm dev`. Never commit real tokens.
+# Sign-in needs nothing here: vite.config.ts sets DEV_AUTH_BYPASS for the dev server. Set it to false to see the sign-in gate.
+# DEV_AUTH_BYPASS=false
 
-# Bypass Cloudflare Access JWT verification on localhost only.
-DEV_AUTH_BYPASS=true
-DEV_AUTH_EMAIL=dev@local
-
-# Optional: read-only fine-grained GitHub PAT (Metadata, Pull requests, Issues, Actions).
+# Read-only fine-grained GitHub PAT (Metadata, Pull requests, Issues, Actions).
 # GITHUB_TOKEN=github_pat_...
 
-# Optional: Grafana Cloud access policy token (metrics:read, logs:read). The Prometheus and
+# Grafana Cloud access policy token (metrics:read, logs:read). The Prometheus and
 # Loki endpoints and user IDs come from wrangler.jsonc vars, so this alone enables telemetry and logs.
 # GRAFANA_READ_TOKEN=glc_...
