@@ -47,8 +47,8 @@ import { dashboardStore } from "../services/dashboard-store.ts";
 import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
-    { id: "development", label: "Development", icon: GitPullRequest },
     { id: "metrics", label: "Metrics", icon: Activity },
+    { id: "development", label: "Development", icon: GitPullRequest },
     { id: "logs", label: "Logs", icon: ScrollText },
     { id: "workspace", label: "Workspace", icon: Bookmark },
 ] as const;
@@ -68,7 +68,7 @@ function isNewerIso(candidate: string, baseline: string): boolean {
 
 export default function DashboardPage() {
     const { openPortal } = usePortal();
-    const [tab, setTab] = useState<DashboardTab>("development");
+    const [tab, setTab] = useState<DashboardTab>("metrics");
     const [authState, setAuthState] = useState<AuthState>("loading");
     const [authReason, setAuthReason] = useState("");
     const [session, setSession] = useState<SessionResponse | null>(null);
@@ -557,7 +557,7 @@ export default function DashboardPage() {
                             error={telemetryError ?? (telemetry?.status === "error" ? telemetry.message ?? "Grafana request failed" : null)}
                         />
 
-                        <div role="tablist" aria-label="Control room sections" className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-3">
+                        <div role="tablist" aria-label="Control room sections" className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3">
                             {TABS.map(({ id, label, icon: Icon }) => (
                                 <button
                                     key={id}
@@ -567,7 +567,7 @@ export default function DashboardPage() {
                                     aria-selected={tab === id}
                                     aria-controls={`panel-${id}`}
                                     onClick={() => setTab(id)}
-                                    className={`inline-flex items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase transition-colors ${
+                                    className={`inline-flex shrink-0 items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase -outline-offset-2 transition-colors ${
                                         tab === id
                                             ? "border-signal bg-signal/10 text-signal"
                                             : "border-white/10 text-ink-2 hover:border-white/25 hover:text-ink"
@@ -580,20 +580,20 @@ export default function DashboardPage() {
                         </div>
 
                         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+                            {tab === "metrics" && (
+                                <MetricsPanel
+                                    session={panelSession}
+                                    refreshCount={refreshCount}
+                                    onUnauthenticated={requireSignIn}
+                                />
+                            )}
+
                             {tab === "development" && (
                                 <DevelopmentPanel
                                     overview={github}
                                     loading={authState === "loading" || cloudLoading}
                                     offline={authState === "offline"}
                                     fetchError={githubError}
-                                />
-                            )}
-
-                            {tab === "metrics" && (
-                                <MetricsPanel
-                                    session={panelSession}
-                                    refreshCount={refreshCount}
-                                    onUnauthenticated={requireSignIn}
                                 />
                             )}
 

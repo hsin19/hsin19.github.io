@@ -246,13 +246,13 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
                     </div>
                 </div>
 
-                <div role="group" aria-label="Log levels" className="flex flex-wrap gap-1.5">
+                <div role="group" aria-label="Log levels" className="flex gap-1.5 overflow-x-auto">
                     <button
                         type="button"
                         onClick={() => setLevels([])}
                         aria-pressed={levels.length === 0}
                         disabled={!enabled}
-                        className={`border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors disabled:opacity-40 ${levels.length === 0 ? "border-signal/40 bg-signal/10 text-signal" : "border-white/10 text-ink-3 hover:text-ink"}`}
+                        className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase -outline-offset-2 transition-colors disabled:opacity-40 ${levels.length === 0 ? "border-signal/40 bg-signal/10 text-signal" : "border-white/10 text-ink-3 hover:text-ink"}`}
                     >
                         All levels {totalCount !== null && <span className="tabular-nums">{totalCount}</span>}
                     </button>
@@ -265,7 +265,7 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
                                 onClick={() => toggleLevel(level)}
                                 aria-pressed={active}
                                 disabled={!enabled}
-                                className={`border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors disabled:opacity-40 ${active ? `${LEVEL_STYLE[level].chip} bg-white/[0.04]` : "border-white/10 text-ink-3 hover:text-ink"}`}
+                                className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase -outline-offset-2 transition-colors disabled:opacity-40 ${active ? `${LEVEL_STYLE[level].chip} bg-white/[0.04]` : "border-white/10 text-ink-3 hover:text-ink"}`}
                             >
                                 {level} {countByLevel && <span className="tabular-nums">{countByLevel.get(level) ?? 0}</span>}
                             </button>

@@ -1,5 +1,6 @@
 import {
     expect,
+    type Locator,
     type Page,
     type Route,
     test,
@@ -65,6 +66,19 @@ async function mockSignedInControlRoom(page: Page, options?: { sessionGate?: Pro
             failedRuns: [],
         }));
     await page.route("**/api/telemetry/overview", route => fulfillJson(route, { status: "unconfigured", fetchedAt: FETCHED_AT, services: [] }));
+}
+
+/** Expects children on one line that overflows sideways inside its own scroller, without widening the page. */
+async function expectSingleScrollingRow(row: Locator) {
+    const layout = await row.evaluate(element => {
+        element.scrollLeft = element.scrollWidth;
+        return {
+            rows: new Set([...element.children].map(child => Math.round(child.getBoundingClientRect().top))).size,
+            scrolled: element.scrollLeft > 0,
+            pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+    });
+    expect(layout).toEqual({ rows: 1, scrolled: true, pageOverflow: 0 });
 }
 
 test.describe("control room dashboard", () => {
@@ -139,6 +153,7 @@ test.describe("control room dashboard", () => {
         await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
 
         await page.goto("/dashboard");
+        await page.getByRole("tab", { name: "Development" }).click();
         await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
 
         // Services sit above the tabs, so they show on every tab.
@@ -161,8 +176,10 @@ test.describe("control room dashboard", () => {
             };
         });
         expect(row).toEqual({ rows: 1, square: true, scrolled: true, pageOverflow: 0 });
+        await expectSingleScrollingRow(page.getByRole("tablist", { name: "Control room sections" }));
 
         await page.getByRole("tab", { name: "Logs" }).click();
+        await expectSingleScrollingRow(page.getByRole("group", { name: "Log levels" }));
         const logsPanel = page.getByRole("region", { name: "Logs" });
         await expect(logsPanel.getByText("NOT CONFIGURED")).toBeVisible();
         await expect(logsPanel.getByText(UNCONFIGURED_LOGS.message!)).toBeVisible();
@@ -241,6 +258,7 @@ test.describe("control room dashboard", () => {
             }));
 
         await page.goto("/dashboard");
+        await page.getByRole("tab", { name: "Development" }).click();
         await expect(page.getByText("Loading GitHub repositories")).toBeVisible();
         await expect(page.getByText("GitHub Integration Not Configured")).toBeHidden();
         // Service status must not wait for the much slower GitHub overview.
@@ -404,6 +422,7 @@ test.describe("control room dashboard", () => {
 
         await page.goto("/dashboard");
         await expect(page.locator("main").getByText("owner@example.com")).toBeVisible();
+        await page.getByRole("tab", { name: "Development" }).click();
         await expect(page.getByText("fix: parser edge case")).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, "long CI run branches and titles must truncate, not widen the page").toBeLessThanOrEqual(0);
@@ -692,10 +711,8 @@ test.describe("control room dashboard", () => {
         await mockSignedInControlRoom(page);
         await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
         let memory = 71.2;
-        let requests = 0;
-        await page.route("**/api/telemetry/metrics", route => {
-            requests += 1;
-            return fulfillJson(
+        await page.route("**/api/telemetry/metrics", route =>
+            fulfillJson(
                 route,
                 metricsResponse({
                     cards: [
@@ -722,14 +739,10 @@ test.describe("control room dashboard", () => {
                         { id: "backup", serviceId: "homelab", label: "Last backup", unit: "hours-ago", value: null, detail: "", tone: "normal" },
                     ],
                 }),
-            );
-        });
+            ));
 
+        // Metrics is the landing tab, so nothing has to be clicked first.
         await page.goto("/dashboard");
-        await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
-        expect(requests, "metrics load only once the Metrics tab is open").toBe(0);
-
-        await page.getByRole("tab", { name: "Metrics" }).click();
         const panel = page.getByRole("region", { name: "Metrics" });
         const tile = (label: string) => panel.getByRole("listitem").filter({ hasText: label });
         await expect(panel.getByText("GRAFANA LIVE")).toBeVisible();
