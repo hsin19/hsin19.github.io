@@ -11,7 +11,12 @@ test.describe("public showcase", () => {
             if (message.type() === "error") errors.push(`console.error: ${message.text()}`);
         });
 
+        // Cloudflare Access answers signed-out API calls with a redirect to its login page.
+        await page.route("**/api/session", route => route.fulfill({ status: 302, headers: { Location: "https://team.cloudflareaccess.com/cdn-cgi/access/login" } }));
+        const sessionCheck = page.waitForRequest("**/api/session");
+
         await page.goto("/");
+        await sessionCheck;
 
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page.locator("#path")).toBeVisible();
@@ -38,6 +43,24 @@ test.describe("public showcase", () => {
             expect(offset, "timeline markers must be centered on the spine").toBeLessThanOrEqual(0.25);
         }
 
+        await expect(page.locator('a[href="/dashboard"]'), "the private dashboard is not advertised to visitors").toHaveCount(0);
         expect(errors).toEqual([]);
+    });
+
+    test("signed-in owner gets a dashboard link in the top bar", async ({ page }) => {
+        await page.route("**/api/session", route =>
+            route.fulfill({
+                status: 200,
+                contentType: "application/json",
+                body: JSON.stringify({
+                    email: "owner@example.com",
+                    authMode: "cloudflare-access",
+                    integrations: { github: false, grafana: false, workspace: false },
+                    checkedAt: "2026-12-13T12:00:00.000Z",
+                }),
+            }));
+
+        await page.goto("/");
+        await expect(page.getByRole("banner").getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
     });
 });

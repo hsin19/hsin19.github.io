@@ -1,8 +1,10 @@
 import { profile } from "@hsin19/content";
+import { Command } from "lucide-react";
 import {
-    Command,
-    Lock,
-} from "lucide-react";
+    useEffect,
+    useState,
+} from "react";
+import { fetchSession } from "../../services/dashboard-api.ts";
 import LiveClock from "../LiveClock.tsx";
 import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
@@ -15,6 +17,17 @@ const NAV_ITEMS = [
 
 export default function TopBar() {
     const { openPortal } = usePortal();
+    const [signedIn, setSignedIn] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        void fetchSession().then(result => {
+            if (active) setSignedIn(result.kind === "authenticated");
+        });
+        return () => {
+            active = false;
+        };
+    }, []);
 
     return (
         <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-void/75 backdrop-blur-md">
@@ -60,14 +73,17 @@ export default function TopBar() {
                         <span>K</span>
                     </button>
 
-                    {/* Full navigation triggers Cloudflare Access OAuth directly when /dashboard is edge-gated. */}
-                    <a
-                        href="/dashboard"
-                        className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-signal/50 hover:text-ink"
-                    >
-                        <Lock className="h-3 w-3 text-signal" aria-hidden="true" />
-                        <span>Sign in</span>
-                    </a>
+                    {/* Only the owner has a use for this link, so visitors never see it; signing in starts from the command portal. */}
+                    {signedIn && (
+                        // Full navigation lets Cloudflare Access renew a session that expired while this page was open.
+                        <a
+                            href="/dashboard"
+                            className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-signal/50 hover:text-ink"
+                        >
+                            <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
+                            <span>Dashboard</span>
+                        </a>
+                    )}
                 </div>
             </div>
         </header>
