@@ -214,6 +214,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             if (s?.scope !== "public" && s?.scope !== "edge" && s?.scope !== "homelab") {
                 errors.push(`${label}.scope must be "public", "edge", or "homelab"`);
             }
+            if (typeof s?.repo !== "string" || !/^[\w.-]+$/.test(s.repo)) errors.push(`${label}.repo must be a GitHub repository name without the owner`);
             if (s?.healthUrl !== undefined) assertUrl(s.healthUrl, `${label}.healthUrl`);
             if (s?.probeMetric !== undefined) {
                 if (s.probeMetric !== "probe_success" && s.probeMetric !== "up" && s.probeMetric !== "target_info") {

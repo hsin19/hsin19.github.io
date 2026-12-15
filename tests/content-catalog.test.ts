@@ -90,6 +90,7 @@ const validServices = [
         href: "https://hsin19.com",
         icon: "demo",
         scope: "edge",
+        repo: "site",
     },
 ];
 
@@ -200,7 +201,7 @@ describe("content catalog integrity", () => {
         const result = validateContent(
             createCatalog({
                 services: [
-                    { ...validServices[0], scope: "lan", probeJob: "bad|regex" },
+                    { ...validServices[0], scope: "lan", repo: "hsin19/site", probeJob: "bad|regex" },
                     { ...validServices[0], id: "site-2", probeJob: "dup-job" },
                     { ...validServices[0], id: "site-3", probeJob: "dup-job" },
                     { ...validServices[0], id: "site-4", probeJob: undefined, probeMetric: "node_load1", healthUrl: "nope" },
@@ -218,6 +219,7 @@ describe("content catalog integrity", () => {
             }),
         );
         expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
+        expect(result.errors).toContain("services[0].repo must be a GitHub repository name without the owner");
         expect(result.errors).toContain('services[0].probeJob must contain only alphanumeric, "/", "_", or "-" characters');
         expect(result.errors).toContain('services[2].probeJob duplicate "dup-job"');
         expect(result.errors).toContain('services[3].probeMetric must be "probe_success", "up", or "target_info"');

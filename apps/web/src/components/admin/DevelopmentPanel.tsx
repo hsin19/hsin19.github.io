@@ -1,3 +1,4 @@
+import type { ServiceItem } from "@hsin19/content";
 import {
     AlertTriangle,
     ArrowUpRight,
@@ -21,6 +22,22 @@ interface DevelopmentPanelProps {
     loading: boolean;
     offline: boolean;
     fetchError: string | null;
+    /** Show only this service's repository; `null` shows all. */
+    selected: ServiceItem | null;
+}
+
+function narrowToRepo(overview: GitHubOverviewResponse, repo: string): GitHubOverviewResponse {
+    const activeRepos = overview.activeRepos.filter(item => item.name === repo);
+    const inRepo = (item: { repo: string; }) => item.repo === repo;
+    return {
+        ...overview,
+        activeRepos,
+        totalOpenPrs: activeRepos.reduce((sum, item) => sum + item.openPrCount, 0),
+        totalOpenIssues: activeRepos.reduce((sum, item) => sum + item.openIssueCount, 0),
+        pullRequests: overview.pullRequests.filter(inRepo),
+        issues: overview.issues.filter(inRepo),
+        failedRuns: overview.failedRuns.filter(inRepo),
+    };
 }
 
 function relativeTime(iso: string): string {
@@ -62,7 +79,9 @@ function Stat({ label, value, tone = "text-ink", children }: { label: string; va
     );
 }
 
-export default function DevelopmentPanel({ overview, loading, offline, fetchError }: DevelopmentPanelProps) {
+export default function DevelopmentPanel({ overview: fullOverview, loading, offline, fetchError, selected }: DevelopmentPanelProps) {
+    const overview = fullOverview && selected ? narrowToRepo(fullOverview, selected.repo) : fullOverview;
+    const where = selected ? `in ${selected.repo}` : "across active repositories";
     const [showDependabot, setShowDependabot] = useState(false);
 
     if (offline) {
@@ -250,7 +269,7 @@ export default function DevelopmentPanel({ overview, loading, offline, fetchErro
                             <p className="p-5 font-mono text-xs text-ink-3">
                                 {overview.pullRequests.length > 0
                                     ? `No human pull requests open (${dependabotCount} Dependabot PRs hidden).`
-                                    : "No open pull requests across active repositories."}
+                                    : `No open pull requests ${where}.`}
                             </p>
                         ) : (
                             <ul className="divide-y divide-white/[0.07]">
@@ -315,7 +334,7 @@ export default function DevelopmentPanel({ overview, loading, offline, fetchErro
 
                         {overview.issues.length === 0 ? (
                             <p className="p-5 font-mono text-xs text-ink-3">
-                                No open issues across active repositories.
+                                No open issues {where}.
                             </p>
                         ) : (
                             <ul className="divide-y divide-white/[0.07]">
@@ -361,7 +380,7 @@ export default function DevelopmentPanel({ overview, loading, offline, fetchErro
                                 </h2>
                             </div>
                             <span className="font-mono text-[11px] text-ink-3">
-                                {overview.activeRepos.length} repos
+                                {overview.activeRepos.length} {overview.activeRepos.length === 1 ? "repo" : "repos"}
                             </span>
                         </div>
 

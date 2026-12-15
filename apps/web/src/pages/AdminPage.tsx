@@ -48,7 +48,7 @@ import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
     { id: "metrics", label: "Metrics", icon: Activity, byService: true },
-    { id: "development", label: "Development", icon: GitPullRequest, byService: false },
+    { id: "development", label: "Development", icon: GitPullRequest, byService: true },
     { id: "logs", label: "Logs", icon: ScrollText, byService: true },
     { id: "workspace", label: "Workspace", icon: Bookmark, byService: false },
 ] as const;
@@ -598,6 +598,7 @@ export default function AdminPage() {
                                     loading={authState === "loading" || cloudLoading}
                                     offline={authState === "offline"}
                                     fetchError={githubError}
+                                    selected={selectedService}
                                 />
                             )}
 

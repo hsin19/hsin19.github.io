@@ -97,6 +97,8 @@ export interface ServiceItem {
     icon?: IconId;
     scope: ServiceScope;
     showInHero?: boolean;
+    /** GitHub repository of the owner that holds the service's code; services may share one. */
+    repo: string;
     /** Public URL the Worker requests directly (2xx means online). Ignored when `probeJob` is set. */
     healthUrl?: string;
     /** Prometheus job name in Grafana Cloud (e.g. "finchie-health"). */

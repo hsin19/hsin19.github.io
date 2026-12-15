@@ -434,6 +434,17 @@ test.describe("admin page", () => {
         await expect(page.getByText("Bump vite from 8.4.0 to 8.4.2")).toBeVisible();
         await expect(page.getByText("Track PDF OCR edge case")).toBeVisible();
 
+        // A selected service narrows every block, totals included, to its repository.
+        const services = page.getByRole("region", { name: "Services" });
+        await services.getByRole("button", { name: /^Finchie/ }).click();
+        await expect(page.getByText("fix: parser edge case")).toBeVisible();
+        await expect(page.getByText(/bump @cloudflare\/workers-types/)).toBeHidden();
+        await services.getByRole("button", { name: /^Hop/ }).click();
+        await expect(page.getByText("0 human · 0 bot")).toBeVisible();
+        await expect(page.getByText("No open pull requests in hop.")).toBeVisible();
+        await expect(page.getByText("No open issues in hop.")).toBeVisible();
+        await services.getByRole("button", { name: /^Hop/ }).click();
+
         // GitHub totals belong to the Development tab only.
         await expect(page.getByText("1 human · 1 bot")).toBeVisible();
         await page.getByRole("tab", { name: "Metrics" }).click();
@@ -817,8 +828,8 @@ test.describe("admin page", () => {
         await expect(tile(/^Finchie/)).toHaveAttribute("aria-pressed", "true");
         await expect(metrics.getByRole("listitem")).toHaveText(/Jobs/);
 
-        // Development and Workspace have nothing to filter by service, so tiles there are plain status.
-        await page.getByRole("tab", { name: "Development" }).click();
+        // Workspace has nothing to filter by service, so tiles there are plain status.
+        await page.getByRole("tab", { name: "Workspace" }).click();
         await expect(strip.getByRole("button")).toHaveCount(0);
 
         await page.getByRole("tab", { name: "Logs" }).click();
