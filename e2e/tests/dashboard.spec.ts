@@ -707,7 +707,7 @@ test.describe("control room dashboard", () => {
         await expect(page.getByRole("heading", { name: "Sign in required" })).toBeVisible();
     });
 
-    test("metrics panel shows current values, reads out past periods, flags breaches and silent hosts, and refetches on Refresh", async ({ page }) => {
+    test("metrics panel shows current values, reads out and pins past periods, flags breaches and silent hosts, and refetches on Refresh", async ({ page }) => {
         await mockSignedInControlRoom(page);
         await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
         let memory = 71.2;
@@ -752,16 +752,32 @@ test.describe("control room dashboard", () => {
         await expect(panel.getByText("ALERT", { exact: true })).toHaveCount(0);
 
         // Pointing at a bar swaps the caption for that day's amount, then restores it.
-        const trend = tile("Agent cost").getByRole("img", { name: "7d trend, low $0.82, high $2.40" });
+        const trend = tile("Agent cost").getByRole("slider", { name: "Agent cost, 7d trend, low $0.82, high $2.40" });
         await trend.hover({ position: { x: 5, y: 10 } });
         await expect(tile("Agent cost")).toContainText("24h to Dec 12, 20:00 · $2.40");
         await page.mouse.move(0, 0);
         await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
 
+        // A click keeps that day on screen without hover, which touch screens do not have.
+        await trend.click({ position: { x: 5, y: 10 } });
+        await page.mouse.move(0, 0);
+        await expect(tile("Agent cost")).toContainText("24h to Dec 12, 20:00 · $2.40");
+
+        // Refresh means "show me now", so it also lets go of the pin.
         memory = 96.4;
         await page.getByRole("button", { name: "Refresh dashboard data" }).click();
         await expect(tile("Memory")).toContainText("96%");
         await expect(tile("Memory")).toContainText("ALERT");
+        await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
+
+        await trend.click({ position: { x: 5, y: 10 } });
+        await page.getByRole("button", { name: "Unpin Agent cost" }).click();
+        await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
+
+        await trend.press("ArrowLeft");
+        await expect(tile("Agent cost")).toContainText("24h to Dec 12, 20:00 · $2.40");
+        await trend.press("Escape");
+        await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
     });
 
     test("a failed status check is explained under the service strip on every tab", async ({ page }) => {

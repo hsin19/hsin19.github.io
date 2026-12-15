@@ -2,8 +2,11 @@ import { services } from "@hsin19/content";
 import {
     Activity,
     TriangleAlert,
+    X,
 } from "lucide-react";
 import {
+    type KeyboardEvent,
+    type PointerEvent,
     useEffect,
     useRef,
     useState,
@@ -53,7 +56,17 @@ function formatPoint(card: MetricCard, point: MetricPoint): string {
     return `${period}${at} · ${formatValue(point.value, card.unit)}`;
 }
 
-function Sparkline({ card, active, onActive }: { card: MetricCard; active: number | null; onActive: (index: number | null) => void; }) {
+interface SparklineProps {
+    card: MetricCard;
+    /** Point being read out; `null` shows the latest. */
+    active: number | null;
+    pinned: number | null;
+    onHover: (index: number | null) => void;
+    onPin: (index: number | null) => void;
+}
+
+function Sparkline({ card, active, pinned, onHover, onPin }: SparklineProps) {
+    const pressRef = useRef<{ index: number; pinnedBefore: number | null; dragged: boolean; } | null>(null);
     const trend = card.trend;
     if (!trend || trend.points.length < 2) return <div className="h-9" />;
 
@@ -62,53 +75,113 @@ function Sparkline({ card, active, onActive }: { card: MetricCard; active: numbe
     // Levels keep the full 0-100% scale so a flat line reads as steady and its height as headroom, not as noise zoomed in.
     const max = kind === "line" ? 100 : Math.max(...values, Number.EPSILON);
     const y = (value: number) => 100 - (Math.min(value, max) / max) * 100;
-    const marked = active ?? points.length - 1;
-    const line = points.map((point, index) => `${(index / (points.length - 1)) * 100},${y(point.value)}`).join(" ");
+    const lastIndex = points.length - 1;
+    const marked = active ?? lastIndex;
+    const line = points.map((point, index) => `${(index / lastIndex) * 100},${y(point.value)}`).join(" ");
+
+    const indexAt = (event: PointerEvent<HTMLElement>) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        const ratio = (event.clientX - box.left) / box.width;
+        const index = kind === "line" ? Math.round(ratio * lastIndex) : Math.floor(ratio * points.length);
+        return Math.min(Math.max(index, 0), lastIndex);
+    };
+
+    const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        pressRef.current = { index: indexAt(event), pinnedBefore: pinned, dragged: false };
+    };
+    const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
+        const press = pressRef.current;
+        const index = indexAt(event);
+        if (!press) {
+            onHover(index);
+            return;
+        }
+        if (index !== press.index) press.dragged = true;
+        if (press.dragged) onPin(index);
+    };
+    const handlePointerUp = () => {
+        const press = pressRef.current;
+        pressRef.current = null;
+        if (press && !press.dragged) onPin(press.index === press.pinnedBefore ? null : press.index);
+    };
+    // The browser took the gesture over to scroll the page, so it was never meant for the chart.
+    const handlePointerCancel = () => {
+        const press = pressRef.current;
+        pressRef.current = null;
+        if (press?.dragged) onPin(press.pinnedBefore);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+        const target = {
+            ArrowLeft: Math.max(marked - 1, 0),
+            ArrowRight: Math.min(marked + 1, lastIndex),
+            Home: 0,
+            End: lastIndex,
+            Escape: null,
+        }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        onPin(target);
+    };
 
     return (
         <div
-            role="img"
-            aria-label={`${trend.window} trend, low ${formatValue(Math.min(...values), card.unit)}, high ${formatValue(Math.max(...values), card.unit)}`}
-            className="relative h-9"
-            onPointerLeave={() => onActive(null)}
+            role="slider"
+            tabIndex={0}
+            aria-label={`${card.label}, ${trend.window} trend, low ${formatValue(Math.min(...values), card.unit)}, high ${formatValue(Math.max(...values), card.unit)}`}
+            aria-valuemin={0}
+            aria-valuemax={lastIndex}
+            aria-valuenow={marked}
+            aria-valuetext={points[marked] && formatPoint(card, points[marked])}
+            // The padding fills the gaps around the chart to make it easier to hit with a finger.
+            className="-my-2 cursor-pointer touch-pan-y py-2 select-none"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onPointerLeave={() => onHover(null)}
+            onKeyDown={handleKeyDown}
         >
-            {kind === "line"
-                ? (
-                    <>
-                        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-                            <polygon points={`0,100 ${line} 100,100`} className="fill-ink-2/10" />
-                            <polyline points={line} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="stroke-ink-2/70" />
-                        </svg>
-                        <span
-                            aria-hidden="true"
-                            className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-surface"
-                            style={{ left: `${(marked / (points.length - 1)) * 100}%`, top: `${y(points[marked]?.value ?? 0)}%` }}
-                        />
-                    </>
-                )
-                : (
-                    <div className="absolute inset-0 flex items-end gap-0.5" aria-hidden="true">
-                        {points.map((point, index) => (
-                            <span key={point.at} className="flex h-full flex-1 items-end justify-center">
-                                <span
-                                    className={`min-h-px w-full max-w-4 rounded-t-[3px] ${index === marked ? "bg-ink" : "bg-ink-2/40"}`}
-                                    style={{ height: `${100 - y(point.value)}%` }}
-                                />
-                            </span>
-                        ))}
-                    </div>
-                )}
-            <div className="absolute inset-0 flex" aria-hidden="true">
-                {points.map((point, index) => <span key={point.at} className="flex-1" onPointerEnter={() => onActive(index)} />)}
+            <div className="relative h-9">
+                {kind === "line"
+                    ? (
+                        <>
+                            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+                                <polygon points={`0,100 ${line} 100,100`} className="fill-ink-2/10" />
+                                <polyline points={line} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="stroke-ink-2/70" />
+                            </svg>
+                            <span
+                                aria-hidden="true"
+                                className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-surface"
+                                style={{ left: `${(marked / lastIndex) * 100}%`, top: `${y(points[marked]?.value ?? 0)}%` }}
+                            />
+                        </>
+                    )
+                    : (
+                        <div className="absolute inset-0 flex items-end gap-0.5" aria-hidden="true">
+                            {points.map((point, index) => (
+                                // The backdrop keeps a selected period visible when its bar is close to zero.
+                                <span key={point.at} className={`flex h-full flex-1 items-end justify-center ${index === active ? "bg-ink-2/20" : ""}`}>
+                                    <span
+                                        className={`min-h-px w-full max-w-4 rounded-t-[3px] ${index === marked ? "bg-ink" : "bg-ink-2/40"}`}
+                                        style={{ height: `${100 - y(point.value)}%` }}
+                                    />
+                                </span>
+                            ))}
+                        </div>
+                    )}
             </div>
         </div>
     );
 }
 
 function MetricTile({ card }: { card: MetricCard; }) {
-    const [active, setActive] = useState<number | null>(null);
+    const [hovered, setHovered] = useState<number | null>(null);
+    const [pinned, setPinned] = useState<number | null>(null);
     const service = services.find(item => item.id === card.serviceId);
     const tone = TONE[card.tone];
+    const active = pinned ?? hovered;
     const activePoint = active === null ? undefined : card.trend?.points[active];
 
     return (
@@ -128,10 +201,28 @@ function MetricTile({ card }: { card: MetricCard; }) {
             <p className={`text-2xl font-semibold ${card.value === null ? "text-ink-3" : "text-ink"}`}>
                 {card.value === null ? "No data" : formatValue(card.value, card.unit)}
             </p>
-            <Sparkline card={card} active={active} onActive={setActive} />
-            <p className="min-h-[2lh] font-mono text-[11px] leading-snug text-ink-3 xl:min-h-[1lh]">
-                {activePoint ? formatPoint(card, activePoint) : card.value === null ? "" : card.detail}
-            </p>
+            <Sparkline
+                card={card}
+                active={active}
+                pinned={pinned}
+                onHover={setHovered}
+                onPin={setPinned}
+            />
+            <div className="flex min-h-[2lh] items-start font-mono text-[11px] leading-snug xl:min-h-[1lh]">
+                <p className={`min-w-0 flex-1 ${pinned === null ? "text-ink-3" : "text-ink"}`}>
+                    {activePoint ? formatPoint(card, activePoint) : card.value === null ? "" : card.detail}
+                </p>
+                {pinned !== null && (
+                    <button
+                        type="button"
+                        onClick={() => setPinned(null)}
+                        aria-label={`Unpin ${card.label}`}
+                        className="-my-2 -mr-2.5 p-2.5 text-ink-3 transition-colors hover:text-ink"
+                    >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
         </li>
     );
 }
@@ -213,7 +304,8 @@ export default function MetricsPanel({ session, refreshCount, onUnauthenticated 
             {loading && !data && <p className="px-4 py-6 text-center font-mono text-xs text-ink-3">Loading metrics…</p>}
 
             {data && data.cards.length > 0 && (
-                <ul className={`grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}>
+                // The key drops pinned points on Refresh, so every tile goes back to the latest value.
+                <ul key={refreshCount} className={`grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}>
                     {data.cards.map(card => <MetricTile key={card.id} card={card} />)}
                 </ul>
             )}
