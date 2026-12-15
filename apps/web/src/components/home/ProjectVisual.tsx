@@ -92,7 +92,7 @@ function ShowMeWaySchematic({ tint }: { tint: string; }) {
                     {stops.map(stop => (
                         <li
                             key={stop.time}
-                            className="relative flex items-center justify-between gap-3 border border-white/10 bg-void/80 px-3 py-2.5 text-xs"
+                            className="relative flex items-center justify-between gap-2 border border-white/10 bg-void/80 px-2.5 py-2.5 text-xs sm:gap-3 sm:px-3"
                         >
                             <span
                                 className="absolute top-1/2 -left-[15px] h-2 w-2 -translate-y-1/2 rounded-full border"
@@ -101,12 +101,12 @@ function ShowMeWaySchematic({ tint }: { tint: string; }) {
                                     backgroundColor: stop.highlight ? tint : "#060708",
                                 }}
                             />
-                            <div className="flex min-w-0 items-center gap-2.5">
+                            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                                 <span className="text-ink-3">{stop.time}</span>
-                                <span className="truncate text-ink">{stop.title}</span>
+                                <span className="text-ink">{stop.title}</span>
                             </div>
                             <span
-                                className="shrink-0 border px-1.5 py-0.5 text-[9px] tracking-wider"
+                                className="shrink-0 border px-1 py-0.5 text-[9px] tracking-wider sm:px-1.5"
                                 style={{
                                     borderColor: stop.highlight ? `${tint}55` : "rgba(255,255,255,0.12)",
                                     color: stop.highlight ? tint : "#8b9490",

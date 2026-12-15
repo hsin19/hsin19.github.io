@@ -45,6 +45,11 @@ test.describe("home page", () => {
 
         await expect(page.getByRole("banner").locator('a[href="/admin"]'), "the top bar shortcut is for the signed-in owner").toHaveCount(0);
         await expect(page.locator("#contact").getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+        // The narrowest phones still in use; the project viewports are all wider.
+        await page.setViewportSize({ width: 320, height: 700 });
+        const narrowOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(narrowOverflow, "page must not overflow horizontally at 320px").toBeLessThanOrEqual(0);
+
         expect(errors).toEqual([]);
     });
 
