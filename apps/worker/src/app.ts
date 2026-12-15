@@ -14,10 +14,9 @@ import {
     fetchLogs,
     parseLogsQuery,
 } from "./logs.ts";
-import {
-    fetchTelemetryOverview,
-    isGrafanaConfigured,
-} from "./telemetry.ts";
+import { fetchMetrics } from "./metrics.ts";
+import { isGrafanaConfigured } from "./prometheus.ts";
+import { fetchTelemetryOverview } from "./telemetry.ts";
 import {
     isQuickLink,
     isScratchpadNote,
@@ -28,6 +27,7 @@ import {
 } from "./workspace.ts";
 
 const GITHUB_CACHE_TTL_SECONDS = 60;
+const METRICS_CACHE_TTL_SECONDS = 60;
 
 interface AppVariables {
     identity: VerifiedIdentity;
@@ -168,6 +168,16 @@ export function createApp(options?: CreateAppOptions) {
             nowMs: nowMs(),
         });
         return c.json(data, 200, { "Cache-Control": "no-store" });
+    });
+
+    app.get("/api/telemetry/metrics", async c => {
+        const data = await fetchMetrics(c.env, {
+            fetchImpl: options?.fetchImpl,
+            nowMs: nowMs(),
+        });
+        // Browser cache only: it spares a dozen Grafana queries each time the Metrics tab is reopened.
+        const cacheControl = data.status === "ok" ? `private, max-age=${METRICS_CACHE_TTL_SECONDS}` : "no-store";
+        return c.json(data, 200, { "Cache-Control": cacheControl });
     });
 
     app.get("/api/telemetry/logs", async c => {

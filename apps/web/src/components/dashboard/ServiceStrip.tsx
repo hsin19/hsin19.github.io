@@ -9,6 +9,8 @@ import { ICONS } from "../../lib/icons.ts";
 interface ServiceStripProps {
     telemetry: TelemetryOverviewResponse | null;
     localHealth: Record<string, ServiceHealth>;
+    /** Why live status is missing; without it a failed check would look like services that are simply not probed. */
+    error: string | null;
 }
 
 // Only measured states get a color; anything else is a static scope label, not a health claim.
@@ -20,7 +22,7 @@ const STATE_DOT: Partial<Record<TelemetryServiceState | ServiceHealth["state"], 
     "unreachable": "bg-seal",
 };
 
-export default function ServiceStrip({ telemetry, localHealth }: ServiceStripProps) {
+export default function ServiceStrip({ telemetry, localHealth, error }: ServiceStripProps) {
     const telemetryById = new Map((telemetry?.services ?? []).map(item => [item.id, item]));
 
     return (
@@ -54,6 +56,7 @@ export default function ServiceStrip({ telemetry, localHealth }: ServiceStripPro
                     );
                 })}
             </ul>
+            {error && <p className="mt-2 font-mono text-[11px] text-seal">Service status unavailable: {error}</p>}
         </section>
     );
 }

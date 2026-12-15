@@ -96,6 +96,36 @@ export interface TelemetryOverviewResponse {
     services: TelemetryServiceSummary[];
 }
 
+export type MetricUnit = "percent" | "hours-ago" | "usd" | "count";
+export type MetricTone = "normal" | "warn" | "critical";
+
+export interface MetricPoint {
+    /** End of the period the value covers. */
+    at: string;
+    value: number;
+}
+
+export interface MetricCard {
+    id: string;
+    /** Service in services.json the metric belongs to. */
+    serviceId: string;
+    label: string;
+    unit: MetricUnit;
+    /** `null` when Grafana has no current samples, e.g. the host is down or the query failed. */
+    value: number | null;
+    detail: string;
+    tone: MetricTone;
+    /** `line` samples a level over time; `bars` are per-period totals that add up to `value`. */
+    trend?: { kind: "line" | "bars"; window: "24h" | "7d"; points: MetricPoint[]; };
+}
+
+export interface MetricsResponse {
+    status: "ok" | "unconfigured" | "error";
+    fetchedAt: string;
+    message?: string;
+    cards: MetricCard[];
+}
+
 export interface QuickLink {
     id: string;
     label: string;

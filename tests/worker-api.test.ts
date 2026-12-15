@@ -14,6 +14,7 @@ import {
     type GitHubOverviewResponse,
     LOG_SEARCH_MAX_LENGTH,
     type LogsResponse,
+    type MetricsResponse,
     type SessionResponse,
     type TelemetryOverviewResponse,
     type WorkspaceResponse,
@@ -161,6 +162,7 @@ describe("worker control-room API", () => {
         const missingHeaderRes = await app.request("/api/session", {}, configuredEnv);
         expect(missingHeaderRes.status).toBe(401);
         expect((await app.request("/api/telemetry/logs", {}, configuredEnv)).status).toBe(401);
+        expect((await app.request("/api/telemetry/metrics", {}, configuredEnv)).status).toBe(401);
     });
 
     it("only allows DEV_AUTH_BYPASS on localhost and rejects it on production hostnames", async () => {
@@ -452,6 +454,92 @@ describe("worker control-room API", () => {
         const errBody = (await errRes.json()) as TelemetryOverviewResponse;
         expect(errBody.status).toBe("error");
         expect(errBody.message).toContain("bad_data");
+    });
+
+    describe("metrics", () => {
+        const env: WorkerEnv = {
+            DEV_AUTH_BYPASS: "true",
+            GRAFANA_PROM_URL: "https://prom.example.com",
+            GRAFANA_PROM_USER: "12345",
+            GRAFANA_READ_TOKEN: "glc_fake",
+        };
+        const now = Math.floor(FIXED_NOW_MS / 1000);
+        const day = 86_400;
+        const ranged = (values: Array<[number, number]>, metric = {}) => ({ metric, values: values.map(([at, value]) => [at, String(value)]) });
+
+        /** Answers each query with the series of the first entry whose key it contains; unmatched queries match nothing. */
+        async function getMetrics(replies: Record<string, unknown[] | "fail">) {
+            const queries: URLSearchParams[] = [];
+            const fetchImpl: typeof fetch = async input => {
+                const params = new URL(String(input)).searchParams;
+                queries.push(params);
+                const key = Object.keys(replies).find(part => params.get("query")!.includes(part));
+                const reply = key === undefined ? [] : replies[key];
+                if (reply === "fail") return new Response("bad gateway", { status: 502 });
+                return Response.json({ status: "success", data: { result: reply } });
+            };
+            const app = createApp({ fetchImpl, nowMs: () => FIXED_NOW_MS });
+            const res = await app.request("http://localhost/api/telemetry/metrics", {}, env);
+            const body = (await res.json()) as MetricsResponse;
+            return { res, body, queries, card: (id: string) => body.cards.find(card => card.id === id) };
+        }
+
+        it("totals per-day buckets, splits cost by kind, and turns cards red at the homelab alert limits", async () => {
+            const { res, body, queries, card } = await getMetrics({
+                "node_memory_internal_bytes": [ranged([[now - 1800, 80], [now, 96]])],
+                "node_filesystem_avail_bytes": [ranged([[now, 87]])],
+                "homelab_backup_last_success": [
+                    { metric: { backup: "finchie" }, value: [now, "3"] },
+                    { metric: { backup: "teams-gateway" }, value: [now, "30"] },
+                ],
+                "scout_agent_cost_usd_total": [
+                    ranged([[now - day, 0.5], [now, 0.25]], { scout_kind: "schedule" }),
+                    ranged([[now, 1]], { scout_kind: "chat" }),
+                ],
+                'status!="ok"': [ranged([[now, 2]])],
+                "river_work_count_total": [ranged([[now - day, 60], [now, 70]])],
+            });
+
+            expect(body.status).toBe("ok");
+            expect(res.headers.get("cache-control")).toBe("private, max-age=60");
+            expect(card("memory")).toMatchObject({ value: 96, tone: "critical" });
+            expect(card("disk")).toMatchObject({ value: 87, tone: "warn" });
+            expect(card("backup"), "the oldest backup decides").toMatchObject({ value: 30, tone: "critical", detail: "Teams Gateway 30h · Finchie 3h" });
+            expect(card("finchie-jobs")).toMatchObject({ value: 130, tone: "warn", detail: "2 failed attempts" });
+
+            const cost = card("scout-cost");
+            expect(cost).toMatchObject({ value: 1.75, detail: "chat $1.00 · schedule $0.75" });
+            expect(cost?.trend?.points.map(point => point.value), "quiet days stay as empty bars").toEqual([0, 0, 0, 0, 0, 0.5, 1.25]);
+            const costQuery = queries.find(params => params.get("query")!.includes("scout_agent_cost"))!;
+            expect(costQuery.get("query"), "increase() drops the first cost after every scout restart").not.toContain("increase(");
+            expect(costQuery.get("end")).toBe(String(now));
+            const tunnelQuery = queries.find(params => params.get("query")!.includes("tunnel_total_requests"))!;
+            expect(tunnelQuery.get("step")).toBe("3600");
+            expect(tunnelQuery.get("query"), "windows as long as the step lose growth between neighbouring buckets").toContain("[3660s]");
+        });
+
+        it("does not present stale or failed queries as current or zero", async () => {
+            const { body, card } = await getMetrics({
+                // The host went silent an hour ago: older points exist, but nothing at the end of the range.
+                "node_memory_internal_bytes": [ranged([[now - 7200, 70], [now - 3600, 71]])],
+                'status!="ok"': "fail",
+                "river_work_count_total": [ranged([[now, 70]])],
+            });
+            expect(body.status).toBe("ok");
+            expect(body.message).toContain("1 of 12 queries failed");
+            expect(card("memory")?.value).toBeNull();
+            expect(card("tunnel")?.value).toBeNull();
+            expect(card("finchie-jobs")).toMatchObject({ value: 70, tone: "normal", detail: "failed attempts unknown" });
+        });
+
+        it("reports an error when Grafana is down and unconfigured without credentials, neither of them cached", async () => {
+            const { res, body } = await getMetrics({ "": "fail" });
+            expect(body).toMatchObject({ status: "error", message: "Grafana Prometheus returned HTTP 502", cards: [] });
+            expect(res.headers.get("cache-control")).toBe("no-store");
+
+            const bare = await createApp().request("http://localhost/api/telemetry/metrics", {}, { DEV_AUTH_BYPASS: "true" });
+            expect((await bare.json()) as MetricsResponse).toMatchObject({ status: "unconfigured", cards: [] });
+        });
     });
 
     it("checks public services at their healthUrl even when Grafana is not configured", async () => {

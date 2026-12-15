@@ -2,6 +2,7 @@ import type {
     GitHubOverviewResponse,
     LogsQuery,
     LogsResponse,
+    MetricsResponse,
     QuickLink,
     ScratchpadNote,
     SessionResponse,
@@ -40,12 +41,12 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
     return fallback;
 }
 
-async function fetchApiJson<T>(url: string, options?: { noStore?: boolean; }): Promise<ApiResult<T>> {
+async function fetchApiJson<T>(url: string, options?: { noStore?: boolean; cache?: RequestCache; }): Promise<ApiResult<T>> {
     try {
         const response = await fetch(url, {
             credentials: "same-origin",
             redirect: "manual",
-            cache: options?.noStore ? "no-store" : "default",
+            cache: options?.cache ?? (options?.noStore ? "no-store" : "default"),
             headers: { Accept: "application/json" },
         });
 
@@ -108,6 +109,11 @@ export function fetchGitHubOverview(forceRefresh = false): Promise<ApiResult<Git
 
 export function fetchTelemetryOverview(): Promise<ApiResult<TelemetryOverviewResponse>> {
     return fetchApiJson<TelemetryOverviewResponse>("/api/telemetry/overview", { noStore: true });
+}
+
+/** `force` skips the browser cache and replaces what it holds. */
+export function fetchMetrics(force: boolean): Promise<ApiResult<MetricsResponse>> {
+    return fetchApiJson<MetricsResponse>("/api/telemetry/metrics", { cache: force ? "reload" : "default" });
 }
 
 export function fetchLogs(filter: LogsQuery): Promise<ApiResult<LogsResponse>> {

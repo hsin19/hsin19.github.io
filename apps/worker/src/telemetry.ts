@@ -7,8 +7,13 @@ import type {
     TelemetryServiceSummary,
 } from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
+import {
+    describePromFailure,
+    isGrafanaConfigured,
+    PROM_UNCONFIGURED_MESSAGE,
+    queryPrometheus,
+} from "./prometheus.ts";
 
-const PROM_FETCH_TIMEOUT_MS = 8_000;
 const HEALTH_FETCH_TIMEOUT_MS = 5_000;
 
 function baselineServices(): TelemetryServiceSummary[] {
@@ -54,25 +59,6 @@ async function checkPublicServices(fetchImpl: typeof fetch): Promise<TelemetrySe
     );
 }
 
-export function isGrafanaConfigured(env: WorkerEnv): boolean {
-    return Boolean(
-        env.GRAFANA_PROM_URL?.trim()
-            && env.GRAFANA_PROM_USER?.trim()
-            && env.GRAFANA_READ_TOKEN?.trim(),
-    );
-}
-
-interface PromQueryResponse {
-    status?: string;
-    error?: string;
-    data?: {
-        result?: Array<{
-            metric?: Record<string, string>;
-            value?: [number, string];
-        }>;
-    };
-}
-
 export async function fetchTelemetryOverview(
     env: WorkerEnv,
     options?: { fetchImpl?: typeof fetch; nowMs?: number; },
@@ -102,7 +88,7 @@ async function fetchGrafanaProbes(env: WorkerEnv, fetchImpl: typeof fetch): Prom
     if (!isGrafanaConfigured(env)) {
         return {
             status: "unconfigured",
-            message: "Set GRAFANA_PROM_URL, GRAFANA_PROM_USER, and GRAFANA_READ_TOKEN to stream live metrics.",
+            message: PROM_UNCONFIGURED_MESSAGE,
             probes,
         };
     }
@@ -124,35 +110,12 @@ async function fetchGrafanaProbes(env: WorkerEnv, fetchImpl: typeof fetch): Prom
     }
 
     try {
-        const promBase = env.GRAFANA_PROM_URL!.trim().replace(/\/+$/, "");
-        const credentials = btoa(`${env.GRAFANA_PROM_USER!.trim()}:${env.GRAFANA_READ_TOKEN!.trim()}`);
         // Pair each job with its own metric: `up` is also 1 for a blackbox job whose probe is failing.
-        const query = encodeURIComponent([...jobsByMetric].map(([metric, jobs]) => `${metric}{job=~"${jobs.join("|")}"}`).join(" or "));
-        const res = await fetchImpl(`${promBase}/api/v1/query?query=${query}`, {
-            headers: {
-                Authorization: `Basic ${credentials}`,
-                Accept: "application/json",
-            },
-            signal: AbortSignal.timeout(PROM_FETCH_TIMEOUT_MS),
-        });
-        if (!res.ok) {
-            return {
-                status: "error",
-                message: `Grafana Prometheus returned HTTP ${res.status}`,
-                probes,
-            };
-        }
-        const body = (await res.json()) as PromQueryResponse;
-        if (body.status !== "success") {
-            return {
-                status: "error",
-                message: body.error ? `Grafana Prometheus error: ${body.error}` : "Grafana Prometheus query did not succeed",
-                probes,
-            };
-        }
+        const query = [...jobsByMetric].map(([metric, jobs]) => `${metric}{job=~"${jobs.join("|")}"}`).join(" or ");
+        const result = await queryPrometheus(env, fetchImpl, "query", { query });
 
         const samplesByService = new Map<string, number[]>();
-        for (const series of body.data?.result ?? []) {
+        for (const series of result) {
             const job = series.metric?.job;
             const serviceId = job ? jobToServiceId.get(job) : undefined;
             const rawValue = series.value?.[1];
@@ -183,7 +146,7 @@ async function fetchGrafanaProbes(env: WorkerEnv, fetchImpl: typeof fetch): Prom
     } catch (error) {
         return {
             status: "error",
-            message: `Grafana request failed: ${String(error)}`,
+            message: describePromFailure(error),
             probes,
         };
     }

@@ -7,6 +7,7 @@ import {
 import type {
     LogEntry,
     LogsResponse,
+    MetricsResponse,
 } from "../../apps/worker/src/contracts.ts";
 
 const FETCHED_AT = "2026-12-13T12:00:00.000Z";
@@ -34,6 +35,10 @@ const UNCONFIGURED_LOGS = logsResponse({
     levelCounts: null,
     message: "Set GRAFANA_LOKI_URL, GRAFANA_LOKI_USER, and GRAFANA_READ_TOKEN (logs:read) to stream logs.",
 });
+
+function metricsResponse(overrides: Partial<MetricsResponse> = {}): MetricsResponse {
+    return { status: "ok", fetchedAt: FETCHED_AT, cards: [], ...overrides };
+}
 
 /** Signed-in Control Room with GitHub and Prometheus unconfigured; `sessionGate` holds the session probe open. */
 async function mockSignedInControlRoom(page: Page, options?: { sessionGate?: Promise<void>; }) {
@@ -63,6 +68,11 @@ async function mockSignedInControlRoom(page: Page, options?: { sessionGate?: Pro
 }
 
 test.describe("control room dashboard", () => {
+    test.beforeEach(async ({ page }) => {
+        // Without a mock the preview Worker answers 401, which flips the whole page to the sign-in gate.
+        await page.route("**/api/telemetry/metrics", route => fulfillJson(route, metricsResponse({ status: "unconfigured" })));
+    });
+
     test("real Worker exposes /healthz publicly and /dashboard renders Access sign-in gate on 401", async ({ page, request }) => {
         const health = await request.get("/healthz");
         expect(health.status()).toBe(200);
@@ -131,7 +141,7 @@ test.describe("control room dashboard", () => {
         await page.goto("/dashboard");
         await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
 
-        // Services sit above the tabs, so they show without opening Telemetry.
+        // Services sit above the tabs, so they show on every tab.
         // Status has no visible text, so it is asserted through the tile's accessible content.
         const servicesPanel = page.getByRole("region", { name: "Services" });
         await expect(servicesPanel.getByRole("listitem").filter({ hasText: "Hop" })).toContainText("CF EDGE");
@@ -152,7 +162,7 @@ test.describe("control room dashboard", () => {
         });
         expect(row).toEqual({ rows: 1, square: true, scrolled: true, pageOverflow: 0 });
 
-        await page.getByRole("tab", { name: "Telemetry" }).click();
+        await page.getByRole("tab", { name: "Logs" }).click();
         const logsPanel = page.getByRole("region", { name: "Logs" });
         await expect(logsPanel.getByText("NOT CONFIGURED")).toBeVisible();
         await expect(logsPanel.getByText(UNCONFIGURED_LOGS.message!)).toBeVisible();
@@ -404,8 +414,10 @@ test.describe("control room dashboard", () => {
         await expect(page.getByText("Bump vite from 8.4.0 to 8.4.2")).toBeVisible();
         await expect(page.getByText("Track PDF OCR edge case")).toBeVisible();
 
-        await page.getByRole("tab", { name: "Telemetry" }).click();
-        await expect(page.getByText("GRAFANA LIVE")).toBeVisible();
+        // GitHub totals belong to the Development tab only.
+        await expect(page.getByText("1 human · 1 bot")).toBeVisible();
+        await page.getByRole("tab", { name: "Metrics" }).click();
+        await expect(page.getByText("1 human · 1 bot")).toBeHidden();
         await expect(page.getByRole("region", { name: "Services" }).getByRole("listitem").filter({ hasText: "Finchie" })).toContainText("ONLINE");
 
         // Rapid typing into KV-backed scratchpad coalesces into one debounced PUT and surfaces 429 with Retry.
@@ -565,7 +577,7 @@ test.describe("control room dashboard", () => {
         });
 
         await page.goto("/dashboard");
-        await page.getByRole("tab", { name: "Telemetry" }).click();
+        await page.getByRole("tab", { name: "Logs" }).click();
 
         const logs = page.getByRole("list", { name: "Log lines" });
         await expect(page.getByText("LOKI LIVE")).toBeVisible();
@@ -621,7 +633,7 @@ test.describe("control room dashboard", () => {
         await page.route("**/api/telemetry/logs*", route => reply(route));
 
         await page.goto("/dashboard");
-        await page.getByRole("tab", { name: "Telemetry" }).click();
+        await page.getByRole("tab", { name: "Logs" }).click();
         const panel = page.getByRole("region", { name: "Logs" });
         const lines = panel.getByRole("list", { name: "Log lines" });
         const refresh = panel.getByRole("button", { name: "Refresh logs" });
@@ -674,5 +686,76 @@ test.describe("control room dashboard", () => {
         reply = route => fulfillJson(route, { error: "Cloudflare Access session expired" }, 401);
         await refresh.click();
         await expect(page.getByRole("heading", { name: "Sign in required" })).toBeVisible();
+    });
+
+    test("metrics panel shows current values, reads out past periods, flags breaches and silent hosts, and refetches on Refresh", async ({ page }) => {
+        await mockSignedInControlRoom(page);
+        await page.route("**/api/telemetry/logs*", route => fulfillJson(route, UNCONFIGURED_LOGS));
+        let memory = 71.2;
+        let requests = 0;
+        await page.route("**/api/telemetry/metrics", route => {
+            requests += 1;
+            return fulfillJson(
+                route,
+                metricsResponse({
+                    cards: [
+                        {
+                            id: "memory",
+                            serviceId: "homelab",
+                            label: "Memory",
+                            unit: "percent",
+                            value: memory,
+                            detail: "Alerts above 95%",
+                            tone: memory > 95 ? "critical" : "normal",
+                            trend: { kind: "line", window: "24h", points: [{ at: "2026-12-13T11:00:00.000Z", value: 70 }, { at: FETCHED_AT, value: memory }] },
+                        },
+                        {
+                            id: "scout-cost",
+                            serviceId: "scout",
+                            label: "Agent cost",
+                            unit: "usd",
+                            value: 3.22,
+                            detail: "schedule $2.97 · chat $0.25",
+                            tone: "normal",
+                            trend: { kind: "bars", window: "7d", points: [{ at: "2026-12-12T12:00:00.000Z", value: 2.4 }, { at: FETCHED_AT, value: 0.82 }] },
+                        },
+                        { id: "backup", serviceId: "homelab", label: "Last backup", unit: "hours-ago", value: null, detail: "", tone: "normal" },
+                    ],
+                }),
+            );
+        });
+
+        await page.goto("/dashboard");
+        await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
+        expect(requests, "metrics load only once the Metrics tab is open").toBe(0);
+
+        await page.getByRole("tab", { name: "Metrics" }).click();
+        const panel = page.getByRole("region", { name: "Metrics" });
+        const tile = (label: string) => panel.getByRole("listitem").filter({ hasText: label });
+        await expect(panel.getByText("GRAFANA LIVE")).toBeVisible();
+        await expect(tile("Memory")).toContainText("71%");
+        await expect(tile("Agent cost")).toContainText("$3.22");
+        await expect(tile("Last backup")).toContainText("No data");
+        await expect(panel.getByText("ALERT", { exact: true })).toHaveCount(0);
+
+        // Pointing at a bar swaps the caption for that day's amount, then restores it.
+        const trend = tile("Agent cost").getByRole("img", { name: "7d trend, low $0.82, high $2.40" });
+        await trend.hover({ position: { x: 5, y: 10 } });
+        await expect(tile("Agent cost")).toContainText("24h to Dec 12, 20:00 · $2.40");
+        await page.mouse.move(0, 0);
+        await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
+
+        memory = 96.4;
+        await page.getByRole("button", { name: "Refresh dashboard data" }).click();
+        await expect(tile("Memory")).toContainText("96%");
+        await expect(tile("Memory")).toContainText("ALERT");
+    });
+
+    test("a failed status check is explained under the service strip on every tab", async ({ page }) => {
+        await mockSignedInControlRoom(page);
+        await page.route("**/api/telemetry/overview", route => fulfillJson(route, { status: "error", fetchedAt: FETCHED_AT, message: "Grafana Prometheus returned HTTP 502", services: [] }));
+
+        await page.goto("/dashboard");
+        await expect(page.getByRole("region", { name: "Services" }).getByText("Service status unavailable: Grafana Prometheus returned HTTP 502")).toBeVisible();
     });
 });

@@ -6,7 +6,10 @@ import {
     GitPullRequest,
     Lock,
 } from "lucide-react";
-import { useState } from "react";
+import {
+    type ReactNode,
+    useState,
+} from "react";
 import type {
     CheckState,
     GitHubOverviewResponse,
@@ -45,6 +48,18 @@ function checkLabel(state: CheckState): string {
     if (state === "failure") return "CI failing";
     if (state === "pending") return "CI pending";
     return "No checks";
+}
+
+function Stat({ label, value, tone = "text-ink", children }: { label: string; value: number; tone?: string; children?: ReactNode; }) {
+    return (
+        <div className="border border-white/[0.09] bg-surface p-4">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">{label}</p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                <p className={`font-display text-2xl font-bold ${tone}`}>{value}</p>
+                {children}
+            </div>
+        </div>
+    );
 }
 
 export default function DevelopmentPanel({ overview, loading, offline, fetchError }: DevelopmentPanelProps) {
@@ -140,6 +155,17 @@ export default function DevelopmentPanel({ overview, loading, offline, fetchErro
                     Refresh failed: {fetchError} (showing last loaded snapshot)
                 </div>
             )}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Stat label="Active Repos (6m)" value={overview.activeRepos.length} />
+                <Stat label="Failed CI (7d)" value={overview.failedRuns.length} tone={overview.failedRuns.length > 0 ? "text-seal" : "text-signal"} />
+                <Stat label="Open PRs" value={overview.totalOpenPrs}>
+                    <span className="font-mono text-[10px] text-ink-3">
+                        {overview.totalOpenPrs > overview.pullRequests.length && `top ${overview.pullRequests.length}: `}
+                        {overview.pullRequests.length - dependabotCount} human · {dependabotCount} bot
+                    </span>
+                </Stat>
+                <Stat label="Open Issues" value={overview.totalOpenIssues} />
+            </div>
             {/* grid-cols-1 is minmax(0, 1fr): without it the mobile column grows to the longest title and truncate never applies. */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="space-y-6 lg:col-span-7">

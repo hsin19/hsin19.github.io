@@ -11,6 +11,7 @@ import {
     GitPullRequest,
     Lock,
     RefreshCw,
+    ScrollText,
     ShieldCheck,
 } from "lucide-react";
 import {
@@ -20,8 +21,8 @@ import {
 } from "react";
 import DevelopmentPanel from "../components/dashboard/DevelopmentPanel.tsx";
 import LogsPanel from "../components/dashboard/LogsPanel.tsx";
+import MetricsPanel from "../components/dashboard/MetricsPanel.tsx";
 import ServiceStrip from "../components/dashboard/ServiceStrip.tsx";
-import TelemetryPanel from "../components/dashboard/TelemetryPanel.tsx";
 import WorkspacePanel, { type NoteSaveStatus } from "../components/dashboard/WorkspacePanel.tsx";
 import LiveClock from "../components/LiveClock.tsx";
 import { usePortal } from "../components/portal-context.tsx";
@@ -45,7 +46,14 @@ import {
 import { dashboardStore } from "../services/dashboard-store.ts";
 import { healthProbe } from "../services/health-probe.ts";
 
-type DashboardTab = "development" | "telemetry" | "workspace";
+const TABS = [
+    { id: "development", label: "Development", icon: GitPullRequest },
+    { id: "metrics", label: "Metrics", icon: Activity },
+    { id: "logs", label: "Logs", icon: ScrollText },
+    { id: "workspace", label: "Workspace", icon: Bookmark },
+] as const;
+
+type DashboardTab = (typeof TABS)[number]["id"];
 type AuthState = "loading" | "authenticated" | "unauthenticated" | "offline";
 
 // Debounce remote note saves to avoid hitting per-key write rate limits (e.g. 1/sec on KV).
@@ -71,6 +79,7 @@ export default function DashboardPage() {
     const [telemetryError, setTelemetryError] = useState<string | null>(null);
     const [localHealth, setLocalHealth] = useState<Record<string, ServiceHealth>>({});
     const [cloudLoading, setCloudLoading] = useState(false);
+    const [refreshCount, setRefreshCount] = useState(0);
 
     const [links, setLinks] = useState<QuickLink[]>([]);
     const [note, setNote] = useState<ScratchpadNote>({ content: "", updatedAt: "" });
@@ -210,14 +219,14 @@ export default function DashboardPage() {
         setWorkspaceLoading(false);
     };
 
+    const requireSignIn = (reason: string) => {
+        setAuthState("unauthenticated");
+        setAuthReason(reason);
+    };
+
     const loadCloudData = async (forceRefresh: boolean) => {
         const requestId = ++refreshIdRef.current;
         const isStale = () => !mountedRef.current || refreshIdRef.current !== requestId;
-        const requireSignIn = (reason: string) => {
-            setAuthState("unauthenticated");
-            setAuthReason(reason);
-        };
-
         const loadGitHub = async () => {
             const res = await fetchGitHubOverview(forceRefresh);
             if (isStale()) return;
@@ -348,6 +357,7 @@ export default function DashboardPage() {
     const handleRefresh = async () => {
         if (authState === "loading" || cloudLoading) return;
         if (authState === "authenticated") {
+            setRefreshCount(count => count + 1);
             await loadCloudData(true);
             return;
         }
@@ -408,14 +418,7 @@ export default function DashboardPage() {
         void drainNoteQueue();
     };
 
-    const humanPrCount = github?.status === "ok"
-        ? github.pullRequests.filter(pr => !pr.isDependabot).length
-        : 0;
-    const dependabotPrCount = github?.status === "ok"
-        ? github.pullRequests.filter(pr => pr.isDependabot).length
-        : 0;
-    const prBreakdownTruncated = github?.status === "ok" && github.totalOpenPrs > github.pullRequests.length;
-    const failedCiCount = github?.status === "ok" ? github.failedRuns.length : 0;
+    const panelSession = authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
 
     return (
         <div className="min-h-[100svh] bg-void text-ink">
@@ -548,93 +551,32 @@ export default function DashboardPage() {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                            <div className="border border-white/[0.09] bg-surface p-4">
-                                <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">Active Repos (6m)</p>
-                                <p className="mt-2 font-display text-2xl font-bold text-ink">
-                                    {github?.status === "ok" ? github.activeRepos.length : "—"}
-                                </p>
-                            </div>
-                            <div className="border border-white/[0.09] bg-surface p-4">
-                                <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">Failed CI (7d)</p>
-                                <p className={`mt-2 font-display text-2xl font-bold ${github?.status === "ok" ? (failedCiCount > 0 ? "text-seal" : "text-signal") : "text-ink"}`}>
-                                    {github?.status === "ok" ? failedCiCount : "—"}
-                                </p>
-                            </div>
-                            <div className="border border-white/[0.09] bg-surface p-4">
-                                <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">Open PRs</p>
-                                <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                                    <p className="font-display text-2xl font-bold text-ink">
-                                        {github?.status === "ok" ? github.totalOpenPrs : "—"}
-                                    </p>
-                                    {github?.status === "ok" && (
-                                        <span className="font-mono text-[10px] text-ink-3">
-                                            {prBreakdownTruncated
-                                                ? `top ${github.pullRequests.length}: ${humanPrCount} human · ${dependabotPrCount} bot`
-                                                : `${humanPrCount} human · ${dependabotPrCount} bot`}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="border border-white/[0.09] bg-surface p-4">
-                                <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">Open Issues</p>
-                                <p className="mt-2 font-display text-2xl font-bold text-ink">
-                                    {github?.status === "ok" ? github.totalOpenIssues : "—"}
-                                </p>
-                            </div>
-                        </div>
-
-                        <ServiceStrip telemetry={telemetry} localHealth={localHealth} />
+                        <ServiceStrip
+                            telemetry={telemetry}
+                            localHealth={localHealth}
+                            error={telemetryError ?? (telemetry?.status === "error" ? telemetry.message ?? "Grafana request failed" : null)}
+                        />
 
                         <div role="tablist" aria-label="Control room sections" className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-3">
-                            <button
-                                id="tab-development"
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === "development"}
-                                aria-controls="panel-development"
-                                onClick={() => setTab("development")}
-                                className={`inline-flex items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase transition-colors ${
-                                    tab === "development"
-                                        ? "border-signal bg-signal/10 text-signal"
-                                        : "border-white/10 text-ink-2 hover:border-white/25 hover:text-ink"
-                                }`}
-                            >
-                                <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Development</span>
-                            </button>
-                            <button
-                                id="tab-telemetry"
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === "telemetry"}
-                                aria-controls="panel-telemetry"
-                                onClick={() => setTab("telemetry")}
-                                className={`inline-flex items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase transition-colors ${
-                                    tab === "telemetry"
-                                        ? "border-signal bg-signal/10 text-signal"
-                                        : "border-white/10 text-ink-2 hover:border-white/25 hover:text-ink"
-                                }`}
-                            >
-                                <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Telemetry</span>
-                            </button>
-                            <button
-                                id="tab-workspace"
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === "workspace"}
-                                aria-controls="panel-workspace"
-                                onClick={() => setTab("workspace")}
-                                className={`inline-flex items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase transition-colors ${
-                                    tab === "workspace"
-                                        ? "border-signal bg-signal/10 text-signal"
-                                        : "border-white/10 text-ink-2 hover:border-white/25 hover:text-ink"
-                                }`}
-                            >
-                                <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Workspace</span>
-                            </button>
+                            {TABS.map(({ id, label, icon: Icon }) => (
+                                <button
+                                    key={id}
+                                    id={`tab-${id}`}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={tab === id}
+                                    aria-controls={`panel-${id}`}
+                                    onClick={() => setTab(id)}
+                                    className={`inline-flex items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase transition-colors ${
+                                        tab === id
+                                            ? "border-signal bg-signal/10 text-signal"
+                                            : "border-white/10 text-ink-2 hover:border-white/25 hover:text-ink"
+                                    }`}
+                                >
+                                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>{label}</span>
+                                </button>
+                            ))}
                         </div>
 
                         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
@@ -647,22 +589,15 @@ export default function DashboardPage() {
                                 />
                             )}
 
-                            {tab === "telemetry" && (
-                                <div className="space-y-6">
-                                    <TelemetryPanel
-                                        telemetry={telemetry}
-                                        offline={authState === "offline"}
-                                        fetchError={telemetryError}
-                                    />
-                                    <LogsPanel
-                                        session={authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline"}
-                                        onUnauthenticated={reason => {
-                                            setAuthState("unauthenticated");
-                                            setAuthReason(reason);
-                                        }}
-                                    />
-                                </div>
+                            {tab === "metrics" && (
+                                <MetricsPanel
+                                    session={panelSession}
+                                    refreshCount={refreshCount}
+                                    onUnauthenticated={requireSignIn}
+                                />
                             )}
+
+                            {tab === "logs" && <LogsPanel session={panelSession} onUnauthenticated={requireSignIn} />}
 
                             {tab === "workspace" && (
                                 <WorkspacePanel
