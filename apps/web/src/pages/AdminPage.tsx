@@ -47,10 +47,10 @@ import { adminStore } from "../services/admin-store.ts";
 import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
-    { id: "metrics", label: "Metrics", icon: Activity },
-    { id: "development", label: "Development", icon: GitPullRequest },
-    { id: "logs", label: "Logs", icon: ScrollText },
-    { id: "workspace", label: "Workspace", icon: Bookmark },
+    { id: "metrics", label: "Metrics", icon: Activity, byService: true },
+    { id: "development", label: "Development", icon: GitPullRequest, byService: false },
+    { id: "logs", label: "Logs", icon: ScrollText, byService: true },
+    { id: "workspace", label: "Workspace", icon: Bookmark, byService: false },
 ] as const;
 
 type AdminTab = (typeof TABS)[number]["id"];
@@ -69,6 +69,8 @@ function isNewerIso(candidate: string, baseline: string): boolean {
 export default function AdminPage() {
     const { openPortal } = usePortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
+    const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+    const selectedService = services.find(service => service.id === selectedServiceId) ?? null;
     const [authState, setAuthState] = useState<AuthState>("loading");
     const [authReason, setAuthReason] = useState("");
     const [session, setSession] = useState<SessionResponse | null>(null);
@@ -554,6 +556,8 @@ export default function AdminPage() {
                             telemetry={telemetry}
                             localHealth={localHealth}
                             error={telemetryError ?? (telemetry?.status === "error" ? telemetry.message ?? "Grafana request failed" : null)}
+                            selectedId={selectedServiceId}
+                            onSelect={TABS.some(item => item.id === tab && item.byService) ? setSelectedServiceId : null}
                         />
 
                         <div role="tablist" aria-label="Admin sections" className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3">
@@ -583,6 +587,7 @@ export default function AdminPage() {
                                 <MetricsPanel
                                     session={panelSession}
                                     refreshCount={refreshCount}
+                                    selected={selectedService}
                                     onUnauthenticated={requireSignIn}
                                 />
                             )}
@@ -596,7 +601,7 @@ export default function AdminPage() {
                                 />
                             )}
 
-                            {tab === "logs" && <LogsPanel session={panelSession} onUnauthenticated={requireSignIn} />}
+                            {tab === "logs" && <LogsPanel session={panelSession} selected={selectedService} onUnauthenticated={requireSignIn} />}
 
                             {tab === "workspace" && (
                                 <WorkspacePanel

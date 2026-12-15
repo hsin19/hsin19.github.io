@@ -1,4 +1,8 @@
 import {
+    listedLogServices,
+    services as catalog,
+} from "@hsin19/content";
+import {
     LOG_ENTRY_LIMIT,
     LOG_LEVELS,
     LOG_RANGES,
@@ -27,6 +31,10 @@ const RANGE_MS: Record<LogRange, number> = {
 // Loki label values from Alloy / OTLP: container names, worker names, `scout`, ...
 // Anything outside this set never reaches LogQL, so the selector cannot be broken out of.
 const SERVICE_NAME_PATTERN = /^[\w.\-:/@]{1,128}$/;
+
+// Postgres query statistics from Grafana's database integration: 99% of all lines, so the newest
+// LOG_ENTRY_LIMIT would show nothing else.
+const NOISY_SERVICES: readonly string[] = ["integrations/db-o11y"];
 
 type KnownLogLevel = Exclude<LogLevel, "unknown">;
 
@@ -66,7 +74,12 @@ function isLogRange(value: string): value is LogRange {
     return (LOG_RANGES as readonly string[]).includes(value);
 }
 
-export function parseLogsQuery(params: { service?: string; level?: string; range?: string; q?: string; }): ParseLogsQueryResult {
+export function parseLogsQuery(params: { serviceId?: string; service?: string; level?: string; range?: string; q?: string; }): ParseLogsQueryResult {
+    const serviceId = params.serviceId?.trim() || null;
+    if (serviceId !== null && !catalog.some(item => item.id === serviceId && item.logServices)) {
+        return { ok: false, error: "Unknown service, or one that sends no logs" };
+    }
+
     const rawService = params.service?.trim() ?? "";
     let service: string | null = null;
     if (rawService !== "" && rawService !== "all") {
@@ -100,7 +113,7 @@ export function parseLogsQuery(params: { service?: string; level?: string; range
         return { ok: false, error: `Search must be at most ${LOG_SEARCH_MAX_LENGTH} characters` };
     }
 
-    return { ok: true, query: { service, levels, range: rawRange, search } };
+    return { ok: true, query: { serviceId, service, levels, range: rawRange, search } };
 }
 
 function logqlString(value: string): string {
@@ -111,10 +124,24 @@ function caseInsensitiveAlternation(values: readonly string[]): string {
     return logqlString(`(?i)(${values.join("|")})`);
 }
 
+/** Names to read, or to leave out, when the query does not name one itself. */
+function selectServices(query: LogsQuery): { names: readonly string[]; exclude: boolean; } {
+    const owned = catalog.find(item => item.id === query.serviceId)?.logServices;
+    if (Array.isArray(owned)) return { names: owned, exclude: false };
+    return { names: owned === "rest" ? [...NOISY_SERVICES, ...listedLogServices] : NOISY_SERVICES, exclude: true };
+}
+
+function serviceMatcher(query: LogsQuery): string {
+    if (query.service) return `service_name=${logqlString(query.service)}`;
+    const { names, exclude } = selectServices(query);
+    // Catalog names may end in `*`; besides that, only the dot means something in a regex.
+    const alternation = logqlString(names.map(name => name.replaceAll(".", "\\.").replace(/\*$/, ".*")).join("|"));
+    // Loki rejects a selector whose matchers could all match an empty value, hence the `.+`.
+    return exclude ? `service_name=~".+", service_name!~${alternation}` : `service_name=~${alternation}`;
+}
+
 export function buildStreamSelector(query: LogsQuery): string {
-    const selector = query.service
-        ? `{service_name=${logqlString(query.service)}}`
-        : `{service_name=~".+"}`;
+    const selector = `{${serviceMatcher(query)}}`;
     return query.search ? `${selector} |= ${logqlString(query.search)}` : selector;
 }
 
@@ -258,6 +285,7 @@ export async function fetchLogs(
         range: query.range,
         limit: LOG_ENTRY_LIMIT,
         services: [],
+        hidden: [],
         levelCounts: null,
         entries: [],
     };
@@ -343,6 +371,7 @@ export async function fetchLogs(
             status: "ok",
             ...(missing.length > 0 ? { message: missing.join(" · ") } : {}),
             services,
+            hidden: !query.service && selectServices(query).exclude ? services.filter(name => NOISY_SERVICES.includes(name)) : [],
             levelCounts,
             entries: toEntries(streamResult.value),
         };

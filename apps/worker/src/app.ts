@@ -182,6 +182,7 @@ export function createApp(options?: CreateAppOptions) {
 
     app.get("/api/telemetry/logs", async c => {
         const parsed = parseLogsQuery({
+            serviceId: c.req.query("serviceId"),
             service: c.req.query("service"),
             level: c.req.query("level"),
             range: c.req.query("range"),

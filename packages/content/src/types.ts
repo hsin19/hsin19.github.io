@@ -103,4 +103,10 @@ export interface ServiceItem {
     probeJob?: string;
     /** Metric to read for `probeJob`; defaults to the blackbox `probe_success`. */
     probeMetric?: ProbeMetric;
+    /**
+     * Loki `service_name` values that belong to this service, where a trailing `*` matches any ending;
+     * `"rest"` takes every name no other service matches.
+     * Omit for services that send no logs.
+     */
+    logServices?: string[] | "rest";
 }

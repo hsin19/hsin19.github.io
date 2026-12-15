@@ -118,6 +118,7 @@ export function fetchMetrics(force: boolean): Promise<ApiResult<MetricsResponse>
 
 export function fetchLogs(filter: LogsQuery): Promise<ApiResult<LogsResponse>> {
     const params = new URLSearchParams({ range: filter.range });
+    if (filter.serviceId) params.set("serviceId", filter.serviceId);
     if (filter.service) params.set("service", filter.service);
     if (filter.levels.length > 0) params.set("level", filter.levels.join(","));
     if (filter.search.trim()) params.set("q", filter.search.trim());

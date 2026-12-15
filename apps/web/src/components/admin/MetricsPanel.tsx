@@ -1,4 +1,7 @@
-import { services } from "@hsin19/content";
+import {
+    type ServiceItem,
+    services,
+} from "@hsin19/content";
 import {
     Activity,
     TriangleAlert,
@@ -26,6 +29,8 @@ interface MetricsPanelProps {
     session: "checking" | "ready" | "offline";
     /** Increases each time the page's Refresh button is pressed. */
     refreshCount: number;
+    /** Show only this service's cards; `null` shows all. */
+    selected: ServiceItem | null;
     onUnauthenticated: (reason: string) => void;
 }
 
@@ -227,7 +232,7 @@ function MetricTile({ card }: { card: MetricCard; }) {
     );
 }
 
-export default function MetricsPanel({ session, refreshCount, onUnauthenticated }: MetricsPanelProps) {
+export default function MetricsPanel({ session, refreshCount, selected, onUnauthenticated }: MetricsPanelProps) {
     const [data, setData] = useState<MetricsResponse | null>(null);
     const [fetchError, setFetchError] = useState<string | null>(null);
     const [settledCount, setSettledCount] = useState<number | null>(null);
@@ -264,6 +269,7 @@ export default function MetricsPanel({ session, refreshCount, onUnauthenticated 
         };
     }, [enabled, refreshCount]);
 
+    const cards = data?.cards.filter(card => !selected || card.serviceId === selected.id) ?? [];
     const hasError = Boolean(fetchError) || data?.status === "error";
     const badge = session === "offline"
         ? "GRAFANA OFFLINE"
@@ -300,13 +306,15 @@ export default function MetricsPanel({ session, refreshCount, onUnauthenticated 
                 </span>
             </div>
 
-            {notice && <p className={`px-4 pt-3 font-mono text-xs leading-relaxed ${hasError ? "text-seal" : "text-ink-2"} ${data?.cards.length ? "" : "pb-3"}`}>{notice}</p>}
+            {notice && <p className={`px-4 pt-3 font-mono text-xs leading-relaxed ${hasError ? "text-seal" : "text-ink-2"} ${cards.length > 0 ? "" : "pb-3"}`}>{notice}</p>}
             {loading && !data && <p className="px-4 py-6 text-center font-mono text-xs text-ink-3">Loading metrics…</p>}
 
-            {data && data.cards.length > 0 && (
+            {selected && cards.length === 0 && data?.status === "ok" && <p className="px-4 py-6 text-center font-mono text-xs text-ink-3">No metrics for {selected.name} yet.</p>}
+
+            {cards.length > 0 && (
                 // The key drops pinned points on Refresh, so every tile goes back to the latest value.
                 <ul key={refreshCount} className={`grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}>
-                    {data.cards.map(card => <MetricTile key={card.id} card={card} />)}
+                    {cards.map(card => <MetricTile key={card.id} card={card} />)}
                 </ul>
             )}
         </section>

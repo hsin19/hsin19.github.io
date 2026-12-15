@@ -198,6 +198,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
         const ids = new Set<string>();
         const probeJobs = new Set<string>();
+        const logServices = new Set<string>();
         for (const [i, entry] of raw.entries()) {
             const s = entry as Record<string, unknown>;
             const label = `services[${i}]`;
@@ -228,6 +229,22 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
                 } else {
                     if (probeJobs.has(s.probeJob)) errors.push(`${label}.probeJob duplicate "${s.probeJob}"`);
                     probeJobs.add(s.probeJob);
+                }
+            }
+            if (s?.logServices !== undefined) {
+                const names: unknown[] = s.logServices === "rest" ? ["rest"] : Array.isArray(s.logServices) ? s.logServices : [];
+                if (names.length === 0) errors.push(`${label}.logServices must be "rest" or a non-empty array`);
+                for (const name of names) {
+                    if (typeof name !== "string" || !/^[\w.\-:/@]+\*?$/.test(name)) {
+                        errors.push(`${label}.logServices must contain only Loki service names, optionally ending in "*"`);
+                        continue;
+                    }
+                    // Two services must not both claim a line.
+                    const covers = (a: string, b: string) => a === b || (a.endsWith("*") && b.startsWith(a.slice(0, -1)));
+                    for (const other of logServices) {
+                        if (covers(name, other) || covers(other, name)) errors.push(`${label}.logServices "${name}" overlaps "${other}"`);
+                    }
+                    logServices.add(name);
                 }
             }
         }

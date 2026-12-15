@@ -205,7 +205,11 @@ describe("content catalog integrity", () => {
                     { ...validServices[0], id: "site-3", probeJob: "dup-job" },
                     { ...validServices[0], id: "site-4", probeJob: undefined, probeMetric: "node_load1", healthUrl: "nope" },
                     { ...validServices[0], id: "site-5", href: undefined, showInHero: true },
-                    { ...validServices[0], id: "site-6", href: undefined, showInHero: false, probeJob: "ok", probeMetric: "up" },
+                    { ...validServices[0], id: "site-6", href: undefined, showInHero: false, probeJob: "ok", probeMetric: "up", logServices: ["site", "worker-*"] },
+                    { ...validServices[0], id: "site-7", probeJob: undefined, logServices: ["site", "worker-a", "w*", 'x"}'] },
+                    { ...validServices[0], id: "site-8", probeJob: undefined, logServices: [] },
+                    { ...validServices[0], id: "site-9", probeJob: undefined, logServices: "rest" },
+                    { ...validServices[0], id: "site-10", probeJob: undefined, logServices: "rest" },
                 ],
                 serviceScopes: {
                     ...validServiceScopes,
@@ -221,6 +225,13 @@ describe("content catalog integrity", () => {
         expect(result.errors.some(error => error.startsWith("services[3].healthUrl"))).toBe(true);
         expect(result.errors).toContain("services[4].showInHero requires an href");
         expect(result.errors.filter(error => error.startsWith("services[5]"))).toEqual([]);
+        expect(result.errors).toContain('services[6].logServices "site" overlaps "site"');
+        expect(result.errors).toContain('services[6].logServices "worker-a" overlaps "worker-*"');
+        expect(result.errors).toContain('services[6].logServices "w*" overlaps "worker-*"');
+        expect(result.errors).toContain('services[6].logServices must contain only Loki service names, optionally ending in "*"');
+        expect(result.errors).toContain('services[7].logServices must be "rest" or a non-empty array');
+        expect(result.errors.filter(error => error.startsWith("services[8].logServices"))).toEqual([]);
+        expect(result.errors).toContain('services[9].logServices "rest" overlaps "rest"');
         expect(result.errors).toContain('service-scopes.homelab.state must be "standby" or "ready"');
         expect(result.errors).toContain("service-scopes.homelab.label must be a non-empty string");
     });

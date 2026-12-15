@@ -826,7 +826,32 @@ describe("worker admin API", () => {
         expect(new Set(body.entries.map(entry => entry.id)).size).toBe(body.entries.length);
 
         await app.request("http://localhost/api/telemetry/logs?service=all", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+"}');
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"}');
+    });
+
+    it("narrows logs to a catalog service, gives Homelab whatever nobody else lists, and hides query statistics unless named", async () => {
+        const loki = createLokiFake({
+            labels: () => Response.json({ status: "success", data: ["finchie-backend", "integrations/db-o11y", "postgres"] }),
+        });
+        const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
+        const request = async (params: string) => {
+            const res = await app.request(`http://localhost/api/telemetry/logs?${params}`, {}, LOKI_ENV);
+            return { status: res.status, hidden: ((await res.json()) as LogsResponse).hidden, query: loki.lastQuery("range") };
+        };
+
+        const finchie = await request("serviceId=finchie");
+        expect(finchie.query).toBe('{service_name=~"finchie-.*"}');
+        expect(finchie.hidden).toEqual([]);
+        expect((await request("serviceId=finchie&service=finchie-web")).query).toBe('{service_name="finchie-web"}');
+
+        const homelab = await request("serviceId=homelab");
+        expect(homelab.query).toMatch(/^\{service_name=~"\.\+", service_name!~"integrations\/db-o11y\|.*finchie-\.\*.*\|hop\|.*"\}$/);
+        expect(homelab.hidden).toEqual(["integrations/db-o11y"]);
+
+        expect((await request("")).hidden).toEqual(["integrations/db-o11y"]);
+        const named = await request("service=integrations/db-o11y");
+        expect(named.query).toBe('{service_name="integrations/db-o11y"}');
+        expect(named.hidden).toEqual([]);
     });
 
     it("folds Loki level aliases into level filters so a chip's count matches the lines it returns", async () => {
@@ -835,21 +860,21 @@ describe("worker admin API", () => {
         const known = "critical|crit|fatal|panic|error|err|warn|warning|info|debug|trace";
 
         await app.request("http://localhost/api/telemetry/logs?level=critical", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+"} | detected_level=~"(?i)(critical|crit|fatal|panic)"');
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level=~"(?i)(critical|crit|fatal|panic)"');
 
         // `unknown` also has to catch lines without any detected_level, which match as "".
         await app.request("http://localhost/api/telemetry/logs?level=unknown", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe(`{service_name=~".+"} | detected_level!~"(?i)(${known})"`);
+        expect(loki.lastQuery("range")).toBe(`{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level!~"(?i)(${known})"`);
 
         await app.request("http://localhost/api/telemetry/logs?level=warn,unknown", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe(`{service_name=~".+"} | detected_level=~"(?i)(warn|warning)" or detected_level!~"(?i)(${known})"`);
+        expect(loki.lastQuery("range")).toBe(`{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level=~"(?i)(warn|warning)" or detected_level!~"(?i)(${known})"`);
 
         // Every level selected is no filter at all.
         await app.request("http://localhost/api/telemetry/logs?level=critical,error,warn,info,debug,trace,unknown", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+"}');
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"}');
 
         // Counts never carry the level filter.
-        expect(loki.lastQuery("count")).toBe('sum by (detected_level) (count_over_time({service_name=~".+"} | keep detected_level [1h]))');
+        expect(loki.lastQuery("count")).toBe('sum by (detected_level) (count_over_time({service_name=~".+", service_name!~"integrations/db-o11y"} | keep detected_level [1h]))');
     });
 
     it("keeps a log row's id when newer lines push it down on refresh", async () => {
@@ -932,7 +957,7 @@ describe("worker admin API", () => {
         const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
 
         const tooLong = "x".repeat(LOG_SEARCH_MAX_LENGTH + 1);
-        for (const bad of ['service=x"} or {a=~".%2B', "service=name%20with%20spaces", "level=verbose", "range=7d", `q=${tooLong}`]) {
+        for (const bad of ['service=x"} or {a=~".%2B', "service=name%20with%20spaces", "serviceId=nope", "serviceId=show-me-way", "level=verbose", "range=7d", `q=${tooLong}`]) {
             const rejected = await app.request(`http://localhost/api/telemetry/logs?${bad}`, {}, LOKI_ENV);
             expect(rejected.status, bad).toBe(400);
             expect(rejected.headers.get("Cache-Control")).toBe("no-store");
@@ -943,6 +968,6 @@ describe("worker admin API", () => {
         expect(longest.status).toBe(200);
 
         await app.request(`http://localhost/api/telemetry/logs?q=${encodeURIComponent("a\nb\tc")}`, {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+"} |= "a b c"');
+        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"} |= "a b c"');
     });
 });

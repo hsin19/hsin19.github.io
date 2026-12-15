@@ -4,16 +4,16 @@ Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite clie
 
 ## Endpoints
 
-| Path                          | Auth              | Purpose                                                                                                   |
-| ----------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                     |
-| `GET /api/session`            | Cloudflare Access | Verified user email, auth mode, and integration flags (`github`, `grafana`, `workspace`)                  |
-| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d), open PRs, issues, failed CI runs (7d)                    |
-| `GET /api/telemetry/overview` | Cloudflare Access | Service probe status from Grafana Cloud Prometheus (falls back to static baseline)                        |
-| `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `service`, `level` (comma list), `range`, `q` |
-| `GET /api/workspace`          | Cloudflare Access | Personal Quick Links and Scratchpad via `WorkspaceStore` (Cloudflare KV adapter)                          |
-| `PUT /api/workspace/links`    | Cloudflare Access | Persist Quick Links via `WorkspaceStore`                                                                  |
-| `PUT /api/workspace/note`     | Cloudflare Access | Persist Scratchpad via `WorkspaceStore`                                                                   |
+| Path                          | Auth              | Purpose                                                                                                                                                             |
+| ----------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                                                                               |
+| `GET /api/session`            | Cloudflare Access | Verified user email, auth mode, and integration flags (`github`, `grafana`, `workspace`)                                                                            |
+| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d), open PRs, issues, failed CI runs (7d)                                                                              |
+| `GET /api/telemetry/overview` | Cloudflare Access | Service probe status from Grafana Cloud Prometheus (falls back to static baseline)                                                                                  |
+| `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `serviceId` (entry of `services.json`), `service` (exact Loki name), `level` (comma list), `range`, `q` |
+| `GET /api/workspace`          | Cloudflare Access | Personal Quick Links and Scratchpad via `WorkspaceStore` (Cloudflare KV adapter)                                                                                    |
+| `PUT /api/workspace/links`    | Cloudflare Access | Persist Quick Links via `WorkspaceStore`                                                                                                                            |
+| `PUT /api/workspace/note`     | Cloudflare Access | Persist Scratchpad via `WorkspaceStore`                                                                                                                             |
 
 ## Secrets and vars (Cloudflare Workers)
 

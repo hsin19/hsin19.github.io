@@ -1,4 +1,8 @@
 import {
+    ownsLogs,
+    type ServiceItem,
+} from "@hsin19/content";
+import {
     RefreshCw,
     ScrollText,
     Search,
@@ -26,6 +30,8 @@ interface LogsPanelProps {
      * Only `ready` fetches logs.
      */
     session: "checking" | "ready" | "offline";
+    /** Read only this service's logs; `null` reads all. */
+    selected: ServiceItem | null;
     onUnauthenticated: (reason: string) => void;
 }
 
@@ -77,9 +83,13 @@ function LogRow({ entry, showService }: { entry: LogEntry; showService: boolean;
     );
 }
 
-export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps) {
-    const enabled = session === "ready";
-    const [service, setService] = useState<string | null>(null);
+export default function LogsPanel({ session, selected, onUnauthenticated }: LogsPanelProps) {
+    const sendsLogs = !selected || selected.logServices !== undefined;
+    const enabled = session === "ready" && sendsLogs;
+    const selectedId = selected?.id ?? null;
+    // Remembers which selection it was made under, so changing the selection also drops it.
+    const [picked, setPicked] = useState<{ under: string | null; service: string | null; } | null>(null);
+    const service = picked?.under === selectedId ? picked.service : null;
     const [levels, setLevels] = useState<LogLevel[]>([]);
     const [range, setRange] = useState<LogRange>("1h");
     const [searchInput, setSearchInput] = useState("");
@@ -104,14 +114,14 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
     }, [searchInput]);
 
     const levelKey = levels.join(",");
-    const requestKey = JSON.stringify([service, levelKey, range, search, refreshTick]);
+    const requestKey = JSON.stringify([selectedId, service, levelKey, range, search, refreshTick]);
     const loading = enabled && settledKey !== requestKey;
 
     useEffect(() => {
         if (!enabled) return;
         const requestId = ++requestIdRef.current;
-        const key = JSON.stringify([service, levelKey, range, search, refreshTick]);
-        void fetchLogs({ service, levels: levelKey ? (levelKey.split(",") as LogLevel[]) : [], range, search }).then(result => {
+        const key = JSON.stringify([selectedId, service, levelKey, range, search, refreshTick]);
+        void fetchLogs({ serviceId: selectedId, service, levels: levelKey ? (levelKey.split(",") as LogLevel[]) : [], range, search }).then(result => {
             if (requestIdRef.current !== requestId) return;
             setSettledKey(key);
             if (result.kind === "unauthenticated") {
@@ -131,23 +141,25 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
                 setKnownServices(prev => [...new Set([...prev, ...result.data.services])].sort((a, b) => a.localeCompare(b)));
             }
         });
-    }, [enabled, service, levelKey, range, search, refreshTick]);
+    }, [enabled, selectedId, service, levelKey, range, search, refreshTick]);
 
     const toggleLevel = (level: LogLevel) => {
         setLevels(prev => (prev.includes(level) ? prev.filter(item => item !== level) : [...prev, level]));
     };
 
     // `null` when counts are unknown (nothing loaded yet, or the count query failed): show no number rather than 0.
-    const countByLevel = data?.levelCounts ? new Map(data.levelCounts.map(item => [item.level, item.count])) : null;
+    const countByLevel = enabled && data?.levelCounts ? new Map(data.levelCounts.map(item => [item.level, item.count])) : null;
     const chipLevels = LOG_LEVELS.filter(level => BASELINE_LEVELS.includes(level) || countByLevel?.has(level) || levels.includes(level));
     const totalCount = countByLevel ? [...countByLevel.values()].reduce((sum, value) => sum + value, 0) : null;
-    const serviceOptions = service && !knownServices.includes(service)
-        ? [...knownServices, service].sort((a, b) => a.localeCompare(b))
-        : knownServices;
+    const serviceOptions = [...new Set(service ? [...knownServices, service] : knownServices)]
+        .filter(name => !selected || ownsLogs(selected, name))
+        .sort((a, b) => a.localeCompare(b));
 
     const hasError = Boolean(fetchError) || data?.status === "error";
     const statusBadge = session === "checking"
         ? "LOKI PENDING"
+        : !sendsLogs
+        ? "NO LOGS"
         : !enabled
         ? "LOKI OFFLINE"
         : hasError
@@ -160,6 +172,8 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
     // On `ok`, `message` names the optional parts that could not be fetched.
     const notice = session === "offline"
         ? "Logs stream through the Worker API and need a signed-in session."
+        : selected && !sendsLogs
+        ? `${selected.name} does not send logs.`
         : enabled
         ? fetchError ?? data?.message
         : undefined;
@@ -175,6 +189,7 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
                         </h2>
                         <p className="mt-0.5 font-mono text-[11px] text-ink-3">
                             Grafana Cloud Loki · newest {data?.limit ?? LOG_ENTRY_LIMIT} lines
+                            {enabled && data && data.hidden.length > 0 && ` · ${data.hidden.join(", ")} hidden`}
                         </p>
                     </div>
                 </div>
@@ -208,11 +223,11 @@ export default function LogsPanel({ session, onUnauthenticated }: LogsPanelProps
                     <select
                         id="logs-service"
                         value={service ?? ""}
-                        onChange={event => setService(event.target.value || null)}
+                        onChange={event => setPicked({ under: selectedId, service: event.target.value || null })}
                         disabled={!enabled}
                         className="border border-white/10 bg-void px-2 py-1 font-mono text-xs text-ink focus:border-signal/60 focus:outline-none disabled:opacity-40"
                     >
-                        <option value="">All services</option>
+                        <option value="">{selected ? `All of ${selected.name}` : "All services"}</option>
                         {serviceOptions.map(name => <option key={name} value={name}>{name}</option>)}
                     </select>
 

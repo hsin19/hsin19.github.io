@@ -25,6 +25,7 @@ function logsResponse(overrides: Partial<LogsResponse> = {}): LogsResponse {
         range: "1h",
         limit: 200,
         services: [],
+        hidden: [],
         levelCounts: [],
         entries: [],
         ...overrides,
@@ -778,6 +779,75 @@ test.describe("admin page", () => {
         await expect(tile("Agent cost")).toContainText("24h to Dec 12, 20:00 · $2.40");
         await trend.press("Escape");
         await expect(tile("Agent cost")).toContainText("schedule $2.97 · chat $0.25");
+    });
+
+    test("picking a service narrows metrics and logs, survives switching tabs, and is only offered where it applies", async ({ page }) => {
+        await mockSignedInAdmin(page);
+        const card = { unit: "count", value: 1, detail: "", tone: "normal" } as const;
+        await page.route("**/api/telemetry/metrics", route =>
+            fulfillJson(
+                route,
+                metricsResponse({
+                    cards: [
+                        { ...card, id: "memory", serviceId: "homelab", label: "Memory" },
+                        { ...card, id: "jobs", serviceId: "finchie", label: "Jobs" },
+                    ],
+                }),
+            ));
+        const logRequests: URLSearchParams[] = [];
+        await page.route("**/api/telemetry/logs*", route => {
+            const params = new URL(route.request().url()).searchParams;
+            logRequests.push(params);
+            return fulfillJson(
+                route,
+                logsResponse({
+                    services: ["finchie-backend", "finchie-web", "integrations/db-o11y", "postgres"],
+                    hidden: params.has("serviceId") ? [] : ["integrations/db-o11y"],
+                }),
+            );
+        });
+
+        await page.goto("/admin");
+        const strip = page.getByRole("region", { name: "Services" });
+        const tile = (name: RegExp) => strip.getByRole("button", { name });
+        const metrics = page.getByRole("region", { name: "Metrics" });
+        await expect(metrics.getByRole("listitem")).toHaveCount(2);
+
+        await tile(/^Finchie/).click();
+        await expect(tile(/^Finchie/)).toHaveAttribute("aria-pressed", "true");
+        await expect(metrics.getByRole("listitem")).toHaveText(/Jobs/);
+
+        // Development and Workspace have nothing to filter by service, so tiles there are plain status.
+        await page.getByRole("tab", { name: "Development" }).click();
+        await expect(strip.getByRole("button")).toHaveCount(0);
+
+        await page.getByRole("tab", { name: "Logs" }).click();
+        const logs = page.getByRole("region", { name: "Logs" });
+        const picker = page.getByLabel("Service", { exact: true });
+        await expect(picker.getByRole("option")).toHaveText(["All of Finchie", "finchie-backend", "finchie-web"]);
+        expect(logRequests.map(params => params.get("serviceId"))).toEqual(["finchie"]);
+
+        // Changing the service drops the name picked under the previous one.
+        await picker.selectOption("finchie-web");
+        await expect.poll(() => logRequests.at(-1)?.get("service")).toBe("finchie-web");
+        await tile(/^Homelab/).click();
+        await expect(picker.getByRole("option")).toHaveText(["All of Homelab", "integrations/db-o11y", "postgres"]);
+        await expect.poll(() => logRequests.at(-1)?.toString()).toBe("range=1h&serviceId=homelab");
+
+        const before = logRequests.length;
+        await tile(/^Show Me Way/).click();
+        await expect(logs.getByText("Show Me Way does not send logs.")).toBeVisible();
+        expect(logRequests).toHaveLength(before);
+
+        // A second click on the same tile goes back to everything.
+        await tile(/^Show Me Way/).click();
+        await expect(logs.getByText(/integrations\/db-o11y hidden/)).toBeVisible();
+        expect(logRequests.at(-1)?.toString()).toBe("range=1h");
+
+        await page.getByRole("tab", { name: "Metrics" }).click();
+        await expect(metrics.getByRole("listitem")).toHaveCount(2);
+        await tile(/^Hop/).click();
+        await expect(metrics.getByText("No metrics for Hop yet.")).toBeVisible();
     });
 
     test("a failed status check is explained under the service strip on every tab", async ({ page }) => {

@@ -158,7 +158,9 @@ export const LOG_SEARCH_MAX_LENGTH = 200;
 
 /** Filters of `GET /api/telemetry/logs`, shared by the Worker parser and the admin page's filter state. */
 export interface LogsQuery {
-    /** `null` means all services. */
+    /** Entry of services.json whose logs to read; `null` means all. */
+    serviceId: string | null;
+    /** One exact Loki `service_name`; narrows further than `serviceId` and wins over it. */
     service: string | null;
     levels: LogLevel[];
     range: LogRange;
@@ -188,6 +190,8 @@ export interface LogsResponse {
     limit: number;
     /** `service_name` values seen in Loki within the range that this API accepts back as `service`, sorted. */
     services: string[];
+    /** Those of `services` this query left out for being too noisy; they only show when asked for by name. */
+    hidden: string[];
     /**
      * Per-level counts for the selected service + search, ignoring the level filter so chips show what is hidden.
      * `null` whenever counts are unknown (Loki unconfigured, the lines query failed, or only the count query failed),

@@ -7,7 +7,8 @@
     "icon": "finchie",
     "scope": "homelab",
     "showInHero": false,
-    "probeJob": "finchie-health"
+    "probeJob": "finchie-health",
+    "logServices": ["finchie-*"]
   },
   {
     "id": "show-me-way",
@@ -27,7 +28,8 @@
     "icon": "teams-gateway",
     "scope": "homelab",
     "showInHero": true,
-    "probeJob": "teams-gateway-health"
+    "probeJob": "teams-gateway-health",
+    "logServices": ["teams-*"]
   },
   {
     "id": "hop",
@@ -37,7 +39,8 @@
     "healthUrl": "https://hop.hsin19.com/health",
     "icon": "hop",
     "scope": "edge",
-    "showInHero": false
+    "showInHero": false,
+    "logServices": ["hop"]
   },
   {
     "id": "homelab",
@@ -47,7 +50,8 @@
     "scope": "homelab",
     "showInHero": false,
     "probeJob": "integrations/macos-node",
-    "probeMetric": "up"
+    "probeMetric": "up",
+    "logServices": "rest"
   },
   {
     "id": "scout",
@@ -57,6 +61,7 @@
     "scope": "homelab",
     "showInHero": false,
     "probeJob": "scout/scout",
-    "probeMetric": "target_info"
+    "probeMetric": "target_info",
+    "logServices": ["scout", "work-*"]
   }
 ]
