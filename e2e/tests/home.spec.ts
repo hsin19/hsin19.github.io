@@ -53,6 +53,25 @@ test.describe("home page", () => {
         expect(errors).toEqual([]);
     });
 
+    test("a missing build file is an uncached 404 while other unknown paths still open the app", async ({ request }) => {
+        const html = await (await request.get("/")).text();
+        const stylesheet = html.match(/\/assets\/[^"]+\.css/)![0];
+        const built = await request.get(stylesheet);
+        expect(built.headers()["content-type"]).toContain("text/css");
+        expect(built.headers()["cache-control"]).toContain("immutable");
+
+        // Happens when a request lands in the middle of a deploy; the page shell here would stay cached as the stylesheet.
+        const missing = await request.get("/assets/index-missing.css");
+        expect(missing.status()).toBe(404);
+        expect(missing.headers()["cache-control"]).toBe("no-store");
+
+        const route = await request.get("/some/client/route");
+        expect(route.status()).toBe(200);
+        expect(await route.text()).toBe(html);
+        expect(route.headers()["x-frame-options"]).toBe("DENY");
+        expect(route.headers()["cache-control"]).not.toContain("immutable");
+    });
+
     test("signed-in owner gets an admin link in the top bar", async ({ page }) => {
         await page.route("**/api/session", route =>
             route.fulfill({

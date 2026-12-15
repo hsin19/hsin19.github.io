@@ -9,7 +9,8 @@
   // @cloudflare/vite-plugin injects assets.directory from the client build output.
   "assets": {
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // Requests that match no file go to the Worker, which tells missing build files from app routes.
+    "not_found_handling": "none",
     "run_worker_first": ["/api/*", "/healthz"]
   },
   "routes": [
