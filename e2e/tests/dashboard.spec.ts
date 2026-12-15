@@ -131,9 +131,28 @@ test.describe("control room dashboard", () => {
         await page.goto("/dashboard");
         await expect(page.getByText("GitHub Integration Not Configured")).toBeVisible();
 
+        // Services sit above the tabs, so they show without opening Telemetry.
+        // Status has no visible text, so it is asserted through the tile's accessible content.
+        const servicesPanel = page.getByRole("region", { name: "Services" });
+        await expect(servicesPanel.getByRole("listitem").filter({ hasText: "Hop" })).toContainText("CF EDGE");
+        await expect(servicesPanel.getByRole("listitem").filter({ hasText: "Finchie" })).toContainText("HOMELAB · TUNNEL");
+
+        // On phones, tiles shrink to square icons on one row that scrolls sideways; they never navigate away.
+        await expect(servicesPanel.getByRole("link")).toHaveCount(0);
+        await page.setViewportSize({ width: 320, height: 844 });
+        const row = await servicesPanel.getByRole("list").evaluate(list => {
+            const tiles = [...list.children].map(tile => tile.getBoundingClientRect());
+            list.scrollLeft = list.scrollWidth;
+            return {
+                rows: new Set(tiles.map(tile => Math.round(tile.top))).size,
+                square: tiles.every(tile => Math.abs(tile.width - tile.height) < 1),
+                scrolled: list.scrollLeft > 0,
+                pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            };
+        });
+        expect(row).toEqual({ rows: 1, square: true, scrolled: true, pageOverflow: 0 });
+
         await page.getByRole("tab", { name: "Telemetry" }).click();
-        await expect(page.getByText("CF EDGE").first()).toBeVisible();
-        await expect(page.getByText("HOMELAB · TUNNEL").first()).toBeVisible();
         const logsPanel = page.getByRole("region", { name: "Logs" });
         await expect(logsPanel.getByText("NOT CONFIGURED")).toBeVisible();
         await expect(logsPanel.getByText(UNCONFIGURED_LOGS.message!)).toBeVisible();
@@ -203,15 +222,19 @@ test.describe("control room dashboard", () => {
                 status: 200,
                 contentType: "application/json",
                 body: JSON.stringify({
-                    status: "unconfigured",
+                    status: "ok",
                     fetchedAt: "2026-12-13T12:00:00.000Z",
-                    services: [],
+                    services: [
+                        { id: "finchie", name: "Finchie", note: "", scope: "homelab", state: "online", label: "ONLINE" },
+                    ],
                 }),
             }));
 
         await page.goto("/dashboard");
         await expect(page.getByText("Loading GitHub repositories")).toBeVisible();
         await expect(page.getByText("GitHub Integration Not Configured")).toBeHidden();
+        // Service status must not wait for the much slower GitHub overview.
+        await expect(page.getByRole("region", { name: "Services" }).getByRole("listitem").filter({ hasText: "Finchie" })).toContainText("ONLINE");
 
         releaseGitHub!();
         await expect(page.getByText("GitHub Request Failed")).toBeVisible();
@@ -383,7 +406,7 @@ test.describe("control room dashboard", () => {
 
         await page.getByRole("tab", { name: "Telemetry" }).click();
         await expect(page.getByText("GRAFANA LIVE")).toBeVisible();
-        await expect(page.getByText("ONLINE").first()).toBeVisible();
+        await expect(page.getByRole("region", { name: "Services" }).getByRole("listitem").filter({ hasText: "Finchie" })).toContainText("ONLINE");
 
         // Rapid typing into KV-backed scratchpad coalesces into one debounced PUT and surfaces 429 with Retry.
         await page.getByRole("tab", { name: "Workspace" }).click();
@@ -555,7 +578,7 @@ test.describe("control room dashboard", () => {
         await expect(logs.getByText("GET /health 200")).toBeHidden();
         expect(logRequests.at(-1)?.get("level")).toBe("error,warn");
 
-        await page.getByLabel("Service").selectOption("postgres");
+        await page.getByLabel("Service", { exact: true }).selectOption("postgres");
         await expect(logs.getByRole("listitem")).toHaveCount(1);
         await expect(logs.getByText("checkpoints are occurring too frequently")).toBeVisible();
         expect(logRequests.at(-1)?.get("service")).toBe("postgres");
@@ -577,7 +600,7 @@ test.describe("control room dashboard", () => {
         await page.clock.resume();
 
         // Clearing the service fires its own request (still filtered by level); wait for the one after "All levels".
-        await page.getByLabel("Service").selectOption("");
+        await page.getByLabel("Service", { exact: true }).selectOption("");
         await page.getByRole("button", { name: /All levels/ }).click();
         await expect.poll(() => {
             const last = logRequests.at(-1);

@@ -1,4 +1,4 @@
-export type IconId = "finchie" | "homelab" | "hop" | "seal" | "show-me-way" | "teams-gateway";
+export type IconId = "finchie" | "homelab" | "hop" | "scout" | "seal" | "show-me-way" | "teams-gateway";
 
 export type ProjectVisualId = "finchie" | "homelab" | "show-me-way" | "teams-gateway";
 
@@ -82,15 +82,25 @@ export interface ServiceScopeMeta {
 
 export type ServiceScopeMap = Record<ServiceScope, ServiceScopeMeta>;
 
+/**
+ * Metric that tells whether a service is up: 1 is healthy, and no samples means its reporter is gone.
+ * `target_info` suits services that only push OTLP metrics and have no endpoint to probe.
+ */
+export type ProbeMetric = "probe_success" | "up" | "target_info";
+
 export interface ServiceItem {
     id: string;
     name: string;
     note: string;
-    href: string;
+    /** Omit for services without a public page; they stay out of the public Hero and Command Portal. */
+    href?: string;
     icon?: IconId;
     scope: ServiceScope;
     showInHero?: boolean;
+    /** Public URL the Worker requests directly (2xx means online). Ignored when `probeJob` is set. */
     healthUrl?: string;
-    /** Prometheus blackbox job name in Grafana Cloud (e.g. "finchie-health"). */
+    /** Prometheus job name in Grafana Cloud (e.g. "finchie-health"). */
     probeJob?: string;
+    /** Metric to read for `probeJob`; defaults to the blackbox `probe_success`. */
+    probeMetric?: ProbeMetric;
 }

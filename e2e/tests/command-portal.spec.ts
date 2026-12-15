@@ -31,6 +31,10 @@ test.describe("command portal", () => {
         await search.fill("finchie");
         await expect(dialog.getByRole("button", { name: /^Finchie\b/ })).toBeVisible();
 
+        // Services without a public page stay out of the public portal.
+        await search.fill("scout");
+        await expect(dialog.getByRole("button", { name: /^Scout\b/ })).toHaveCount(0);
+
         await search.fill("dashboard");
         await dialog.getByRole("button", { name: /Open Control Room/ }).click();
         await expect(page).toHaveURL(/\/dashboard$/);

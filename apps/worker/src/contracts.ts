@@ -76,13 +76,13 @@ export interface GitHubOverviewResponse {
     failedRuns: GitHubFailedRun[];
 }
 
-export type TelemetryServiceState = "online" | "degraded" | "down" | "standby" | "ready";
+export type TelemetryServiceState = "online" | "degraded" | "down" | "no-data" | "standby" | "ready";
 
 export interface TelemetryServiceSummary {
     id: string;
     name: string;
     note: string;
-    href: string;
+    href?: string;
     scope: ServiceScope;
     state: TelemetryServiceState;
     label: string;

@@ -203,6 +203,9 @@ describe("content catalog integrity", () => {
                     { ...validServices[0], scope: "lan", probeJob: "bad|regex" },
                     { ...validServices[0], id: "site-2", probeJob: "dup-job" },
                     { ...validServices[0], id: "site-3", probeJob: "dup-job" },
+                    { ...validServices[0], id: "site-4", probeJob: undefined, probeMetric: "node_load1", healthUrl: "nope" },
+                    { ...validServices[0], id: "site-5", href: undefined, showInHero: true },
+                    { ...validServices[0], id: "site-6", href: undefined, showInHero: false, probeJob: "ok", probeMetric: "up" },
                 ],
                 serviceScopes: {
                     ...validServiceScopes,
@@ -213,6 +216,11 @@ describe("content catalog integrity", () => {
         expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
         expect(result.errors).toContain('services[0].probeJob must contain only alphanumeric, "/", "_", or "-" characters');
         expect(result.errors).toContain('services[2].probeJob duplicate "dup-job"');
+        expect(result.errors).toContain('services[3].probeMetric must be "probe_success", "up", or "target_info"');
+        expect(result.errors).toContain("services[3].probeMetric requires a probeJob");
+        expect(result.errors.some(error => error.startsWith("services[3].healthUrl"))).toBe(true);
+        expect(result.errors).toContain("services[4].showInHero requires an href");
+        expect(result.errors.filter(error => error.startsWith("services[5]"))).toEqual([]);
         expect(result.errors).toContain('service-scopes.homelab.state must be "standby" or "ready"');
         expect(result.errors).toContain("service-scopes.homelab.label must be a non-empty string");
     });

@@ -207,10 +207,18 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             }
             assertNonEmptyString(s?.name, `${label}.name`);
             assertNonEmptyString(s?.note, `${label}.note`);
-            assertUrl(s?.href, `${label}.href`);
+            if (s?.href !== undefined) assertUrl(s.href, `${label}.href`);
+            else if (s?.showInHero === true) errors.push(`${label}.showInHero requires an href`);
             if (s?.icon !== undefined) assertIcon(s.icon, `${label}.icon`);
             if (s?.scope !== "public" && s?.scope !== "edge" && s?.scope !== "homelab") {
                 errors.push(`${label}.scope must be "public", "edge", or "homelab"`);
+            }
+            if (s?.healthUrl !== undefined) assertUrl(s.healthUrl, `${label}.healthUrl`);
+            if (s?.probeMetric !== undefined) {
+                if (s.probeMetric !== "probe_success" && s.probeMetric !== "up" && s.probeMetric !== "target_info") {
+                    errors.push(`${label}.probeMetric must be "probe_success", "up", or "target_info"`);
+                }
+                if (s.probeJob === undefined) errors.push(`${label}.probeMetric requires a probeJob`);
             }
             if (s?.probeJob !== undefined) {
                 if (!assertNonEmptyString(s.probeJob, `${label}.probeJob`)) {

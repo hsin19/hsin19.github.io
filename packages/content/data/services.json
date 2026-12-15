@@ -6,44 +6,57 @@
     "href": "https://finchie.hsin19.com",
     "icon": "finchie",
     "scope": "homelab",
-    "showInHero": true,
+    "showInHero": false,
     "probeJob": "finchie-health"
-  },
-  {
-    "id": "teams-gateway",
-    "name": "Teams Gateway",
-    "note": "Teams bot API · Live Scalar docs",
-    "href": "https://teams.hsin19.com",
-    "healthUrl": "https://teams.hsin19.com/health",
-    "icon": "teams-gateway",
-    "scope": "homelab",
-    "showInHero": true,
-    "probeJob": "teams-gateway-health"
   },
   {
     "id": "show-me-way",
     "name": "Show Me Way",
     "note": "Offline YAML travel PWA",
     "href": "https://trip.hsin19.com",
+    "healthUrl": "https://trip.hsin19.com/",
     "icon": "show-me-way",
     "scope": "public",
     "showInHero": true
+  },
+  {
+    "id": "teams-gateway",
+    "name": "Teams Gateway",
+    "note": "Teams bot API · Live Scalar docs",
+    "href": "https://teams.hsin19.com",
+    "icon": "teams-gateway",
+    "scope": "homelab",
+    "showInHero": true,
+    "probeJob": "teams-gateway-health"
   },
   {
     "id": "hop",
     "name": "Hop",
     "note": "Encrypted relay & short links",
     "href": "https://github.com/hsin19/hop",
+    "healthUrl": "https://hop.hsin19.com/health",
     "icon": "hop",
     "scope": "edge",
     "showInHero": false
   },
   {
-    "id": "github",
-    "name": "GitHub",
-    "note": "All repositories",
-    "href": "https://github.com/hsin19",
-    "scope": "public",
-    "showInHero": false
+    "id": "homelab",
+    "name": "Homelab",
+    "note": "Mac mini host",
+    "icon": "homelab",
+    "scope": "homelab",
+    "showInHero": false,
+    "probeJob": "integrations/macos-node",
+    "probeMetric": "up"
+  },
+  {
+    "id": "scout",
+    "name": "Scout",
+    "note": "Slack agent",
+    "icon": "scout",
+    "scope": "homelab",
+    "showInHero": false,
+    "probeJob": "scout/scout",
+    "probeMetric": "target_info"
   }
 ]

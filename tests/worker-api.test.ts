@@ -393,14 +393,19 @@ describe("worker control-room API", () => {
         expect(resilientRes.status).toBe(200);
     });
 
-    it("derives Prometheus telemetry probe jobs from services.json, aggregates multi-series as degraded, and rejects Prometheus error payloads", async () => {
+    it("derives Prometheus telemetry probe jobs from services.json, aggregates multi-series as degraded, flags missing samples, and rejects Prometheus error payloads", async () => {
         let capturedQuery = "";
         let returnErrorPayload = false;
+        let returnNoSamples = false;
         const fakeFetch: typeof fetch = async input => {
             const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+            if (!url.startsWith("https://prom.example.com")) return new Response("ok");
             capturedQuery = decodeURIComponent(new URL(url).searchParams.get("query") ?? "");
             if (returnErrorPayload) {
                 return Response.json({ status: "error", error: "bad_data: parse error" });
+            }
+            if (returnNoSamples) {
+                return Response.json({ status: "success", data: { result: [] } });
             }
             return Response.json({
                 status: "success",
@@ -409,6 +414,7 @@ describe("worker control-room API", () => {
                         { metric: { job: "finchie-health", instance: "a" }, value: [1700000000, "1"] },
                         { metric: { job: "finchie-health", instance: "b" }, value: [1700000000, "0"] },
                         { metric: { job: "teams-gateway-health" }, value: [1700000000, "0"] },
+                        { metric: { job: "integrations/macos-node" }, value: [1700000000, "1"] },
                     ],
                 },
             });
@@ -424,18 +430,58 @@ describe("worker control-room API", () => {
 
         const res = await app.request("http://localhost/api/telemetry/overview", {}, env);
         expect(res.status).toBe(200);
-        expect(capturedQuery).toBe('probe_success{job=~"finchie-health|teams-gateway-health"}');
+        expect(capturedQuery).toBe(
+            'probe_success{job=~"finchie-health|teams-gateway-health"} or up{job=~"integrations/macos-node"} or target_info{job=~"scout/scout"}',
+        );
 
         const body = (await res.json()) as TelemetryOverviewResponse;
         expect(body.status).toBe("ok");
         expect(body.services.find(s => s.id === "finchie")?.state).toBe("degraded");
         expect(body.services.find(s => s.id === "teams-gateway")?.state).toBe("down");
+        expect(body.services.find(s => s.id === "homelab")?.state).toBe("online");
+        expect(body.services.find(s => s.id === "scout")?.state, "scout stopped pushing metrics").toBe("no-data");
+
+        returnNoSamples = true;
+        const silentRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
+        const silent = (await silentRes.json()) as TelemetryOverviewResponse;
+        expect(silent.status).toBe("ok");
+        expect(silent.services.find(s => s.id === "finchie")?.state, "a probed service without samples must not look healthy").toBe("no-data");
 
         returnErrorPayload = true;
         const errRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
         const errBody = (await errRes.json()) as TelemetryOverviewResponse;
         expect(errBody.status).toBe("error");
         expect(errBody.message).toContain("bad_data");
+    });
+
+    it("checks public services at their healthUrl even when Grafana is not configured", async () => {
+        let hop: () => Response = () => Response.json({ status: "ok" });
+        const requested: string[] = [];
+        const fakeFetch: typeof fetch = async input => {
+            const url = String(input);
+            requested.push(url);
+            return url.startsWith("https://hop.hsin19.com") ? hop() : new Response("<!doctype html>");
+        };
+        const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
+        const stateOf = async (id: string) => {
+            const res = await app.request("http://localhost/api/telemetry/overview", {}, { DEV_AUTH_BYPASS: "true" });
+            const body = (await res.json()) as TelemetryOverviewResponse;
+            expect(body.status).toBe("unconfigured");
+            return body.services.find(s => s.id === id)?.state;
+        };
+
+        expect(await stateOf("hop")).toBe("online");
+        expect(await stateOf("show-me-way")).toBe("online");
+        expect(await stateOf("finchie"), "probed services are not requested directly").toBe("standby");
+        expect(requested.every(url => /^https:\/\/(hop|trip)\.hsin19\.com\//.test(url))).toBe(true);
+
+        hop = () => new Response("unavailable", { status: 503 });
+        expect(await stateOf("hop")).toBe("down");
+        hop = () => {
+            throw new TypeError("network error");
+        };
+        expect(await stateOf("hop")).toBe("down");
+        expect(await stateOf("show-me-way"), "one failing service does not affect the others").toBe("online");
     });
 
     it("fetches JWKS per request, so a request whose client went away cannot strand the others", async () => {
@@ -550,7 +596,7 @@ describe("worker control-room API", () => {
 
     it("degrades gracefully when secrets are unset and persists workspace items via WorkspaceStore and Cloudflare KV adapter", async () => {
         const kv = createFakeCloudflareKv();
-        const app = createApp({ nowMs: () => FIXED_NOW_MS });
+        const app = createApp({ fetchImpl: async () => new Response("ok"), nowMs: () => FIXED_NOW_MS });
         const env: WorkerEnv = {
             DEV_AUTH_BYPASS: "true",
             DASHBOARD_KV: kv,

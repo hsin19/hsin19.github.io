@@ -20,6 +20,7 @@ import {
 } from "react";
 import DevelopmentPanel from "../components/dashboard/DevelopmentPanel.tsx";
 import LogsPanel from "../components/dashboard/LogsPanel.tsx";
+import ServiceStrip from "../components/dashboard/ServiceStrip.tsx";
 import TelemetryPanel from "../components/dashboard/TelemetryPanel.tsx";
 import WorkspacePanel, { type NoteSaveStatus } from "../components/dashboard/WorkspacePanel.tsx";
 import LiveClock from "../components/LiveClock.tsx";
@@ -211,53 +212,59 @@ export default function DashboardPage() {
 
     const loadCloudData = async (forceRefresh: boolean) => {
         const requestId = ++refreshIdRef.current;
+        const isStale = () => !mountedRef.current || refreshIdRef.current !== requestId;
+        const requireSignIn = (reason: string) => {
+            setAuthState("unauthenticated");
+            setAuthReason(reason);
+        };
+
+        const loadGitHub = async () => {
+            const res = await fetchGitHubOverview(forceRefresh);
+            if (isStale()) return;
+            if (res.kind === "unauthenticated") {
+                requireSignIn(res.reason);
+                return;
+            }
+            if (res.kind === "error") {
+                setGithubError(res.message);
+                return;
+            }
+            if (res.data.status === "error") {
+                setGithub(prev => {
+                    if (prev?.status === "ok") {
+                        setGithubError(res.data.message ?? "GitHub refresh failed");
+                        return prev;
+                    }
+                    setGithubError(null);
+                    return res.data;
+                });
+                return;
+            }
+            setGithub(res.data);
+            setGithubError(null);
+        };
+
+        const loadTelemetry = async () => {
+            const res = await fetchTelemetryOverview();
+            if (isStale()) return;
+            if (res.kind === "unauthenticated") {
+                requireSignIn(res.reason);
+                return;
+            }
+            if (res.kind === "error") {
+                setTelemetryError(res.message);
+                return;
+            }
+            setTelemetry(res.data);
+            setTelemetryError(null);
+        };
+
         setCloudLoading(true);
         try {
-            const [ghRes, telRes] = await Promise.all([
-                fetchGitHubOverview(forceRefresh),
-                fetchTelemetryOverview(),
-            ]);
-            if (!mountedRef.current || refreshIdRef.current !== requestId) return;
-
-            if (ghRes.kind === "unauthenticated") {
-                setAuthState("unauthenticated");
-                setAuthReason(ghRes.reason);
-                return;
-            }
-            if (telRes.kind === "unauthenticated") {
-                setAuthState("unauthenticated");
-                setAuthReason(telRes.reason);
-                return;
-            }
-
-            if (ghRes.kind === "ok") {
-                if (ghRes.data.status === "error") {
-                    setGithub(prev => {
-                        if (prev?.status === "ok") {
-                            setGithubError(ghRes.data.message ?? "GitHub refresh failed");
-                            return prev;
-                        }
-                        setGithubError(null);
-                        return ghRes.data;
-                    });
-                } else {
-                    setGithub(ghRes.data);
-                    setGithubError(null);
-                }
-            } else {
-                setGithubError(ghRes.message);
-            }
-
-            if (telRes.kind === "ok") {
-                setTelemetry(telRes.data);
-                setTelemetryError(null);
-            } else {
-                setTelemetryError(telRes.message);
-            }
+            // Each result renders on arrival: GitHub takes seconds and must not hold back service status.
+            await Promise.all([loadGitHub(), loadTelemetry()]);
         } finally {
-            if (mountedRef.current && refreshIdRef.current === requestId) {
-                setCloudLoading(false);
-            }
+            if (!isStale()) setCloudLoading(false);
         }
     };
 
@@ -577,6 +584,8 @@ export default function DashboardPage() {
                             </div>
                         </div>
 
+                        <ServiceStrip telemetry={telemetry} localHealth={localHealth} />
+
                         <div role="tablist" aria-label="Control room sections" className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-3">
                             <button
                                 id="tab-development"
@@ -642,7 +651,6 @@ export default function DashboardPage() {
                                 <div className="space-y-6">
                                     <TelemetryPanel
                                         telemetry={telemetry}
-                                        localHealth={localHealth}
                                         offline={authState === "offline"}
                                         fetchError={telemetryError}
                                     />

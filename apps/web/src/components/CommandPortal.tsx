@@ -77,21 +77,22 @@ function CommandPortalDialog({ onClose }: { onClose: () => void; }) {
     };
 
     const items: CommandItem[] = [
-        ...services.map<CommandItem>(service => ({
-            id: `svc-${service.id}`,
-            group: "Services",
-            label: service.name,
-            detail: service.note,
-            keywords: `${service.name} ${service.note} ${service.scope} ${service.href}`.toLowerCase(),
-            badge: service.scope.toUpperCase(),
-            iconUrl: service.icon ? ICONS[service.icon] : undefined,
-            brandIcon: service.id === "github" ? "github" : undefined,
-            kind: "external",
-            run: () => {
-                window.open(service.href, "_blank", "noopener,noreferrer");
-                onClose();
-            },
-        })),
+        ...services.flatMap<CommandItem>(({ href, ...service }) =>
+            !href ? [] : [{
+                id: `svc-${service.id}`,
+                group: "Services",
+                label: service.name,
+                detail: service.note,
+                keywords: `${service.name} ${service.note} ${service.scope} ${href}`.toLowerCase(),
+                badge: service.scope.toUpperCase(),
+                iconUrl: service.icon ? ICONS[service.icon] : undefined,
+                kind: "external",
+                run: () => {
+                    window.open(href, "_blank", "noopener,noreferrer");
+                    onClose();
+                },
+            }]
+        ),
         {
             id: "nav-toggle-mode",
             group: "Navigation",
