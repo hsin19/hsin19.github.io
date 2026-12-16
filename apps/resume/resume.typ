@@ -16,7 +16,7 @@
 )
 #set page(
   paper: "a4",
-  margin: (x: 16mm, top: 14mm, bottom: 14mm),
+  margin: (x: 15mm, y: 12mm),
   footer: context {
     set text(7.5pt, fill: muted)
     grid(
@@ -25,9 +25,12 @@
     )
   },
 )
-#set text(font: ("Instrument Sans", "Noto Sans TC"), size: 9pt, fill: ink, lang: "en", hyphenate: false)
+#set text(font: ("Instrument Sans", "Noto Sans TC"), size: 9.3pt, fill: ink, lang: "en", hyphenate: false)
 #set par(leading: 0.56em, spacing: 0.75em)
 #set list(marker: text(fill: accent, sym.bullet), indent: 0pt, body-indent: 0.55em, spacing: 0.56em, tight: false)
+
+// Keeps compounds such as "3-replica" on one line.
+#show regex("\d-[a-z]+"): box
 
 #show heading.where(level: 1): set text(23pt, weight: "bold", tracking: -0.02em)
 #show heading.where(level: 2): it => block(width: 100%, above: 1.35em, below: 0.6em, sticky: true, {
@@ -76,22 +79,18 @@
   stack(e)
 })
 
-#let project-head(p) = entry-head(
-  {
-    box(heading(level: 3, p.name))
-    text(fill: muted, sep + p.category)
-  },
-  if p.links.len() > 0 { aside(link(p.links.first().href, bare-url(p.links.first().href))) },
-)
-
-// Featured projects get their top highlights and stack; the rest get one line, so projects stay shorter than the jobs.
+// Top highlights only, so projects stay shorter than the jobs.
 #let project(p) = entry({
-  project-head(p)
+  entry-head(
+    {
+      box(heading(level: 3, p.name))
+      text(fill: muted, sep + p.category)
+    },
+    if p.links.len() > 0 { aside(link(p.links.first().href, bare-url(p.links.first().href))) },
+  )
   par(p.kicker)
-  if "featured" in p {
-    highlights(p, limit: 3)
-    stack(p)
-  }
+  highlights(p, limit: 3)
+  stack(p)
 })
 
 #heading(level: 1, {
@@ -100,7 +99,7 @@
   text(15pt, weight: "medium", tracking: 0.05em, fill: muted, lang: "zh", region: "TW", profile.nativeName)
 })
 #block(above: 0.8em, text(11pt, weight: "medium", fill: accent, profile.role))
-#block(above: 0.8em, text(8.5pt, (
+#block(above: 0.8em, text(9pt, (
   profile.location,
   link("mailto:" + profile.email, profile.email),
   ..(profile.website, profile.github, profile.linkedin).map(url => link(url, bare-url(url))),

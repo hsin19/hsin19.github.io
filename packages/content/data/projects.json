@@ -99,7 +99,7 @@
       "visual": "show-me-way",
       "proves": ["Product judgment", "Sync & data safety", "Privacy by design"]
     },
-    "resume": true
+    "resume": false
   },
   {
     "id": "actions",
@@ -115,7 +115,7 @@
     "links": [
       { "label": "GitHub", "href": "https://github.com/hsin19/actions" }
     ],
-    "resume": true
+    "resume": false
   },
   {
     "id": "hop",
@@ -131,7 +131,7 @@
     "links": [
       { "label": "GitHub", "href": "https://github.com/hsin19/hop" }
     ],
-    "resume": true
+    "resume": false
   },
   {
     "id": "dotfiles",
@@ -159,6 +159,6 @@
       { "label": "NuGet", "href": "https://www.nuget.org/packages/H.EFCore.Extensions" },
       { "label": "GitHub", "href": "https://github.com/hsin19/H.EFCore.Extensions" }
     ],
-    "resume": true
+    "resume": false
   }
 ]
