@@ -8,14 +8,14 @@
     "location": "Taipei, Taiwan",
     "summary": "Backend and platform engineering for a multi-brand B2C back-office platform — owning .NET payment, bonus, and campaign services alongside Kubernetes security, CI/CD, and observability.",
     "highlights": [
-      "Upgraded 8 production repos (242 projects) from EOL .NET 6/9 to .NET 10 — 31 production deployments with zero rollbacks.",
-      "Drove silent Elasticsearch log drops to zero by shipping a Logstash dead-letter and alerting pipeline — caught 4 dropping services on day one and prompted 30+ fixes from 6 teammates.",
-      "Hardened Kubernetes and CI/CD delivery: removed internal docs and metrics from the public internet, replaced static cloud keys with Vault + GCP WIF, and added a shared .NET CI test component plus ArgoCD sync-failure gate.",
-      "Shipped a cross-BU real-time odds pipeline in under 2 months, then migrated ~3M msgs/day of Kafka traffic to a 3-replica cluster across three reversible phases with zero downtime.",
+      "Upgraded 8 production repos (242 projects) from EOL .NET 6/9 to .NET 10 — 31 deployments, zero rollbacks.",
+      "Cut silent Elasticsearch log drops to zero by shipping a Logstash dead-letter and alerting pipeline — caught 4 dropping services on day one and prompted 30+ fixes from 6 teammates.",
+      "Hardened Kubernetes and CI/CD delivery: took internal docs and metrics off the public internet, replaced static cloud keys with Vault and keyless GCP access, and added a shared .NET CI test component and ArgoCD sync-failure gate.",
+      "Shipped a cross-BU real-time odds pipeline in under 2 months, then migrated ~3M msgs/day of Kafka traffic to a 3-replica cluster across three reversible phases with no business interruption.",
       "Replaced ~1,200 manual monthly tier payouts with an automated settlement and ops-review workflow.",
-      "Proposed the internal Claude Code plugin marketplace and catalyzed ~90% org-wide adoption (60+ colleagues, 94% repeat use) by shipping self-contained DB/ELK investigation skills and migrating them to remote distribution."
+      "Proposed the internal Claude Code plugin marketplace and drove ~90% org-wide adoption (60+ colleagues, 94% repeat use) by shipping self-contained DB/ELK investigation skills that install straight from a Git marketplace."
     ],
-    "stack": ["C#", ".NET 10", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
+    "stack": ["C#", ".NET 10", "AWS", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
     "kind": "work",
     "resume": true
   },
@@ -30,11 +30,11 @@
     "summary": "Backend engineer on a B2B sportsbook platform — owned resilient real-time odds ingestion, API gateway modernization, and production observability.",
     "highlights": [
       "Kept real-time odds ingestion running under a no-direct-egress policy by building an HTTP-to-VPN forwarding relay pool for IP rotation and reverse-engineering third-party REST/WebSocket feeds.",
-      "Profiled the league-season scheduler with dotTrace and cut a full run from 373 s to 11 s.",
-      "Modernized legacy .NET services behind a YARP API Gateway, containerized workloads with Docker + GitLab CI/CD, and scaled data flow with Redis caching and Kafka streaming.",
+      "Profiled a slow match-schedule API with dotTrace and cut a one-week query (800+ matches) from 373 s to 11 s (~33× faster) by batching per-match database queries.",
+      "Introduced a YARP API Gateway to modernize a legacy .NET system with React / Next.js, Docker, and GitLab CI/CD, and scaled data flow with Redis caching and Kafka streaming.",
       "Built end-to-end observability (OpenTelemetry, Prometheus, Grafana, Jaeger) plus unit, integration, and E2E test suites to speed up incident triage and stabilize releases."
     ],
-    "stack": ["C#", ".NET", "YARP", "Docker", "GitLab CI", "Redis", "Kafka", "OpenTelemetry", "Grafana"],
+    "stack": ["C#", ".NET", "YARP", "React", "Docker", "GitLab CI", "Redis", "Kafka", "OpenTelemetry", "Grafana"],
     "kind": "work",
     "resume": true
   },
@@ -65,7 +65,7 @@
     "summary": "Independent development and programming tutoring.",
     "highlights": [
       "Built an Appium-based UI automation tool for mobile games for my own use, then grew it into a paid service covering 50+ in-game tasks.",
-      "Tutored high-school students in programming fundamentals and built small websites for friends."
+      "Tutored high-school students in programming fundamentals."
     ],
     "stack": ["Appium", "Python", "TypeScript", "JavaScript"],
     "kind": "work",
@@ -83,7 +83,7 @@
       "Independently built the C# WinForms operator HMI, test-process controller, audit logging, and real-time MQTT telemetry bridging vision detection and PLC hardware.",
       "Authored technical specifications and executed acceptance testing for outsourced software modules."
     ],
-    "stack": ["C#", ".NET Framework", "WinForms", "MQTT", "MSSQL", "PLC"],
+    "stack": ["C#", ".NET Framework", "WinForms", "MQTT", "SQL Server", "PLC"],
     "kind": "work",
     "resume": true
   },
@@ -96,7 +96,7 @@
     "location": "Taichung, Taiwan",
     "summary": "Customized cloud ERP relational schemas and built SQL/Java data extraction and reporting modules.",
     "highlights": [],
-    "stack": ["MSSQL", "T-SQL", "Java"],
+    "stack": ["SQL Server", "T-SQL", "Java"],
     "kind": "work",
     "resume": true
   },

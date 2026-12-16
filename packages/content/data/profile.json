@@ -8,8 +8,8 @@
   "coordinates": "25.03°N 121.56°E",
   "timezone": "Asia/Taipei",
   "focus": ["C# / .NET", "Kubernetes", "CI/CD", "Observability", "Go", "TypeScript"],
-  "lead": "I build reliable back ends and the CI/CD, Kubernetes, and observability infrastructure that keeps them shipping.",
-  "bio": "8+ years building production systems, from factory automation and real-time sportsbook ingestion to multi-brand B2C back ends on Kubernetes. Deepest in C# / .NET, and comfortable shipping in Go, Python, and TypeScript. I treat delivery reliability, security, and observability as first-class engineering work: eliminating silent failures, automating manual operations, and building internal tooling teams actually adopt.",
+  "lead": "I build reliable backends and the CI/CD, Kubernetes, and observability infrastructure that keeps them shipping.",
+  "bio": "8+ years building production systems, from factory automation and real-time sportsbook ingestion to multi-brand B2C backends on Kubernetes. Deepest in C# / .NET, and comfortable shipping in Go, Python, and TypeScript. Recent work reaches beyond one team: a cross-BU data pipeline, a department-wide .NET 10 upgrade, and AI tooling used by 60+ colleagues. I treat delivery reliability, security, and observability as first-class engineering work.",
   "email": "eric91343@gmail.com",
   "website": "https://hsin19.com",
   "github": "https://github.com/hsin19",
@@ -26,7 +26,7 @@
     },
     {
       "group": "DevOps & SRE",
-      "items": ["Kubernetes", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access"]
+      "items": ["Kubernetes (EKS)", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access"]
     },
     {
       "group": "Observability",
@@ -38,7 +38,7 @@
     },
     {
       "group": "Frontend",
-      "items": ["React", "Svelte 5", "Blazor", "Tailwind CSS", "Vite", "PWA"]
+      "items": ["React", "Svelte 5", "Blazor"]
     },
     {
       "group": "AI Tooling",

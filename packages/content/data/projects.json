@@ -6,8 +6,8 @@
     "kicker": "Self-hosted personal finance: statements arrive by email and land in one reconciled ledger.",
     "highlights": [
       "Every statement must add up to its printed total (Δ 0.00); mismatches are kept but flagged for review, never trusted.",
-      "Two services, not ten: a stateless Python parser sits behind one gRPC contract because bank layouts change on a different clock than features.",
-      "Originals stored as-is, so every parsed result can be rebuilt as parsers improve.",
+      "A Go core owns the API, ledger, and job queue; a stateless Python parser sits behind one gRPC contract because bank layouts change on a different clock than features.",
+      "A Cloudflare Email Worker takes in statements as they arrive; originals are stored as-is, so results can be rebuilt as parsers improve.",
       "Reads statements from 8 Taiwanese institutions, including password-protected PDFs and text only OCR can recover.",
       "Contract-first: buf gRPC and OpenAPI generate the server, TypeScript client, and agent CLI — CI fails on drift."
     ],
@@ -56,13 +56,12 @@
     "id": "homelab",
     "name": "Homelab",
     "category": "GitOps Infrastructure",
-    "kicker": "One Mac mini, zero open ports — every change ships as a pull request.",
+    "kicker": "One Mac mini, zero open ports — every change deploys from Git.",
     "highlights": [
-      "Zero open ports: all traffic enters through Cloudflare Tunnel and WAF.",
-      "Cloudflare Access gates private UIs while token auth guards public APIs.",
+      "All traffic enters through Cloudflare Tunnel and WAF; Access gates private UIs while token auth guards public APIs.",
       "OpenTofu IaC with weekly drift checks and push-to-deploy on a self-hosted runner.",
-      "Blast-radius-split SOPS + age keys: CI and the Mac mini cannot read each other's secrets.",
-      "Backup-gated upgrades, nightly encrypted backups to bucket-locked Cloudflare R2, and Grafana Cloud observability as code."
+      "Backup-gated upgrades, nightly encrypted backups to bucket-locked Cloudflare R2, and Grafana Cloud observability as code.",
+      "Blast-radius-split SOPS + age keys: CI and the Mac mini cannot read each other's secrets."
     ],
     "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],
     "year": 2026,
