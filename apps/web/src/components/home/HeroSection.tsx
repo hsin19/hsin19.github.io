@@ -7,6 +7,7 @@ import gsap from "gsap";
 import {
     ArrowDown,
     ArrowUpRight,
+    FileDown,
 } from "lucide-react";
 import { useRef } from "react";
 import { ICONS } from "../../lib/icons.ts";
@@ -111,13 +112,23 @@ export default function HeroSection() {
                             </ul>
                         </div>
 
-                        <a
-                            href="#path"
-                            className="inline-flex items-center gap-2 self-start font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase transition-colors hover:text-ink lg:self-end"
-                        >
-                            <span>Experience</span>
-                            <ArrowDown className="h-3.5 w-3.5 text-signal" />
-                        </a>
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 self-start font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase lg:self-end">
+                            <a
+                                href="/eric-yeh-resume.pdf"
+                                download
+                                className="inline-flex items-center gap-2 transition-colors hover:text-ink"
+                            >
+                                <span>Resume (PDF)</span>
+                                <FileDown className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                            </a>
+                            <a
+                                href="#path"
+                                className="inline-flex items-center gap-2 transition-colors hover:text-ink"
+                            >
+                                <span>Experience</span>
+                                <ArrowDown className="h-3.5 w-3.5 text-signal" />
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

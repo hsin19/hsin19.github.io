@@ -54,15 +54,17 @@ test.describe("home page", () => {
         expect(errors).toEqual([]);
     });
 
-    test("visitor downloads the PDF resume from the contact section", async ({ page }) => {
+    test("visitor downloads the PDF resume from the hero and the contact section", async ({ page }) => {
         await page.goto("/");
-        const downloading = page.waitForEvent("download");
-        await page.locator("#contact").getByRole("link", { name: "Resume" }).click();
-        const download = await downloading;
+        for (const section of ["#top", "#contact"]) {
+            const downloading = page.waitForEvent("download");
+            await page.locator(section).getByRole("link", { name: "Resume" }).click();
+            const download = await downloading;
 
-        expect(download.suggestedFilename()).toBe("eric-yeh-resume.pdf");
-        // An unknown path answers 200 with the page shell, so a broken link would still download something.
-        expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
+            expect(download.suggestedFilename()).toBe("eric-yeh-resume.pdf");
+            // An unknown path answers 200 with the page shell, so a broken link would still download something.
+            expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
+        }
     });
 
     test("a missing build file is an uncached 404 while other unknown paths still open the app", async ({ request }) => {
