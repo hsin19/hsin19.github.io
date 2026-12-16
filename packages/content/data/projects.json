@@ -7,7 +7,7 @@
     "highlights": [
       "Every statement must add up to its printed total (Δ 0.00); mismatches are kept but flagged for review, never trusted.",
       "A Go core owns the API, ledger, and job queue; a stateless Python parser sits behind one gRPC contract because bank layouts change on a different clock than features.",
-      "A Cloudflare Email Worker takes in statements as they arrive; originals are stored as-is, so results can be rebuilt as parsers improve.",
+      "A Cloudflare Email Worker takes in statements; originals are stored as-is, so better parsers can rebuild past results.",
       "Reads statements from 8 Taiwanese institutions, including password-protected PDFs and text only OCR can recover.",
       "Contract-first: buf gRPC and OpenAPI generate the server, TypeScript client, and agent CLI — CI fails on drift."
     ],
@@ -31,10 +31,10 @@
     "category": "Bot API & Event Gateway",
     "kicker": "Personal Microsoft Teams ships no bot API and no webhooks — so I built them.",
     "highlights": [
-      "Reverse-engineered Teams' Trouter channel into a single-writer .NET event gateway.",
-      "Exposes REST, replayable SSE, and SSRF-guarded HMAC webhooks on one event log.",
+      "Reverse-engineered Teams' Trouter channel into a single-writer .NET gateway that serves one event log over REST, replayable SSE, and SSRF-guarded HMAC webhooks.",
+      "Built-in MCP server lets AI agents such as Claude Code list chats, read history, open images, and send messages.",
       "Two-way Teams ↔ Slack relay in a chiseled, non-root Native AOT container (edit/delete sync).",
-      "Native /mcp endpoint for AI agents and a Python client, instrumented with Aspire and OpenTelemetry.",
+      "Python client for scripts and long-running subscribers, with Aspire and OpenTelemetry instrumentation across services.",
       "Three test layers: faked-socket unit, SQLite + Postgres functional, and daily live canary."
     ],
     "stack": ["C#", ".NET", "Aspire", "Native AOT", "MCP", "OpenTelemetry"],
@@ -60,7 +60,7 @@
     "highlights": [
       "All traffic enters through Cloudflare Tunnel and WAF; Access gates private UIs while token auth guards public APIs.",
       "OpenTofu IaC with weekly drift checks and push-to-deploy on a self-hosted runner.",
-      "Backup-gated upgrades, nightly encrypted backups to bucket-locked Cloudflare R2, and Grafana Cloud observability as code.",
+      "Backup-gated upgrades, nightly encrypted backups to bucket-locked R2, and Grafana Cloud observability as code.",
       "Blast-radius-split SOPS + age keys: CI and the Mac mini cannot read each other's secrets."
     ],
     "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],

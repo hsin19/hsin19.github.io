@@ -10,9 +10,9 @@
     "highlights": [
       "Upgraded 8 production repos (242 projects) from EOL .NET 6/9 to .NET 10 — 31 deployments, zero rollbacks.",
       "Cut silent Elasticsearch log drops to zero by shipping a Logstash dead-letter and alerting pipeline — caught 4 dropping services on day one and prompted 30+ fixes from 6 teammates.",
-      "Hardened Kubernetes and CI/CD delivery: took internal docs and metrics off the public internet, replaced static cloud keys with Vault and keyless GCP access, and added a shared .NET CI test component and ArgoCD sync-failure gate.",
+      "Hardened Kubernetes and CI/CD: took internal docs and metrics off the public internet, replaced static cloud keys with Vault and keyless GCP access, and added a reusable .NET test component and ArgoCD sync-failure gate.",
       "Shipped a cross-BU real-time odds pipeline in under 2 months, then migrated ~3M msgs/day of Kafka traffic to a 3-replica cluster across three reversible phases with no business interruption.",
-      "Replaced ~1,200 manual monthly tier payouts with an automated settlement and ops-review workflow.",
+      "Replaced manual monthly tier payouts (~1,200 credits in 6 months) with automated settlement and ops review: no manual credits since launch, every first-run credit reconciled, and ops now edit tier rules without a DBA.",
       "Proposed the internal Claude Code plugin marketplace and drove ~90% org-wide adoption (60+ colleagues, 94% repeat use) by shipping self-contained DB/ELK investigation skills that install straight from a Git marketplace."
     ],
     "stack": ["C#", ".NET 10", "AWS", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
@@ -27,7 +27,7 @@
     "start": "Mar 2023",
     "end": "Jul 2025",
     "location": "Taipei, Taiwan",
-    "summary": "Backend engineer on a B2B sportsbook platform — owned resilient real-time odds ingestion, API gateway modernization, and production observability.",
+    "summary": "Backend engineer on a B2B sportsbook platform — owned real-time odds ingestion, the API gateway, and observability.",
     "highlights": [
       "Kept real-time odds ingestion running under a no-direct-egress policy by building an HTTP-to-VPN forwarding relay pool for IP rotation and reverse-engineering third-party REST/WebSocket feeds.",
       "Profiled a slow match-schedule API with dotTrace and cut a one-week query (800+ matches) from 373 s to 11 s (~33× faster) by batching per-match database queries.",
@@ -64,7 +64,7 @@
     "location": "Taiwan",
     "summary": "Independent development and programming tutoring.",
     "highlights": [
-      "Built an Appium-based UI automation tool for mobile games for my own use, then grew it into a paid service covering 50+ in-game tasks.",
+      "Built an Appium automation tool for mobile games for my own use, then grew it into a paid service covering 50+ tasks.",
       "Tutored high-school students in programming fundamentals."
     ],
     "stack": ["Appium", "Python", "TypeScript", "JavaScript"],
@@ -78,7 +78,7 @@
     "start": "Oct 2017",
     "end": "Mar 2019",
     "location": "Taichung, Taiwan",
-    "summary": "Migrated pharmaceutical packaging machinery from PLC-only to PC-based control with real-time telemetry and hardware integration.",
+    "summary": "Migrated pharmaceutical packaging machinery from PLC-only to PC-based control with real-time telemetry.",
     "highlights": [
       "Independently built the C# WinForms operator HMI, test-process controller, audit logging, and real-time MQTT telemetry bridging vision detection and PLC hardware.",
       "Authored technical specifications and executed acceptance testing for outsourced software modules."
