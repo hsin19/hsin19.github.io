@@ -12,7 +12,7 @@
       "Cut silent Elasticsearch log drops to zero by shipping a Logstash dead-letter and alerting pipeline — caught 4 dropping services on day one and prompted 30+ fixes from 6 teammates.",
       "Hardened Kubernetes and CI/CD: took internal docs and metrics off the public internet, replaced static cloud keys with Vault and keyless GCP access, and added a reusable .NET test component and ArgoCD sync-failure gate.",
       "Shipped a cross-BU real-time odds pipeline in under 2 months, then migrated ~3M msgs/day of Kafka traffic to a 3-replica cluster across three reversible phases with no business interruption.",
-      "Replaced manual monthly tier payouts (~1,200 credits in 6 months) with automated settlement and ops review: no manual credits since launch, every first-run credit reconciled, and ops now edit tier rules without a DBA.",
+      "Automated monthly tier payouts with ops review, replacing ~1,200 manual credits in 6 months — zero manual credits since launch, 100% reconciled on first run, and ops edit tier rules without a DBA.",
       "Proposed the internal Claude Code plugin marketplace and drove ~90% org-wide adoption (60+ colleagues, 94% repeat use) by shipping self-contained DB/ELK investigation skills that install straight from a Git marketplace."
     ],
     "stack": ["C#", ".NET 10", "AWS", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
