@@ -3,6 +3,7 @@ import {
     Check,
     Command,
     Copy,
+    FileDown,
     Lock,
     Mail,
 } from "lucide-react";
@@ -86,6 +87,15 @@ export default function ContactSection() {
                         >
                             <LinkedInIcon className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" />
                             <span>LinkedIn</span>
+                        </a>
+                        {/* Built by vite-plugin-resume.ts from the same content as this page. */}
+                        <a
+                            href="/eric-yeh-resume.pdf"
+                            download
+                            className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
+                        >
+                            <FileDown className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" aria-hidden="true" />
+                            <span>Resume (PDF)</span>
                         </a>
                         <button
                             type="button"

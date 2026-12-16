@@ -2,6 +2,8 @@
 
 Two-page A4 PDF resume, typeset with [Typst](https://typst.app/) from the same [`packages/content`](../../packages/content/) JSON as the website.
 
+The website build publishes it at <https://hsin19.com/eric-yeh-resume.pdf>, linked from the Contact section; `pnpm dev` serves the same path and renders it on every request. For a local copy:
+
 ```bash
 pnpm resume   # writes apps/resume/dist/eric-yeh-resume.pdf
 ```

@@ -2,6 +2,7 @@ import {
     expect,
     test,
 } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 test.describe("home page", () => {
     test("visitor sees profile, experience, work, and contact with no console errors or horizontal overflow", async ({ page }) => {
@@ -51,6 +52,17 @@ test.describe("home page", () => {
         expect(narrowOverflow, "page must not overflow horizontally at 320px").toBeLessThanOrEqual(0);
 
         expect(errors).toEqual([]);
+    });
+
+    test("visitor downloads the PDF resume from the contact section", async ({ page }) => {
+        await page.goto("/");
+        const downloading = page.waitForEvent("download");
+        await page.locator("#contact").getByRole("link", { name: "Resume" }).click();
+        const download = await downloading;
+
+        expect(download.suggestedFilename()).toBe("eric-yeh-resume.pdf");
+        // An unknown path answers 200 with the page shell, so a broken link would still download something.
+        expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
     });
 
     test("a missing build file is an uncached 404 while other unknown paths still open the app", async ({ request }) => {

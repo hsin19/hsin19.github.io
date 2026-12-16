@@ -11,6 +11,9 @@ import { fileURLToPath } from "node:url";
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageDir, "../..");
 
+/** Also the public URL path on the website, so a saved copy keeps a name recruiters can tell apart. */
+export const RESUME_FILE_NAME = "eric-yeh-resume.pdf";
+
 export interface Resume {
     pdf: Buffer;
     pageCount: number;
