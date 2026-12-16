@@ -62,9 +62,9 @@
     "start": "Jan 2020",
     "end": "Sep 2021",
     "location": "Taiwan",
-    "summary": "Mobile-game auto-play scripts, programming tutoring, and the occasional website for friends.",
+    "summary": "Independent development and programming tutoring.",
     "highlights": [
-      "Built Appium auto-play scripts for mobile games covering 50+ repetitive in-game tasks, saving each client about 1.6 hours a day.",
+      "Built an Appium-based UI automation tool for mobile games for my own use, then grew it into a paid service covering 50+ in-game tasks.",
       "Tutored high-school students in programming fundamentals and built small websites for friends."
     ],
     "stack": ["Appium", "Python", "TypeScript", "JavaScript"],
