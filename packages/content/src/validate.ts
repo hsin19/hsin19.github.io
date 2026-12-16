@@ -72,6 +72,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         for (const key of ["name", "nativeName", "romanizedName", "handle", "role", "location", "coordinates", "timezone", "lead", "bio", "email"]) {
             assertNonEmptyString(data[key], `profile.${key}`);
         }
+        assertUrl(data.website, "profile.website");
         assertUrl(data.github, "profile.github");
         assertUrl(data.linkedin, "profile.linkedin");
         assertUrl(data.source, "profile.source");

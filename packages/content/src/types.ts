@@ -20,6 +20,7 @@ export interface Profile {
     lead: string;
     bio: string;
     email: string;
+    website: string;
     github: string;
     linkedin: string;
     source: string;

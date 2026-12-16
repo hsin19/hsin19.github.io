@@ -4,16 +4,16 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 
 ## Structure
 
-- `data/profile.json` — Identity, summary, contact endpoints, and grouped skills (shared by website & future PDF resume)
-- `data/projects.json` — Featured & archive projects (supports `highlights` and `resume` flags for PDF resume generation)
+- `data/profile.json` — Identity, summary, contact endpoints, and grouped skills (shared by website & PDF resume)
+- `data/projects.json` — Featured & archive projects (`resume` puts an entry in the PDF resume)
 - `data/experience.json` — Career & education timeline (supports `highlights`, `group` for intra-group transfers, `resume`, `draft`, and `todo` metadata)
 - `data/services.json` — Live portals & homelab/edge service directory for the Hero services list, `⌘K` Portal, and `/admin`
 - `data/service-scopes.json` — Baseline probe state & display labels per service deployment scope (`homelab`, `edge`, `public`)
 - `icons/*.svg` — Canonical SVG marks for the seal and projects
 
-## Consuming from Other Toolchains (e.g. Typst PDF Resume)
+## Consuming from Other Toolchains
 
-All content is stored as plain JSON so external tools such as Typst can read `packages/content/data/*.json` directly without any Node runtime dependency.
+All content is plain JSON, so other tools can read `data/*.json` directly; the Typst template in [`apps/resume`](../../apps/resume/) does.
 
 ## Validation
 

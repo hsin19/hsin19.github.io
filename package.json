@@ -11,6 +11,7 @@
     "dev": "pnpm --filter @hsin19/web dev",
     "build": "pnpm --filter @hsin19/web build",
     "preview": "pnpm --filter @hsin19/web preview",
+    "resume": "pnpm --filter @hsin19/resume build",
     "validate": "pnpm --filter @hsin19/content validate",
     "typecheck": "pnpm -r --if-present typecheck && tsc -p tsconfig.test.json --noEmit",
     "lint": "oxlint",

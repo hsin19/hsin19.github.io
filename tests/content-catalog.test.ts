@@ -35,6 +35,7 @@ const validProfile = {
     lead: "Building systems.",
     bio: "Shipping reliable services.",
     email: "eric@example.com",
+    website: "https://example.com",
     github: "https://github.com/hsin19",
     linkedin: "https://www.linkedin.com/in/hsin19/",
     source: "https://github.com/hsin19/hsin19.github.io",
