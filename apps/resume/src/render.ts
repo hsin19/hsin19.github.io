@@ -14,6 +14,8 @@ const repoRoot = resolve(packageDir, "../..");
 export interface Resume {
     pdf: Buffer;
     pageCount: number;
+    /** Distance from the top of page 1 to the end of its last entry, in mm. */
+    firstPageFilledMm: number;
 }
 
 /** Compiles resume.typ against packages/content. Warnings fail too: a missing font is only a warning in Typst. */
@@ -32,6 +34,9 @@ export function renderResume(): Resume {
     const document = compiled.result;
     if (!document) throw new Error("resume.typ compiled to nothing");
 
+    const entryEnds = compiler.query(document, { selector: "<entry-end>", field: "value" }) as { page: number; mm: number; }[];
+    const firstPageFilledMm = Math.max(...entryEnds.filter(end => end.page === 1).map(end => end.mm));
+
     // PDF/UA is the accessibility standard; it also rejects characters that no font can draw, which Typst would otherwise print as boxes.
-    return { pdf: compiler.pdf(document, { pdfStandard: "ua-1" }), pageCount: document.numOfPages };
+    return { pdf: compiler.pdf(document, { pdfStandard: "ua-1" }), pageCount: document.numOfPages, firstPageFilledMm };
 }

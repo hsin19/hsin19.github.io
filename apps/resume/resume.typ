@@ -53,8 +53,14 @@
 ))
 #let aside(body) = text(8.5pt, fill: muted, body)
 
-// Entries never split across pages.
-#let entry(body) = block(width: 100%, above: 1.25em, below: 0pt, breakable: false, body)
+// Entries never split across pages. Each records where it ends, so render.ts can report how full a page is.
+#let entry(body) = block(width: 100%, above: 1.25em, below: 0pt, breakable: false, {
+  body
+  context {
+    let end = here().position()
+    [#metadata((page: end.page, mm: end.y.mm())) <entry-end>]
+  }
+})
 
 #let highlights(source, limit: none) = {
   let items = source.at("highlights", default: ())

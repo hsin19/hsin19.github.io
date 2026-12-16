@@ -15,13 +15,20 @@ import { renderResume } from "../apps/resume/src/render.ts";
 const fontsDir = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/resume/fonts");
 
 describe("PDF resume", () => {
-    const { pdf, pageCount } = renderResume();
+    const { pdf, pageCount, firstPageFilledMm } = renderResume();
 
     it("fits on two pages", () => {
         expect(
             pageCount,
             'Trim highlights in packages/content/data, or set "resume": false on the least relevant entry.',
         ).toBeLessThanOrEqual(2);
+    });
+
+    it("fills the first page", () => {
+        expect(
+            firstPageFilledMm,
+            "An entry just missed the first page and left a gap there. Shorten a bullet above it whose last line holds only a word or two.",
+        ).toBeGreaterThan(265);
     });
 
     it("sets every character in a bundled font", () => {
