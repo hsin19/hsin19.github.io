@@ -36,9 +36,9 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
-    "dprint": "^0.66.3",
+    "dprint": "^0.67.1",
     "lint-staged": "^17.7.0",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "simple-git-hooks": "^2.14.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
