@@ -194,7 +194,7 @@ export async function fetchGitHubOverview(
             owner,
             fetchedAt,
             "unconfigured",
-            "Set GITHUB_TOKEN (read-only fine-grained PAT) via `wrangler secret put GITHUB_TOKEN --cwd apps/web`.",
+            "Set GITHUB_TOKEN (read-only fine-grained PAT) via `pnpm --filter @hsin19/web exec cf workers secrets update GITHUB_TOKEN --worker hsin19 --type secret_text`.",
         );
     }
 

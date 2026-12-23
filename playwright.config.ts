@@ -25,7 +25,7 @@ export default defineConfig({
         { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
     ],
     webServer: {
-        // `check` sets E2E_SKIP_BUILD right after `pnpm run build` so dist/ is guaranteed fresh.
+        // `check` sets E2E_SKIP_BUILD right after `pnpm run build` so the build output is guaranteed fresh.
         command: process.env.E2E_SKIP_BUILD
             ? "pnpm --filter @hsin19/web preview"
             : "pnpm run build && pnpm --filter @hsin19/web preview",

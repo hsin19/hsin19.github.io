@@ -23,7 +23,7 @@ pnpm dev            # Start Vite + Cloudflare Worker on one origin (http://local
 pnpm resume         # Build only the PDF resume, into apps/resume/dist
 pnpm test           # Run Vitest content, resume, Worker API, and repo convention tests
 pnpm run test:e2e   # Run Playwright sociable E2E tests against the built app
-pnpm run check      # Format, lint, validate content, typecheck, tests, build, wrangler --dry-run, and E2E
+pnpm run check      # Format, lint, validate content, typecheck, tests, build, deploy dry-run, and E2E
 ```
 
 `pnpm dev` signs in to `/admin` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.

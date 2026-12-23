@@ -5,7 +5,7 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { resumePdf } from "./vite-plugin-resume.ts";
 
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig({
     plugins: [
         tailwindcss(),
         react(),
@@ -14,12 +14,12 @@ export default defineConfig(({ command, isPreview }) => ({
         }),
         resumePdf(),
         // Runs the Cloudflare Worker (with ASSETS binding) inside Vite dev/preview/build on one origin.
-        cloudflare({
-            // Sign in automatically under `pnpm dev`, so the admin page opens without a .dev.vars file.
-            // Builds never get this var, and the Worker honors it only for localhost requests.
-            config: command === "serve" && !isPreview ? { vars: { DEV_AUTH_BYPASS: "true" } } : undefined,
-        }),
+        cloudflare(),
     ],
+    // The Worker's source maps, uploaded on deploy. Unset, the plugin only emits them while observability is enabled.
+    environments: {
+        ssr: { build: { sourcemap: true } },
+    },
     build: {
         rolldownOptions: {
             output: {
@@ -40,4 +40,4 @@ export default defineConfig(({ command, isPreview }) => ({
         port: 6477,
         strictPort: true,
     },
-}));
+});

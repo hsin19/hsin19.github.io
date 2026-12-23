@@ -25,7 +25,7 @@ updates:
           - '@tailwindcss/*'
       cloudflare:
         patterns:
-          - 'wrangler'
+          - 'cf'
           - '@cloudflare/*'
       non-major:
         patterns:
@@ -50,20 +50,17 @@ updates:
         patterns:
           - '*'
         exclude-patterns:
-          - 'cloudflare/wrangler-action'
           - 'actions/deploy-pages'
           - 'actions/upload-pages-artifact'
       # Deploy-only actions never run on PR checks; keep them in -manual groups so
       # hsin19/actions auto-merge skips them for human review.
       deploy-actions-manual:
         patterns:
-          - 'cloudflare/wrangler-action'
           - 'actions/deploy-pages'
           - 'actions/upload-pages-artifact'
       deploy-actions-security-manual:
         applies-to: security-updates
         patterns:
-          - 'cloudflare/wrangler-action'
           - 'actions/deploy-pages'
           - 'actions/upload-pages-artifact'
       security:

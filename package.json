@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=26.0.0"
+    "node": ">=26.12.0"
   },
   "scripts": {
     "dev": "pnpm --filter @hsin19/web dev",
@@ -22,8 +22,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "pnpm run lint:fix && pnpm run format && pnpm run validate && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run deploy:dry && E2E_SKIP_BUILD=1 pnpm run test:e2e",
-    "deploy:cf": "pnpm run build && wrangler deploy --cwd apps/web",
-    "deploy:dry": "wrangler deploy --dry-run --cwd apps/web",
+    "deploy:cf": "pnpm run build && pnpm --filter @hsin19/web exec cf deploy --prebuilt --mode production",
+    "deploy:dry": "pnpm --filter @hsin19/web exec cf deploy --prebuilt --mode production --dry-run",
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {
@@ -41,7 +41,6 @@
     "oxlint": "^1.97.0",
     "simple-git-hooks": "^2.14.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "vitest": "^5.1.2"
   }
 }

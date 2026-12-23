@@ -1,6 +1,6 @@
 # @hsin19/worker
 
-Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite client assets (`apps/web/dist/client`, built and wired via `@cloudflare/vite-plugin`) on `hsin19.com`.
+Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite client assets (built and wired via `@cloudflare/vite-plugin`) on `hsin19.com`.
 
 ## Endpoints
 
@@ -17,12 +17,12 @@ Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite clie
 
 ## Secrets and vars (Cloudflare Workers)
 
-Configure via `pnpm exec wrangler secret put <NAME> --cwd apps/web`:
+Declared in `apps/web/cloudflare.config.ts`; a deploy fails while a declared one is missing. Set them via `pnpm --filter @hsin19/web exec cf workers secrets update <NAME> --worker hsin19 --type secret_text`:
 
 - `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`, `Actions`)
-- `GRAFANA_READ_TOKEN` — Optional Grafana Cloud access policy token: `metrics:read` for telemetry probes, `logs:read` for the Logs panel
+- `GRAFANA_READ_TOKEN` — Grafana Cloud access policy token: `metrics:read` for telemetry probes, `logs:read` for the Logs panel
 
-Non-secret config lives in `vars` of `apps/web/wrangler.jsonc` (applied on every deploy and in `pnpm dev`):
+Non-secret config lives in `env` of `apps/web/cloudflare.config.ts` (applied on every deploy and in `pnpm dev`):
 
 - `GITHUB_OWNER` — GitHub account the dev overview scans
 - `CF_ACCESS_TEAM_DOMAIN` — Cloudflare Access team domain (`<team>.cloudflareaccess.com`); JWT issuer and JWKS host
@@ -30,10 +30,10 @@ Non-secret config lives in `vars` of `apps/web/wrangler.jsonc` (applied on every
 - `GRAFANA_PROM_URL`, `GRAFANA_PROM_USER` — Grafana Cloud Prometheus query endpoint and metrics instance ID; queried with `GRAFANA_READ_TOKEN`
 - `GRAFANA_LOKI_URL`, `GRAFANA_LOKI_USER` — Grafana Cloud Loki query endpoint (no `/loki/api/v1` suffix) and logs instance ID; queried with `GRAFANA_READ_TOKEN`. Logs are filtered by the `service_name` label and Loki's `detected_level`, folding aliases such as `fatal` and `WARNING` into the dashboard's levels. Any user Cloudflare Access lets in can read every service's lines; there is no allowlist or redaction
 
-Optional Cloudflare KV binding for remote Workspace sync (`apps/web/wrangler.jsonc`):
+Optional Cloudflare KV binding for remote Workspace sync (`env` of `apps/web/cloudflare.config.ts`):
 
-```jsonc
-"kv_namespaces": [{ "binding": "ADMIN_KV", "id": "<namespace-id>" }]
+```ts
+ADMIN_KV: bindings.kv({ id: "<namespace-id>" }),
 ```
 
 ## Local Development
