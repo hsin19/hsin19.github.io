@@ -1,10 +1,9 @@
 # Copy to apps/web/.dev.vars (gitignored) to load live data in local `pnpm dev`. Never commit real tokens.
-# Sign-in needs nothing here: vite.config.ts sets DEV_AUTH_BYPASS for the dev server. Set it to false to see the sign-in gate.
-# DEV_AUTH_BYPASS=false
+# Sign-in needs nothing here: cloudflare.config.ts sets DEV_AUTH_BYPASS for the dev server. Run `DEV_AUTH_BYPASS=false pnpm dev` to see the sign-in gate.
 
 # Read-only fine-grained GitHub PAT (Metadata, Pull requests, Issues, Actions).
 # GITHUB_TOKEN=github_pat_...
 
 # Grafana Cloud access policy token (metrics:read, logs:read). The Prometheus and
-# Loki endpoints and user IDs come from wrangler.jsonc vars, so this alone enables telemetry and logs.
+# Loki endpoints and user IDs come from cloudflare.config.ts, so this alone enables telemetry and logs.
 # GRAFANA_READ_TOKEN=glc_...

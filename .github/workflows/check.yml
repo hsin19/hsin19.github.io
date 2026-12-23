@@ -66,8 +66,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build
 
-      # Validates wrangler.jsonc and the Workers Static Assets bundle without touching the account.
-      - name: Wrangler dry-run
+      # Validates cloudflare.config.ts and the Workers Static Assets bundle without touching the account.
+      - name: Deploy dry-run
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm run deploy:dry
 

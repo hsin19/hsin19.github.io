@@ -8,7 +8,7 @@ export interface WorkerEnv {
     ASSETS?: AssetsBinding;
     ADMIN_KV?: CloudflareKvBinding;
 
-    // Non-secret config (wrangler.jsonc vars)
+    // Non-secret config (apps/web/cloudflare.config.ts)
     GITHUB_OWNER?: string;
     CF_ACCESS_TEAM_DOMAIN?: string;
     CF_ACCESS_AUD?: string;
@@ -17,11 +17,11 @@ export interface WorkerEnv {
     GRAFANA_LOKI_URL?: string;
     GRAFANA_LOKI_USER?: string;
 
-    // Secrets (wrangler secret put)
+    // Secrets (cf workers secrets update)
     GITHUB_TOKEN?: string;
     GRAFANA_READ_TOKEN?: string;
 
-    // Local development only (.dev.vars, never set in wrangler.jsonc)
+    // Local development only (cloudflare.config.ts sets them in development mode only)
     DEV_AUTH_BYPASS?: string;
     DEV_AUTH_EMAIL?: string;
 }
