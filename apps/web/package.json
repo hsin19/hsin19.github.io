@@ -24,7 +24,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.7",
+    "@babel/core": "^8.1.8",
     "@cloudflare/vite-plugin": "^2.0.3",
     "@hsin19/resume": "workspace:*",
     "@rolldown/plugin-babel": "^0.3.2",
@@ -37,6 +37,6 @@
     "cf": "^1.1.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }
