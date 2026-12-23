@@ -17,7 +17,7 @@ Cloudflare Worker (Hono) serving `/api/*` and `/healthz` alongside the Vite clie
 
 ## Secrets and vars (Cloudflare Workers)
 
-Declared in `apps/web/cloudflare.config.ts`; a deploy fails while a declared one is missing. Set them via `pnpm --filter @hsin19/web exec cf workers secrets update <NAME> --worker hsin19`:
+Declared in `apps/web/cloudflare.config.ts`; a deploy fails while a declared one is missing. Set them via `pnpm --filter @hsin19/web exec cf workers secrets update <NAME> --worker hsin19 --type secret_text`:
 
 - `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`, `Actions`)
 - `GRAFANA_READ_TOKEN` — Grafana Cloud access policy token: `metrics:read` for telemetry probes, `logs:read` for the Logs panel

@@ -34,9 +34,9 @@ export default defineConfig(({ mode }) => ({
             GITHUB_TOKEN: bindings.secret(),
             GRAFANA_READ_TOKEN: bindings.secret(),
 
-            // Sign in automatically under `pnpm dev`, so the admin page opens without a .dev.vars file. Builds never get
-            // these, and the Worker honors them only for localhost requests. Read from the shell because .dev.vars only
-            // supplies declared secrets.
+            // Sign in automatically under `pnpm dev`, so the admin page opens without a .dev.vars file. Production
+            // builds never get these, deploys refuse any other build (--mode production), and the Worker honors them only
+            // for localhost requests. Read from the shell because .dev.vars only supplies declared secrets.
             ...(mode === "development"
                 ? {
                     DEV_AUTH_BYPASS: bindings.text(process.env.DEV_AUTH_BYPASS ?? "true"),

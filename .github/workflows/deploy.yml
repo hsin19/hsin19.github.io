@@ -56,7 +56,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter @hsin19/web exec cf deploy --prebuilt
+        # --force: git is the source of truth. Without it, cf aborts in CI when the Worker was last changed in the
+        # dashboard or through the API. --mode: refuse a build that carries the development-only DEV_AUTH_* vars.
+        run: pnpm --filter @hsin19/web exec cf deploy --prebuilt --mode production --force
 
       - name: Smoke check hsin19.com
         run: |

@@ -16,6 +16,10 @@ export default defineConfig({
         // Runs the Cloudflare Worker (with ASSETS binding) inside Vite dev/preview/build on one origin.
         cloudflare(),
     ],
+    // The Worker's source maps, uploaded on deploy. Unset, the plugin only emits them while observability is enabled.
+    environments: {
+        ssr: { build: { sourcemap: true } },
+    },
     build: {
         rolldownOptions: {
             output: {

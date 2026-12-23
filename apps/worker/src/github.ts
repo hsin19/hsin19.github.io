@@ -194,7 +194,7 @@ export async function fetchGitHubOverview(
             owner,
             fetchedAt,
             "unconfigured",
-            "Set GITHUB_TOKEN (read-only fine-grained PAT) via `cf workers secrets update GITHUB_TOKEN --worker hsin19`.",
+            "Set GITHUB_TOKEN (read-only fine-grained PAT) via `pnpm --filter @hsin19/web exec cf workers secrets update GITHUB_TOKEN --worker hsin19 --type secret_text`.",
         );
     }
 

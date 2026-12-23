@@ -93,8 +93,8 @@ test.describe("admin page", () => {
         expect(health.status()).toBe(200);
         expect(await health.json()).toEqual({ ok: true, service: "hsin19" });
 
-        // Mock /api/session 401 so local apps/web/.dev.vars (DEV_AUTH_BYPASS=true) never breaks E2E;
-        // fail-closed Worker auth is verified directly in tests/worker-api.test.ts.
+        // Mock /api/session 401 so this covers only the gate; fail-closed Worker auth is verified directly in
+        // tests/worker-api.test.ts.
         await page.route("**/api/session", route =>
             route.fulfill({
                 status: 401,
