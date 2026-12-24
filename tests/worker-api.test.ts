@@ -26,6 +26,10 @@ const TEAM_DOMAIN = "example-team.cloudflareaccess.com";
 const ACCESS_AUD = "test-aud-tag-123";
 const FIXED_NOW_MS = Date.parse("2026-12-13T12:00:00.000Z");
 
+function requestUrl(input: RequestInfo | URL): string {
+    return input instanceof Request ? input.url : input.toString();
+}
+
 function toBase64Url(bytes: Uint8Array): string {
     return Buffer.from(bytes)
         .toString("base64")
@@ -124,7 +128,7 @@ type LokiReplies = Partial<Record<LokiRoute, () => Response | Promise<Response>>
 function createLokiFake(replies: LokiReplies) {
     const calls: Array<{ route: LokiRoute; path: string; params: URLSearchParams; auth: string | null; }> = [];
     const fetchImpl: typeof fetch = async (input, init) => {
-        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
+        const url = new URL(requestUrl(input));
         const route: LokiRoute = url.pathname.endsWith("/label/service_name/values")
             ? "labels"
             : url.pathname.endsWith("/query_range")
@@ -471,7 +475,7 @@ describe("worker admin API", () => {
         async function getMetrics(replies: Record<string, unknown[] | "fail">) {
             const queries: URLSearchParams[] = [];
             const fetchImpl: typeof fetch = async input => {
-                const params = new URL(String(input)).searchParams;
+                const params = new URL(requestUrl(input)).searchParams;
                 queries.push(params);
                 const key = Object.keys(replies).find(part => params.get("query")!.includes(part));
                 const reply = key === undefined ? [] : replies[key];
@@ -546,7 +550,7 @@ describe("worker admin API", () => {
         let hop: () => Response = () => Response.json({ status: "ok" });
         const requested: string[] = [];
         const fakeFetch: typeof fetch = async input => {
-            const url = String(input);
+            const url = requestUrl(input);
             requested.push(url);
             return url.startsWith("https://hop.hsin19.com") ? hop() : new Response("<!doctype html>");
         };
