@@ -1,19 +1,10 @@
 import { Hono } from "hono";
 import { createCloudflareKvWorkspaceStore } from "./adapters/cloudflare-kv.ts";
-import {
-    type VerifiedIdentity,
-    verifyAccessRequest,
-} from "./auth.ts";
-import type {
-    SessionResponse,
-    WorkspaceResponse,
-} from "./contracts.ts";
+import { type VerifiedIdentity, verifyAccessRequest } from "./auth.ts";
+import type { SessionResponse, WorkspaceResponse } from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
 import { fetchGitHubOverview } from "./github.ts";
-import {
-    fetchLogs,
-    parseLogsQuery,
-} from "./logs.ts";
+import { fetchLogs, parseLogsQuery } from "./logs.ts";
 import { fetchMetrics } from "./metrics.ts";
 import { isGrafanaConfigured } from "./prometheus.ts";
 import { fetchTelemetryOverview } from "./telemetry.ts";
@@ -47,11 +38,14 @@ export interface CreateAppOptions {
 
 function getDefaultCache(): CacheLike | null {
     if (typeof caches === "undefined") return null;
-    const storage = caches as unknown as { default?: CacheLike; };
+    const storage = caches as unknown as { default?: CacheLike };
     return storage.default ?? null;
 }
 
-function scheduleBackground(c: { executionCtx?: { waitUntil(promise: Promise<unknown>): void; }; }, work: Promise<unknown>): void {
+function scheduleBackground(
+    c: { executionCtx?: { waitUntil(promise: Promise<unknown>): void } },
+    work: Promise<unknown>,
+): void {
     const safe = work.catch(() => {});
     try {
         c.executionCtx?.waitUntil(safe);
@@ -61,7 +55,7 @@ function scheduleBackground(c: { executionCtx?: { waitUntil(promise: Promise<unk
 }
 
 export function createApp(options?: CreateAppOptions) {
-    const app = new Hono<{ Bindings: WorkerEnv; Variables: AppVariables; }>();
+    const app = new Hono<{ Bindings: WorkerEnv; Variables: AppVariables }>();
     const nowMs = options?.nowMs ?? (() => Date.now());
 
     function resolveWorkspaceStore(env: WorkerEnv): WorkspaceStore | null {
@@ -79,7 +73,7 @@ export function createApp(options?: CreateAppOptions) {
     });
 
     // Public liveness probe outside /api/* so Cloudflare Access can gate 100% of /api/* cleanly.
-    app.get("/healthz", c => {
+    app.get("/healthz", (c) => {
         return c.json({ ok: true, service: "hsin19" }, 200, { "Cache-Control": "no-store" });
     });
 
@@ -96,7 +90,7 @@ export function createApp(options?: CreateAppOptions) {
         await next();
     });
 
-    app.get("/api/session", c => {
+    app.get("/api/session", (c) => {
         const identity = c.get("identity");
         const body: SessionResponse = {
             email: identity.email,
@@ -111,11 +105,13 @@ export function createApp(options?: CreateAppOptions) {
         return c.json(body, 200, { "Cache-Control": "no-store" });
     });
 
-    app.get("/api/github/overview", async c => {
+    app.get("/api/github/overview", async (c) => {
         const forceRefresh = c.req.query("refresh") === "1";
         const edgeCache = options?.cache ?? getDefaultCache();
         const owner = c.env.GITHUB_OWNER?.trim() || "hsin19";
-        const cacheKey = new Request(`https://cache.internal/api/github/overview?owner=${encodeURIComponent(owner)}`);
+        const cacheKey = new Request(
+            `https://cache.internal/api/github/overview?owner=${encodeURIComponent(owner)}`,
+        );
 
         if (!forceRefresh && edgeCache) {
             try {
@@ -149,9 +145,10 @@ export function createApp(options?: CreateAppOptions) {
             scheduleBackground(c, edgeCache.put(cacheKey, cacheable));
         }
 
-        const browserCacheControl = data.status === "ok" && !forceRefresh
-            ? `private, max-age=${GITHUB_CACHE_TTL_SECONDS}`
-            : "no-store";
+        const browserCacheControl =
+            data.status === "ok" && !forceRefresh
+                ? `private, max-age=${GITHUB_CACHE_TTL_SECONDS}`
+                : "no-store";
 
         return new Response(payload, {
             status: 200,
@@ -162,7 +159,7 @@ export function createApp(options?: CreateAppOptions) {
         });
     });
 
-    app.get("/api/telemetry/overview", async c => {
+    app.get("/api/telemetry/overview", async (c) => {
         const data = await fetchTelemetryOverview(c.env, {
             fetchImpl: options?.fetchImpl,
             nowMs: nowMs(),
@@ -170,17 +167,18 @@ export function createApp(options?: CreateAppOptions) {
         return c.json(data, 200, { "Cache-Control": "no-store" });
     });
 
-    app.get("/api/telemetry/metrics", async c => {
+    app.get("/api/telemetry/metrics", async (c) => {
         const data = await fetchMetrics(c.env, {
             fetchImpl: options?.fetchImpl,
             nowMs: nowMs(),
         });
         // Browser cache only: it spares a dozen Grafana queries each time the Metrics tab is reopened.
-        const cacheControl = data.status === "ok" ? `private, max-age=${METRICS_CACHE_TTL_SECONDS}` : "no-store";
+        const cacheControl =
+            data.status === "ok" ? `private, max-age=${METRICS_CACHE_TTL_SECONDS}` : "no-store";
         return c.json(data, 200, { "Cache-Control": cacheControl });
     });
 
-    app.get("/api/telemetry/logs", async c => {
+    app.get("/api/telemetry/logs", async (c) => {
         const parsed = parseLogsQuery({
             serviceId: c.req.query("serviceId"),
             service: c.req.query("service"),
@@ -198,7 +196,7 @@ export function createApp(options?: CreateAppOptions) {
         return c.json(data, 200, { "Cache-Control": "no-store" });
     });
 
-    app.get("/api/workspace", async c => {
+    app.get("/api/workspace", async (c) => {
         const store = resolveWorkspaceStore(c.env);
         if (!store) {
             const body: WorkspaceResponse = {
@@ -218,10 +216,12 @@ export function createApp(options?: CreateAppOptions) {
         return c.json(body, 200, { "Cache-Control": "no-store" });
     });
 
-    app.put("/api/workspace/links", async c => {
+    app.put("/api/workspace/links", async (c) => {
         const store = resolveWorkspaceStore(c.env);
         if (!store) {
-            return c.json({ error: "Remote workspace storage is not configured" }, 501, { "Cache-Control": "no-store" });
+            return c.json({ error: "Remote workspace storage is not configured" }, 501, {
+                "Cache-Control": "no-store",
+            });
         }
         let body: unknown;
         try {
@@ -230,17 +230,23 @@ export function createApp(options?: CreateAppOptions) {
             return c.json({ error: "Invalid JSON payload" }, 400, { "Cache-Control": "no-store" });
         }
         if (!Array.isArray(body) || !body.every(isQuickLink)) {
-            return c.json({ error: "Expected an array of QuickLink items with http(s) URLs" }, 400, { "Cache-Control": "no-store" });
+            return c.json(
+                { error: "Expected an array of QuickLink items with http(s) URLs" },
+                400,
+                { "Cache-Control": "no-store" },
+            );
         }
         const sanitized = body.map(sanitizeQuickLink);
         await store.saveLinks(sanitized);
         return c.json({ ok: true, count: sanitized.length }, 200, { "Cache-Control": "no-store" });
     });
 
-    app.put("/api/workspace/note", async c => {
+    app.put("/api/workspace/note", async (c) => {
         const store = resolveWorkspaceStore(c.env);
         if (!store) {
-            return c.json({ error: "Remote workspace storage is not configured" }, 501, { "Cache-Control": "no-store" });
+            return c.json({ error: "Remote workspace storage is not configured" }, 501, {
+                "Cache-Control": "no-store",
+            });
         }
         let body: unknown;
         try {
@@ -249,13 +255,15 @@ export function createApp(options?: CreateAppOptions) {
             return c.json({ error: "Invalid JSON payload" }, 400, { "Cache-Control": "no-store" });
         }
         if (!isScratchpadNote(body)) {
-            return c.json({ error: "Expected a ScratchpadNote object" }, 400, { "Cache-Control": "no-store" });
+            return c.json({ error: "Expected a ScratchpadNote object" }, 400, {
+                "Cache-Control": "no-store",
+            });
         }
         await store.saveNote(sanitizeScratchpadNote(body));
         return c.json({ ok: true }, 200, { "Cache-Control": "no-store" });
     });
 
-    app.all("/api/*", c => c.json({ error: "Not found" }, 404, { "Cache-Control": "no-store" }));
+    app.all("/api/*", (c) => c.json({ error: "Not found" }, 404, { "Cache-Control": "no-store" }));
 
     return app;
 }

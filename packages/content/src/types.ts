@@ -1,4 +1,11 @@
-export type IconId = "finchie" | "homelab" | "hop" | "scout" | "seal" | "show-me-way" | "teams-gateway";
+export type IconId =
+    | "finchie"
+    | "homelab"
+    | "hop"
+    | "scout"
+    | "seal"
+    | "show-me-way"
+    | "teams-gateway";
 
 export type ProjectVisualId = "finchie" | "homelab" | "show-me-way" | "teams-gateway";
 

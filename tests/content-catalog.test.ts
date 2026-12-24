@@ -1,17 +1,7 @@
-import {
-    mkdirSync,
-    mkdtempSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-    afterEach,
-    describe,
-    expect,
-    it,
-} from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { validateContent } from "../packages/content/src/validate.ts";
 
 interface FixtureFiles {
@@ -112,10 +102,22 @@ function createCatalog(overrides: FixtureFiles = {}) {
     mkdirSync(iconsDir);
 
     writeFileSync(join(dataDir, "profile.json"), JSON.stringify(overrides.profile ?? validProfile));
-    writeFileSync(join(dataDir, "projects.json"), JSON.stringify(overrides.projects ?? validProjects));
-    writeFileSync(join(dataDir, "experience.json"), JSON.stringify(overrides.experience ?? validExperience));
-    writeFileSync(join(dataDir, "services.json"), JSON.stringify(overrides.services ?? validServices));
-    writeFileSync(join(dataDir, "service-scopes.json"), JSON.stringify(overrides.serviceScopes ?? validServiceScopes));
+    writeFileSync(
+        join(dataDir, "projects.json"),
+        JSON.stringify(overrides.projects ?? validProjects),
+    );
+    writeFileSync(
+        join(dataDir, "experience.json"),
+        JSON.stringify(overrides.experience ?? validExperience),
+    );
+    writeFileSync(
+        join(dataDir, "services.json"),
+        JSON.stringify(overrides.services ?? validServices),
+    );
+    writeFileSync(
+        join(dataDir, "service-scopes.json"),
+        JSON.stringify(overrides.serviceScopes ?? validServiceScopes),
+    );
 
     for (const icon of overrides.icons ?? ["seal", "demo"]) {
         writeFileSync(join(iconsDir, `${icon}.svg`), "<svg></svg>");
@@ -138,7 +140,9 @@ describe("content catalog integrity", () => {
 
     it("rejects missing icon assets referenced by featured projects or services", () => {
         const result = validateContent(createCatalog({ icons: ["seal"] }));
-        expect(result.errors).toContain('projects[0].featured.icon references missing icon "demo.svg"');
+        expect(result.errors).toContain(
+            'projects[0].featured.icon references missing icon "demo.svg"',
+        );
         expect(result.errors).toContain('services[0].icon references missing icon "demo.svg"');
     });
 
@@ -155,7 +159,9 @@ describe("content catalog integrity", () => {
             }),
         );
         expect(result.errors).toContain('projects[1].id duplicate "demo"');
-        expect(result.errors).toContain('projects[1].links[0].href must be a valid URL (got "not-a-url")');
+        expect(result.errors).toContain(
+            'projects[1].links[0].href must be a valid URL (got "not-a-url")',
+        );
     });
 
     it("requires links on public projects while allowing linkless closed-source entries", () => {
@@ -202,16 +208,45 @@ describe("content catalog integrity", () => {
         const result = validateContent(
             createCatalog({
                 services: [
-                    { ...validServices[0], scope: "lan", repo: "hsin19/site", probeJob: "bad|regex" },
+                    {
+                        ...validServices[0],
+                        scope: "lan",
+                        repo: "hsin19/site",
+                        probeJob: "bad|regex",
+                    },
                     { ...validServices[0], id: "site-2", probeJob: "dup-job" },
                     { ...validServices[0], id: "site-3", probeJob: "dup-job" },
-                    { ...validServices[0], id: "site-4", probeJob: undefined, probeMetric: "node_load1", healthUrl: "nope" },
+                    {
+                        ...validServices[0],
+                        id: "site-4",
+                        probeJob: undefined,
+                        probeMetric: "node_load1",
+                        healthUrl: "nope",
+                    },
                     { ...validServices[0], id: "site-5", href: undefined, showInHero: true },
-                    { ...validServices[0], id: "site-6", href: undefined, showInHero: false, probeJob: "ok", probeMetric: "up", logServices: ["site", "worker-*"] },
-                    { ...validServices[0], id: "site-7", probeJob: undefined, logServices: ["site", "worker-a", "w*", 'x"}'] },
+                    {
+                        ...validServices[0],
+                        id: "site-6",
+                        href: undefined,
+                        showInHero: false,
+                        probeJob: "ok",
+                        probeMetric: "up",
+                        logServices: ["site", "worker-*"],
+                    },
+                    {
+                        ...validServices[0],
+                        id: "site-7",
+                        probeJob: undefined,
+                        logServices: ["site", "worker-a", "w*", 'x"}'],
+                    },
                     { ...validServices[0], id: "site-8", probeJob: undefined, logServices: [] },
                     { ...validServices[0], id: "site-9", probeJob: undefined, logServices: "rest" },
-                    { ...validServices[0], id: "site-10", probeJob: undefined, logServices: "rest" },
+                    {
+                        ...validServices[0],
+                        id: "site-10",
+                        probeJob: undefined,
+                        logServices: "rest",
+                    },
                 ],
                 serviceScopes: {
                     ...validServiceScopes,
@@ -220,22 +255,36 @@ describe("content catalog integrity", () => {
             }),
         );
         expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
-        expect(result.errors).toContain("services[0].repo must be a GitHub repository name without the owner");
-        expect(result.errors).toContain('services[0].probeJob must contain only alphanumeric, "/", "_", or "-" characters');
+        expect(result.errors).toContain(
+            "services[0].repo must be a GitHub repository name without the owner",
+        );
+        expect(result.errors).toContain(
+            'services[0].probeJob must contain only alphanumeric, "/", "_", or "-" characters',
+        );
         expect(result.errors).toContain('services[2].probeJob duplicate "dup-job"');
-        expect(result.errors).toContain('services[3].probeMetric must be "probe_success", "up", or "target_info"');
+        expect(result.errors).toContain(
+            'services[3].probeMetric must be "probe_success", "up", or "target_info"',
+        );
         expect(result.errors).toContain("services[3].probeMetric requires a probeJob");
-        expect(result.errors.some(error => error.startsWith("services[3].healthUrl"))).toBe(true);
+        expect(result.errors.some((error) => error.startsWith("services[3].healthUrl"))).toBe(true);
         expect(result.errors).toContain("services[4].showInHero requires an href");
-        expect(result.errors.filter(error => error.startsWith("services[5]"))).toEqual([]);
+        expect(result.errors.filter((error) => error.startsWith("services[5]"))).toEqual([]);
         expect(result.errors).toContain('services[6].logServices "site" overlaps "site"');
         expect(result.errors).toContain('services[6].logServices "worker-a" overlaps "worker-*"');
         expect(result.errors).toContain('services[6].logServices "w*" overlaps "worker-*"');
-        expect(result.errors).toContain('services[6].logServices must contain only Loki service names, optionally ending in "*"');
-        expect(result.errors).toContain('services[7].logServices must be "rest" or a non-empty array');
-        expect(result.errors.filter(error => error.startsWith("services[8].logServices"))).toEqual([]);
+        expect(result.errors).toContain(
+            'services[6].logServices must contain only Loki service names, optionally ending in "*"',
+        );
+        expect(result.errors).toContain(
+            'services[7].logServices must be "rest" or a non-empty array',
+        );
+        expect(
+            result.errors.filter((error) => error.startsWith("services[8].logServices")),
+        ).toEqual([]);
         expect(result.errors).toContain('services[9].logServices "rest" overlaps "rest"');
-        expect(result.errors).toContain('service-scopes.homelab.state must be "standby" or "ready"');
+        expect(result.errors).toContain(
+            'service-scopes.homelab.state must be "standby" or "ready"',
+        );
         expect(result.errors).toContain("service-scopes.homelab.label must be a non-empty string");
     });
 });

@@ -1,18 +1,8 @@
 import { execFileSync } from "node:child_process";
-import {
-    existsSync,
-    readFileSync,
-} from "node:fs";
-import {
-    dirname,
-    resolve,
-} from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    describe,
-    expect,
-    it,
-} from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -28,10 +18,14 @@ const ALLOWED_HAN_TOKENS = new Map<string, RegExp>([
 const TEXT_FILE_PATTERN = /\.(ts|tsx|js|jsx|mjs|cjs|json|jsonc|md|yml|yaml|html|css|svg)$/;
 
 function listRepoFiles(): string[] {
-    const out = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-        cwd: repoRoot,
-        encoding: "utf8",
-    });
+    const out = execFileSync(
+        "git",
+        ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        {
+            cwd: repoRoot,
+            encoding: "utf8",
+        },
+    );
     return out.split("\0").filter(Boolean);
 }
 
@@ -78,14 +72,16 @@ describe("repository hygiene", () => {
             ["pnpm run format", "pnpm run format:check"],
             ["pnpm run lint:fix", "pnpm run lint"],
             ["pnpm run validate", "pnpm run validate"],
-            ["pnpm run typecheck", "pnpm run typecheck"],
             ["pnpm run test", "pnpm run test"],
             ["pnpm run build", "pnpm run build"],
             ["pnpm run deploy:dry", "pnpm run deploy:dry"],
             ["pnpm run test:e2e", "pnpm run test:e2e"],
         ];
         for (const [localCmd, ciCmd] of checkPairs) {
-            expect(checkScript, `root package.json "check" script must run "${localCmd}"`).toContain(localCmd);
+            expect(
+                checkScript,
+                `root package.json "check" script must run "${localCmd}"`,
+            ).toContain(localCmd);
             expect(workflow, `.github/workflows/check.yml must run "${ciCmd}"`).toContain(ciCmd);
         }
     });

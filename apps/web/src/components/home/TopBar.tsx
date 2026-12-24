@@ -1,9 +1,6 @@
 import { profile } from "@hsin19/content";
 import { Command } from "lucide-react";
-import {
-    useEffect,
-    useState,
-} from "react";
+import { useEffect, useState } from "react";
 import { fetchSession } from "../../services/admin-api.ts";
 import LiveClock from "../LiveClock.tsx";
 import { usePortal } from "../portal-context.tsx";
@@ -21,7 +18,7 @@ export default function TopBar() {
 
     useEffect(() => {
         let active = true;
-        void fetchSession().then(result => {
+        void fetchSession().then((result) => {
             if (active) setSignedIn(result.kind === "authenticated");
         });
         return () => {
@@ -36,7 +33,10 @@ export default function TopBar() {
                     href="#top"
                     className="group inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.14em] text-ink uppercase"
                 >
-                    <SealMark className="h-4 w-4 transition-transform duration-300 group-hover:rotate-6" decorative />
+                    <SealMark
+                        className="h-4 w-4 transition-transform duration-300 group-hover:rotate-6"
+                        decorative
+                    />
                     <span>{profile.handle}</span>
                 </a>
 
@@ -50,7 +50,7 @@ export default function TopBar() {
 
                 <div className="flex items-center gap-1 sm:gap-2">
                     <nav aria-label="Sections" className="hidden items-center gap-1 sm:flex">
-                        {NAV_ITEMS.map(item => (
+                        {NAV_ITEMS.map((item) => (
                             <a
                                 key={item.href}
                                 href={item.href}
@@ -61,7 +61,10 @@ export default function TopBar() {
                         ))}
                     </nav>
 
-                    <span className="mx-1 hidden h-3.5 w-px bg-white/12 sm:block" aria-hidden="true" />
+                    <span
+                        className="mx-1 hidden h-3.5 w-px bg-white/12 sm:block"
+                        aria-hidden="true"
+                    />
 
                     <button
                         type="button"
@@ -80,7 +83,10 @@ export default function TopBar() {
                             href="/admin"
                             className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-signal/50 hover:text-ink"
                         >
-                            <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
+                            <span
+                                className="h-1.5 w-1.5 rounded-full bg-signal"
+                                aria-hidden="true"
+                            />
                             <span>Admin</span>
                         </a>
                     )}

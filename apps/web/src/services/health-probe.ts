@@ -1,7 +1,4 @@
-import {
-    describeServiceScope,
-    type ServiceItem,
-} from "@hsin19/content";
+import { describeServiceScope, type ServiceItem } from "@hsin19/content";
 import type { ServiceHealth } from "../contracts/admin.ts";
 
 export interface HealthProbe {

@@ -63,7 +63,14 @@
       "Backup-gated upgrades, nightly encrypted backups to bucket-locked R2, and Grafana Cloud observability as code.",
       "Blast-radius-split SOPS + age keys: CI and the Mac mini cannot read each other's secrets."
     ],
-    "stack": ["Docker Compose", "OpenTofu", "Cloudflare", "SOPS + age", "GitHub Actions", "Grafana Alloy"],
+    "stack": [
+      "Docker Compose",
+      "OpenTofu",
+      "Cloudflare",
+      "SOPS + age",
+      "GitHub Actions",
+      "Grafana Alloy"
+    ],
     "year": 2026,
     "links": [],
     "private": true,
@@ -111,9 +118,7 @@
     ],
     "stack": ["GitHub Actions", "Dependabot", "CI/CD"],
     "year": 2026,
-    "links": [
-      { "label": "GitHub", "href": "https://github.com/hsin19/actions" }
-    ],
+    "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/actions" }],
     "resume": false
   },
   {
@@ -127,9 +132,7 @@
     ],
     "stack": ["TypeScript", "Hono", "Cloudflare Workers", "KV"],
     "year": 2026,
-    "links": [
-      { "label": "GitHub", "href": "https://github.com/hsin19/hop" }
-    ],
+    "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/hop" }],
     "resume": false
   },
   {
@@ -139,9 +142,7 @@
     "kicker": "One-command macOS and Ubuntu environment bootstrap.",
     "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
     "year": 2026,
-    "links": [
-      { "label": "GitHub", "href": "https://github.com/hsin19/dotfiles" }
-    ],
+    "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/dotfiles" }],
     "resume": false
   },
   {

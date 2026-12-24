@@ -1,7 +1,4 @@
-import type {
-    QuickLink,
-    ScratchpadNote,
-} from "./contracts.ts";
+import type { QuickLink, ScratchpadNote } from "./contracts.ts";
 
 export interface WorkspaceData {
     quickLinks: QuickLink[];
@@ -34,14 +31,16 @@ export function isSafeHttpUrl(raw: string): boolean {
 export function isQuickLink(value: unknown): value is QuickLink {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const item = value as Record<string, unknown>;
-    return typeof item.id === "string"
-        && item.id.length > 0
-        && typeof item.label === "string"
-        && item.label.length > 0
-        && typeof item.href === "string"
-        && isSafeHttpUrl(item.href)
-        && typeof item.createdAt === "string"
-        && (item.group === undefined || typeof item.group === "string");
+    return (
+        typeof item.id === "string" &&
+        item.id.length > 0 &&
+        typeof item.label === "string" &&
+        item.label.length > 0 &&
+        typeof item.href === "string" &&
+        isSafeHttpUrl(item.href) &&
+        typeof item.createdAt === "string" &&
+        (item.group === undefined || typeof item.group === "string")
+    );
 }
 
 export function sanitizeQuickLink(link: QuickLink): QuickLink {

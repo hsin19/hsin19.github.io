@@ -8,11 +8,11 @@ import showMeWayIcon from "@hsin19/content/icons/show-me-way.svg";
 import teamsGatewayIcon from "@hsin19/content/icons/teams-gateway.svg";
 
 export const ICONS: Record<IconId, string> = {
-    "finchie": finchieIcon,
-    "homelab": homelabIcon,
-    "hop": hopIcon,
-    "scout": scoutIcon,
-    "seal": sealIcon,
+    finchie: finchieIcon,
+    homelab: homelabIcon,
+    hop: hopIcon,
+    scout: scoutIcon,
+    seal: sealIcon,
     "show-me-way": showMeWayIcon,
     "teams-gateway": teamsGatewayIcon,
 };

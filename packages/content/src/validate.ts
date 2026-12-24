@@ -1,11 +1,5 @@
-import {
-    existsSync,
-    readFileSync,
-} from "node:fs";
-import {
-    dirname,
-    resolve,
-} from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const defaultRootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,7 +63,19 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             return;
         }
         const data = raw as Record<string, unknown>;
-        for (const key of ["name", "nativeName", "romanizedName", "handle", "role", "location", "coordinates", "timezone", "lead", "bio", "email"]) {
+        for (const key of [
+            "name",
+            "nativeName",
+            "romanizedName",
+            "handle",
+            "role",
+            "location",
+            "coordinates",
+            "timezone",
+            "lead",
+            "bio",
+            "email",
+        ]) {
             assertNonEmptyString(data[key], `profile.${key}`);
         }
         assertUrl(data.website, "profile.website");
@@ -117,7 +123,9 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             assertNonEmptyString(p?.kicker, `${label}.kicker`);
             if (p?.highlights !== undefined) {
                 if (!Array.isArray(p.highlights) || p.highlights.length === 0) {
-                    errors.push(`${label}.highlights must be a non-empty string array when provided`);
+                    errors.push(
+                        `${label}.highlights must be a non-empty string array when provided`,
+                    );
                 } else {
                     for (const [j, item] of p.highlights.entries()) {
                         assertNonEmptyString(item, `${label}.highlights[${j}]`);
@@ -131,7 +139,9 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
                 errors.push(`${label}.stack must be a non-empty string array`);
             }
             if (!Array.isArray(p?.links) || (p.links.length === 0 && p?.private !== true)) {
-                errors.push(`${label}.links must be a non-empty array (or set "private": true for a closed-source project)`);
+                errors.push(
+                    `${label}.links must be a non-empty array (or set "private": true for a closed-source project)`,
+                );
             } else {
                 for (const [j, link] of p.links.entries()) {
                     const l = link as Record<string, unknown>;
@@ -175,9 +185,12 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             if (item?.group !== undefined) assertNonEmptyString(item.group, `${label}.group`);
             const group = typeof item?.group === "string" ? item.group : undefined;
             if (group !== undefined && group !== previousGroup && endedGroups.has(group)) {
-                errors.push(`${label}.group "${group}" must sit next to the other entries of that group, or the timeline splits the tenure in two`);
+                errors.push(
+                    `${label}.group "${group}" must sit next to the other entries of that group, or the timeline splits the tenure in two`,
+                );
             }
-            if (previousGroup !== undefined && previousGroup !== group) endedGroups.add(previousGroup);
+            if (previousGroup !== undefined && previousGroup !== group)
+                endedGroups.add(previousGroup);
             previousGroup = group;
             assertNonEmptyString(item?.role, `${label}.role`);
             assertNonEmptyString(item?.start, `${label}.start`);
@@ -215,36 +228,57 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             if (s?.scope !== "public" && s?.scope !== "edge" && s?.scope !== "homelab") {
                 errors.push(`${label}.scope must be "public", "edge", or "homelab"`);
             }
-            if (typeof s?.repo !== "string" || !/^[\w.-]+$/.test(s.repo)) errors.push(`${label}.repo must be a GitHub repository name without the owner`);
+            if (typeof s?.repo !== "string" || !/^[\w.-]+$/.test(s.repo))
+                errors.push(`${label}.repo must be a GitHub repository name without the owner`);
             if (s?.healthUrl !== undefined) assertUrl(s.healthUrl, `${label}.healthUrl`);
             if (s?.probeMetric !== undefined) {
-                if (s.probeMetric !== "probe_success" && s.probeMetric !== "up" && s.probeMetric !== "target_info") {
-                    errors.push(`${label}.probeMetric must be "probe_success", "up", or "target_info"`);
+                if (
+                    s.probeMetric !== "probe_success" &&
+                    s.probeMetric !== "up" &&
+                    s.probeMetric !== "target_info"
+                ) {
+                    errors.push(
+                        `${label}.probeMetric must be "probe_success", "up", or "target_info"`,
+                    );
                 }
-                if (s.probeJob === undefined) errors.push(`${label}.probeMetric requires a probeJob`);
+                if (s.probeJob === undefined)
+                    errors.push(`${label}.probeMetric requires a probeJob`);
             }
             if (s?.probeJob !== undefined) {
                 if (!assertNonEmptyString(s.probeJob, `${label}.probeJob`)) {
                     // error already recorded
                 } else if (!/^[a-z0-9/_-]+$/i.test(s.probeJob)) {
-                    errors.push(`${label}.probeJob must contain only alphanumeric, "/", "_", or "-" characters`);
+                    errors.push(
+                        `${label}.probeJob must contain only alphanumeric, "/", "_", or "-" characters`,
+                    );
                 } else {
-                    if (probeJobs.has(s.probeJob)) errors.push(`${label}.probeJob duplicate "${s.probeJob}"`);
+                    if (probeJobs.has(s.probeJob))
+                        errors.push(`${label}.probeJob duplicate "${s.probeJob}"`);
                     probeJobs.add(s.probeJob);
                 }
             }
             if (s?.logServices !== undefined) {
-                const names: unknown[] = s.logServices === "rest" ? ["rest"] : Array.isArray(s.logServices) ? s.logServices : [];
-                if (names.length === 0) errors.push(`${label}.logServices must be "rest" or a non-empty array`);
+                const names: unknown[] =
+                    s.logServices === "rest"
+                        ? ["rest"]
+                        : Array.isArray(s.logServices)
+                          ? s.logServices
+                          : [];
+                if (names.length === 0)
+                    errors.push(`${label}.logServices must be "rest" or a non-empty array`);
                 for (const name of names) {
                     if (typeof name !== "string" || !/^[\w.\-:/@]+\*?$/.test(name)) {
-                        errors.push(`${label}.logServices must contain only Loki service names, optionally ending in "*"`);
+                        errors.push(
+                            `${label}.logServices must contain only Loki service names, optionally ending in "*"`,
+                        );
                         continue;
                     }
                     // Two services must not both claim a line.
-                    const covers = (a: string, b: string) => a === b || (a.endsWith("*") && b.startsWith(a.slice(0, -1)));
+                    const covers = (a: string, b: string) =>
+                        a === b || (a.endsWith("*") && b.startsWith(a.slice(0, -1)));
                     for (const other of logServices) {
-                        if (covers(name, other) || covers(other, name)) errors.push(`${label}.logServices "${name}" overlaps "${other}"`);
+                        if (covers(name, other) || covers(other, name))
+                            errors.push(`${label}.logServices "${name}" overlaps "${other}"`);
                     }
                     logServices.add(name);
                 }
@@ -282,7 +316,8 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
     return { errors, warnings };
 }
 
-const isEntrypoint = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isEntrypoint =
+    process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntrypoint) {
     const { errors, warnings } = validateContent();

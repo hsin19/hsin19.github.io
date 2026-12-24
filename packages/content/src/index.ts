@@ -22,10 +22,13 @@ export const services: ServiceItem[] = servicesData as ServiceItem[];
 export const serviceScopes: ServiceScopeMap = serviceScopesData as ServiceScopeMap;
 
 /** Every `logServices` pattern in the catalog; a name that matches none of them falls to `"rest"`. */
-export const listedLogServices: readonly string[] = services.flatMap(service => Array.isArray(service.logServices) ? service.logServices : []);
+export const listedLogServices: readonly string[] = services.flatMap((service) =>
+    Array.isArray(service.logServices) ? service.logServices : [],
+);
 
 export function ownsLogs(service: ServiceItem, name: string): boolean {
-    const matches = (pattern: string) => pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
+    const matches = (pattern: string) =>
+        pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
     if (service.logServices === "rest") return !listedLogServices.some(matches);
     return service.logServices?.some(matches) ?? false;
 }

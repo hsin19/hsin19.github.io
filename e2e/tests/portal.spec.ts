@@ -1,17 +1,17 @@
-import {
-    expect,
-    test,
-} from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test.describe("portal", () => {
-    test("user toggles the portal, filters real content, and switches between / and /admin", async ({ page }) => {
+    test("user toggles the portal, filters real content, and switches between / and /admin", async ({
+        page,
+    }) => {
         // Isolate from any local apps/web/.dev.vars so E2E never hits external GitHub APIs.
-        await page.route("**/api/session", route =>
+        await page.route("**/api/session", (route) =>
             route.fulfill({
                 status: 401,
                 contentType: "application/json",
                 body: JSON.stringify({ error: "Access sign-in required" }),
-            }));
+            }),
+        );
 
         await page.goto("/");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

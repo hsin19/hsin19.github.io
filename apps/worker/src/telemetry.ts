@@ -1,11 +1,5 @@
-import {
-    describeServiceScope,
-    services,
-} from "@hsin19/content";
-import type {
-    TelemetryOverviewResponse,
-    TelemetryServiceSummary,
-} from "./contracts.ts";
+import { describeServiceScope, services } from "@hsin19/content";
+import type { TelemetryOverviewResponse, TelemetryServiceSummary } from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
 import {
     describePromFailure,
@@ -17,7 +11,7 @@ import {
 const HEALTH_FETCH_TIMEOUT_MS = 5_000;
 
 function baselineServices(): TelemetryServiceSummary[] {
-    return services.map(service => {
+    return services.map((service) => {
         const baseline = describeServiceScope(service.scope);
         return {
             id: service.id,
@@ -47,12 +41,18 @@ async function isHealthy(url: string, fetchImpl: typeof fetch): Promise<boolean>
 
 /** Services off the homelab have no blackbox probe, so the Worker requests their public `healthUrl` itself. */
 async function checkPublicServices(fetchImpl: typeof fetch): Promise<TelemetryServiceSummary[]> {
-    const healthUrlById = new Map(services.flatMap(service => service.healthUrl && !service.probeJob ? [[service.id, service.healthUrl] as const] : []));
+    const healthUrlById = new Map(
+        services.flatMap((service) =>
+            service.healthUrl && !service.probeJob
+                ? [[service.id, service.healthUrl] as const]
+                : [],
+        ),
+    );
     return Promise.all(
-        baselineServices().map<Promise<TelemetryServiceSummary>>(async service => {
+        baselineServices().map<Promise<TelemetryServiceSummary>>(async (service) => {
             const url = healthUrlById.get(service.id);
             if (!url) return service;
-            return await isHealthy(url, fetchImpl)
+            return (await isHealthy(url, fetchImpl))
                 ? { ...service, state: "online", label: "ONLINE" }
                 : { ...service, state: "down", label: "DOWN" };
         }),
@@ -61,7 +61,7 @@ async function checkPublicServices(fetchImpl: typeof fetch): Promise<TelemetrySe
 
 export async function fetchTelemetryOverview(
     env: WorkerEnv,
-    options?: { fetchImpl?: typeof fetch; nowMs?: number; },
+    options?: { fetchImpl?: typeof fetch; nowMs?: number },
 ): Promise<TelemetryOverviewResponse> {
     const fetchImpl = options?.fetchImpl ?? fetch;
     const [publicServices, grafana] = await Promise.all([
@@ -72,7 +72,7 @@ export async function fetchTelemetryOverview(
     return {
         ...status,
         fetchedAt: new Date(options?.nowMs ?? Date.now()).toISOString(),
-        services: publicServices.map(service => ({ ...service, ...probes.get(service.id) })),
+        services: publicServices.map((service) => ({ ...service, ...probes.get(service.id) })),
     };
 }
 
@@ -111,7 +111,9 @@ async function fetchGrafanaProbes(env: WorkerEnv, fetchImpl: typeof fetch): Prom
 
     try {
         // Pair each job with its own metric: `up` is also 1 for a blackbox job whose probe is failing.
-        const query = [...jobsByMetric].map(([metric, jobs]) => `${metric}{job=~"${jobs.join("|")}"}`).join(" or ");
+        const query = [...jobsByMetric]
+            .map(([metric, jobs]) => `${metric}{job=~"${jobs.join("|")}"}`)
+            .join(" or ");
         const result = await queryPrometheus(env, fetchImpl, "query", { query });
 
         const samplesByService = new Map<string, number[]>();
@@ -136,8 +138,9 @@ async function fetchGrafanaProbes(env: WorkerEnv, fetchImpl: typeof fetch): Prom
                 probes.set(serviceId, { state: "no-data", label: "NO DATA" });
                 continue;
             }
-            const passing = samples.filter(v => v >= 1).length;
-            if (passing === samples.length) probes.set(serviceId, { state: "online", label: "ONLINE" });
+            const passing = samples.filter((v) => v >= 1).length;
+            if (passing === samples.length)
+                probes.set(serviceId, { state: "online", label: "ONLINE" });
             else if (passing === 0) probes.set(serviceId, { state: "down", label: "DOWN" });
             else probes.set(serviceId, { state: "degraded", label: "DEGRADED" });
         }

@@ -1,16 +1,5 @@
-import {
-    createRootRoute,
-    createRoute,
-    createRouter,
-    Link,
-    Outlet,
-} from "@tanstack/react-router";
-import {
-    lazy,
-    Suspense,
-    useEffect,
-    useState,
-} from "react";
+import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { PortalContext } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
 import HomePage from "./pages/HomePage.tsx";
@@ -32,7 +21,7 @@ function RootLayout() {
         const onKeyDown = (event: KeyboardEvent) => {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
                 event.preventDefault();
-                setIsOpen(prev => !prev);
+                setIsOpen((prev) => !prev);
             }
         };
 
@@ -57,11 +46,13 @@ function RootLayout() {
 function NotFoundView() {
     return (
         <main className="flex min-h-[100svh] flex-col items-center justify-center bg-void px-6 text-center">
-            <p className="font-mono text-xs tracking-[0.22em] text-signal uppercase">404 · Route Not Found</p>
-            <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink sm:text-7xl">Off the map.</h1>
-            <p className="mt-4 max-w-md text-sm text-ink-2">
-                That path does not exist here.
+            <p className="font-mono text-xs tracking-[0.22em] text-signal uppercase">
+                404 · Route Not Found
             </p>
+            <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink sm:text-7xl">
+                Off the map.
+            </h1>
+            <p className="mt-4 max-w-md text-sm text-ink-2">That path does not exist here.</p>
             <Link
                 to="/"
                 className="mt-8 border border-white/20 bg-ink px-5 py-2.5 font-mono text-xs font-medium tracking-wider text-void uppercase transition-colors hover:bg-signal"

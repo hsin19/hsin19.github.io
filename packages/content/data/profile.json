@@ -22,11 +22,29 @@
     },
     {
       "group": ".NET & Backend",
-      "items": ["ASP.NET Core", ".NET Framework", "EF Core / Dapper", ".NET Aspire", "Native AOT", "YARP", "gRPC"]
+      "items": [
+        "ASP.NET Core",
+        ".NET Framework",
+        "EF Core / Dapper",
+        ".NET Aspire",
+        "Native AOT",
+        "YARP",
+        "gRPC"
+      ]
     },
     {
       "group": "DevOps & SRE",
-      "items": ["Kubernetes (EKS)", "ArgoCD", "Vault", "GitLab CI", "GitHub Actions", "OpenTofu", "SOPS + age", "Docker", "Cloudflare Tunnel & Access"]
+      "items": [
+        "Kubernetes (EKS)",
+        "ArgoCD",
+        "Vault",
+        "GitLab CI",
+        "GitHub Actions",
+        "OpenTofu",
+        "SOPS + age",
+        "Docker",
+        "Cloudflare Tunnel & Access"
+      ]
     },
     {
       "group": "Observability",

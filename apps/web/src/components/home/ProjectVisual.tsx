@@ -7,7 +7,7 @@ interface ProjectVisualProps {
     meta: FeaturedProjectMeta;
 }
 
-function FlowDivider({ label, tint }: { label: string; tint: string; }) {
+function FlowDivider({ label, tint }: { label: string; tint: string }) {
     return (
         <div className="flex items-center justify-center gap-2 font-mono text-[10px] tracking-wider text-ink-3 uppercase">
             <span style={{ color: tint }}>↓</span>
@@ -17,16 +17,20 @@ function FlowDivider({ label, tint }: { label: string; tint: string; }) {
     );
 }
 
-function FinchieSchematic({ tint }: { tint: string; }) {
+function FinchieSchematic({ tint }: { tint: string }) {
     return (
         <div className="flex flex-col gap-2.5 font-mono">
             <div className="grid grid-cols-2 gap-2.5">
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">USER / AGENT</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        USER / AGENT
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Browser · CLI</span>
                 </div>
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">BANK EMAILS</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        BANK EMAILS
+                    </span>
                     <span className="mt-1 block text-xs text-ink">CF Email Worker</span>
                 </div>
             </div>
@@ -35,8 +39,12 @@ function FinchieSchematic({ tint }: { tint: string; }) {
 
             <div className="space-y-2 border border-dashed border-white/15 bg-void/40 p-3">
                 <div className="border bg-void/80 px-3.5 py-3" style={{ borderColor: `${tint}55` }}>
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">GO BACKEND</span>
-                    <span className="mt-1 block text-xs text-ink">API + Embedded SvelteKit PWA</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        GO BACKEND
+                    </span>
+                    <span className="mt-1 block text-xs text-ink">
+                        API + Embedded SvelteKit PWA
+                    </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 text-center text-[10px] tracking-wider text-ink-3 uppercase">
@@ -53,15 +61,26 @@ function FinchieSchematic({ tint }: { tint: string; }) {
                 <div className="grid grid-cols-2 gap-2.5">
                     <div className="min-w-0 border border-white/10 bg-void/80 p-3">
                         <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[10px] tracking-wider text-ink-3 uppercase">POSTGRESQL</span>
-                            <span className="shrink-0 text-[11px] font-medium" style={{ color: tint }}>Δ 0.00</span>
+                            <span className="text-[10px] tracking-wider text-ink-3 uppercase">
+                                POSTGRESQL
+                            </span>
+                            <span
+                                className="shrink-0 text-[11px] font-medium"
+                                style={{ color: tint }}
+                            >
+                                Δ 0.00
+                            </span>
                         </div>
                         <span className="mt-1 block text-xs text-ink">Originals + Ledger</span>
                     </div>
 
                     <div className="min-w-0 border border-white/10 bg-void/80 p-3">
-                        <span className="block text-[10px] tracking-wider text-ink-3 uppercase">PYTHON PARSER</span>
-                        <span className="mt-1 block text-xs text-ink">PDF / OCR · 8 Institutions</span>
+                        <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                            PYTHON PARSER
+                        </span>
+                        <span className="mt-1 block text-xs text-ink">
+                            PDF / OCR · 8 Institutions
+                        </span>
                     </div>
                 </div>
             </div>
@@ -74,7 +93,7 @@ function FinchieSchematic({ tint }: { tint: string; }) {
     );
 }
 
-function ShowMeWaySchematic({ tint }: { tint: string; }) {
+function ShowMeWaySchematic({ tint }: { tint: string }) {
     const stops = [
         { time: "08:30", title: "SHINJUKU → HAKONE", tag: "OFFLINE", highlight: true },
         { time: "12:15", title: "LOCAL DRIVER CARD", tag: "GEMINI UNDO", highlight: false },
@@ -89,7 +108,7 @@ function ShowMeWaySchematic({ tint }: { tint: string; }) {
                 </div>
 
                 <ol className="relative space-y-2 pl-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-white/15">
-                    {stops.map(stop => (
+                    {stops.map((stop) => (
                         <li
                             key={stop.time}
                             className="relative flex items-center justify-between gap-2 border border-white/10 bg-void/80 px-2.5 py-2.5 text-xs sm:gap-3 sm:px-3"
@@ -108,7 +127,9 @@ function ShowMeWaySchematic({ tint }: { tint: string; }) {
                             <span
                                 className="shrink-0 border px-1 py-0.5 text-[9px] tracking-wider sm:px-1.5"
                                 style={{
-                                    borderColor: stop.highlight ? `${tint}55` : "rgba(255,255,255,0.12)",
+                                    borderColor: stop.highlight
+                                        ? `${tint}55`
+                                        : "rgba(255,255,255,0.12)",
                                     color: stop.highlight ? tint : "#8b9490",
                                 }}
                             >
@@ -123,12 +144,16 @@ function ShowMeWaySchematic({ tint }: { tint: string; }) {
 
             <div className="grid grid-cols-2 gap-2.5">
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">GOOGLE DRIVE</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        GOOGLE DRIVE
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Fingerprint Sync</span>
                     <span className="mt-0.5 block text-[11px] text-ink-3">No silent overwrite</span>
                 </div>
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">CF WORKER SHARE</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        CF WORKER SHARE
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Ciphertext Only</span>
                     <span className="mt-0.5 block text-[11px] text-ink-3">#Key stays in URL</span>
                 </div>
@@ -137,27 +162,39 @@ function ShowMeWaySchematic({ tint }: { tint: string; }) {
     );
 }
 
-function TeamsGatewaySchematic({ tint }: { tint: string; }) {
+function TeamsGatewaySchematic({ tint }: { tint: string }) {
     const testLayers = ["Faked-Socket Unit", "SQLite + Postgres", "Daily Live Canary"];
 
     return (
         <div className="flex flex-col gap-2.5 font-mono">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3.5">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">PERSONAL TEAMS</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        PERSONAL TEAMS
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Trouter Channel</span>
                     <span className="mt-0.5 block text-[11px] text-ink-3">No official bot API</span>
                 </div>
 
-                <div className="flex flex-col items-center gap-0.5 px-1 text-xs" style={{ color: tint }}>
+                <div
+                    className="flex flex-col items-center gap-0.5 px-1 text-xs"
+                    style={{ color: tint }}
+                >
                     <span>──▶</span>
                     <span>◀──</span>
                 </div>
 
-                <div className="min-w-0 border bg-void/80 p-3.5" style={{ borderColor: `${tint}55` }}>
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">.NET GATEWAY</span>
+                <div
+                    className="min-w-0 border bg-void/80 p-3.5"
+                    style={{ borderColor: `${tint}55` }}
+                >
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        .NET GATEWAY
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Single-Writer Log</span>
-                    <span className="mt-0.5 block text-[11px]" style={{ color: tint }}>Aspire · OTel</span>
+                    <span className="mt-0.5 block text-[11px]" style={{ color: tint }}>
+                        Aspire · OTel
+                    </span>
                 </div>
             </div>
 
@@ -165,15 +202,21 @@ function TeamsGatewaySchematic({ tint }: { tint: string; }) {
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">APIS & EVENTS</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        APIS & EVENTS
+                    </span>
                     <span className="mt-1 block text-xs text-ink">REST · SSE · HMAC</span>
                 </div>
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">SLACK RELAY</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        SLACK RELAY
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Native AOT · Edit/Del</span>
                 </div>
                 <div className="min-w-0 border border-white/10 bg-void/70 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">AGENTS / SDK</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        AGENTS / SDK
+                    </span>
                     <span className="mt-1 block text-xs text-ink">/mcp · Python</span>
                 </div>
             </div>
@@ -191,7 +234,7 @@ function TeamsGatewaySchematic({ tint }: { tint: string; }) {
     );
 }
 
-function HomelabSchematic({ tint }: { tint: string; }) {
+function HomelabSchematic({ tint }: { tint: string }) {
     const pipeline = ["git push", "validate", "runner deploy", "reconcile"];
     const pillars = [
         { label: "SECRETS", value: "Split SOPS + age" },
@@ -215,22 +258,33 @@ function HomelabSchematic({ tint }: { tint: string; }) {
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border border-dashed border-white/15 bg-void/40 p-3">
                 <div className="min-w-0 border border-white/10 bg-void/80 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">CF EDGE · 0 PORTS</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        CF EDGE · 0 PORTS
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Tunnel · WAF · Access</span>
                 </div>
 
-                <span className="px-0.5 text-xs" style={{ color: tint }}>→</span>
+                <span className="px-0.5 text-xs" style={{ color: tint }}>
+                    →
+                </span>
 
                 <div className="min-w-0 border border-white/10 bg-void/80 p-3">
-                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">MAC MINI HOST</span>
+                    <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                        MAC MINI HOST
+                    </span>
                     <span className="mt-1 block text-xs text-ink">Segmented Compose</span>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {pillars.map(pillar => (
-                    <div key={pillar.label} className="min-w-0 border border-white/10 bg-void/70 p-3">
-                        <span className="block text-[10px] tracking-wider text-ink-3 uppercase">{pillar.label}</span>
+                {pillars.map((pillar) => (
+                    <div
+                        key={pillar.label}
+                        className="min-w-0 border border-white/10 bg-void/70 p-3"
+                    >
+                        <span className="block text-[10px] tracking-wider text-ink-3 uppercase">
+                            {pillar.label}
+                        </span>
                         <span className="mt-1 block text-xs text-ink">{pillar.value}</span>
                     </div>
                 ))}
@@ -252,7 +306,7 @@ export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
     return (
         <div
             onPointerMove={onPointerMove}
-            onPointerLeave={() => setSpot(prev => ({ ...prev, active: false }))}
+            onPointerLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
             className="group relative flex flex-col justify-between overflow-hidden border border-white/[0.1] bg-surface p-5 transition-colors duration-300 hover:border-white/20 sm:p-6"
         >
             <div
@@ -267,10 +321,16 @@ export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
             <div className="relative z-10 mb-5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 items-center justify-center border border-white/12 bg-void p-2">
-                        <img src={ICONS[meta.icon]} alt={`${name} mark`} className="h-full w-full object-contain" />
+                        <img
+                            src={ICONS[meta.icon]}
+                            alt={`${name} mark`}
+                            className="h-full w-full object-contain"
+                        />
                     </span>
                     <div>
-                        <span className="block font-mono text-[10px] tracking-[0.18em] text-ink-3 uppercase">SYSTEM VIEW</span>
+                        <span className="block font-mono text-[10px] tracking-[0.18em] text-ink-3 uppercase">
+                            SYSTEM VIEW
+                        </span>
                         <span className="block font-mono text-xs text-ink">{name}</span>
                     </div>
                 </div>

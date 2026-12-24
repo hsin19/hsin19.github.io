@@ -1,35 +1,31 @@
 import { useGSAP } from "@gsap/react";
-import {
-    profile,
-    services,
-} from "@hsin19/content";
+import { profile, services } from "@hsin19/content";
 import gsap from "gsap";
-import {
-    ArrowDown,
-    ArrowUpRight,
-    FileDown,
-} from "lucide-react";
+import { ArrowDown, ArrowUpRight, FileDown } from "lucide-react";
 import { useRef } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import AmbientStage from "../../stage/AmbientStage.tsx";
 
 export default function HeroSection() {
     const sectionRef = useRef<HTMLElement>(null);
-    const heroServices = services.filter(service => service.showInHero);
+    const heroServices = services.filter((service) => service.showInHero);
 
-    useGSAP(() => {
-        const mm = gsap.matchMedia();
-        mm.add("(prefers-reduced-motion: no-preference)", () => {
-            gsap.from(".hero-stagger", {
-                y: 28,
-                opacity: 0,
-                duration: 0.85,
-                stagger: 0.08,
-                ease: "power3.out",
-                clearProps: "transform,opacity",
+    useGSAP(
+        () => {
+            const mm = gsap.matchMedia();
+            mm.add("(prefers-reduced-motion: no-preference)", () => {
+                gsap.from(".hero-stagger", {
+                    y: 28,
+                    opacity: 0,
+                    duration: 0.85,
+                    stagger: 0.08,
+                    ease: "power3.out",
+                    clearProps: "transform,opacity",
+                });
             });
-        });
-    }, { scope: sectionRef });
+        },
+        { scope: sectionRef },
+    );
 
     return (
         <section
@@ -42,8 +38,13 @@ export default function HeroSection() {
             <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-5 py-12 sm:px-8 sm:py-16">
                 <div className="hero-stagger flex flex-wrap items-center justify-between gap-4">
                     <div className="inline-flex items-center gap-2.5 font-mono text-[11px] tracking-[0.18em] text-ink-2 uppercase">
-                        <span className="animate-signal h-2 w-2 rounded-full bg-signal" aria-hidden="true" />
-                        <span>{profile.role} · {profile.location}</span>
+                        <span
+                            className="animate-signal h-2 w-2 rounded-full bg-signal"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            {profile.role} · {profile.location}
+                        </span>
                     </div>
                     <span className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
                         {profile.focus.join(" / ")}
@@ -83,7 +84,7 @@ export default function HeroSection() {
                                 <span className="text-signal/80">⌘K ANYWHERE</span>
                             </div>
                             <ul className="divide-y divide-white/[0.06]">
-                                {heroServices.map(service => (
+                                {heroServices.map((service) => (
                                     <li key={service.id}>
                                         <a
                                             href={service.href}
@@ -99,8 +100,12 @@ export default function HeroSection() {
                                                 />
                                             )}
                                             <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-sm font-medium text-ink">{service.name}</span>
-                                                <span className="block truncate font-mono text-[11px] text-ink-3">{service.note}</span>
+                                                <span className="block truncate text-sm font-medium text-ink">
+                                                    {service.name}
+                                                </span>
+                                                <span className="block truncate font-mono text-[11px] text-ink-3">
+                                                    {service.note}
+                                                </span>
                                             </span>
                                             <span className="border border-white/10 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] text-ink-3 uppercase">
                                                 {service.scope}

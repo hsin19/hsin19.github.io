@@ -1,7 +1,4 @@
-import {
-    defineConfig,
-    devices,
-} from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 // E2E smoke runs against the built SPA (`vite preview` on fixed port 6477).
 const BASE_URL = "http://localhost:6477";
@@ -21,7 +18,10 @@ export default defineConfig({
         contextOptions: { reducedMotion: "reduce" },
     },
     projects: [
-        { name: "desktop-chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+        {
+            name: "desktop-chromium",
+            use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+        },
         { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
     ],
     webServer: {

@@ -76,7 +76,13 @@ export interface GitHubOverviewResponse {
     failedRuns: GitHubFailedRun[];
 }
 
-export type TelemetryServiceState = "online" | "degraded" | "down" | "no-data" | "standby" | "ready";
+export type TelemetryServiceState =
+    | "online"
+    | "degraded"
+    | "down"
+    | "no-data"
+    | "standby"
+    | "ready";
 
 export interface TelemetryServiceSummary {
     id: string;
@@ -116,7 +122,7 @@ export interface MetricCard {
     detail: string;
     tone: MetricTone;
     /** `line` samples a level over time; `bars` are per-period totals that add up to `value`. */
-    trend?: { kind: "line" | "bars"; window: "24h" | "7d"; points: MetricPoint[]; };
+    trend?: { kind: "line" | "bars"; window: "24h" | "7d"; points: MetricPoint[] };
 }
 
 export interface MetricsResponse {
@@ -145,11 +151,19 @@ export interface WorkspaceResponse {
     note: ScratchpadNote;
 }
 
-export const LOG_LEVELS = ["critical", "error", "warn", "info", "debug", "trace", "unknown"] as const;
-export type LogLevel = typeof LOG_LEVELS[number];
+export const LOG_LEVELS = [
+    "critical",
+    "error",
+    "warn",
+    "info",
+    "debug",
+    "trace",
+    "unknown",
+] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
 
 export const LOG_RANGES = ["15m", "1h", "6h", "24h"] as const;
-export type LogRange = typeof LOG_RANGES[number];
+export type LogRange = (typeof LOG_RANGES)[number];
 
 /** Most lines one logs response carries (newest first). */
 export const LOG_ENTRY_LIMIT = 200;

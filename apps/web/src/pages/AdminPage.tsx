@@ -1,7 +1,4 @@
-import {
-    profile,
-    services,
-} from "@hsin19/content";
+import { profile, services } from "@hsin19/content";
 import { Link } from "@tanstack/react-router";
 import {
     Activity,
@@ -14,11 +11,7 @@ import {
     ScrollText,
     ShieldCheck,
 } from "lucide-react";
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import DevelopmentPanel from "../components/admin/DevelopmentPanel.tsx";
 import LogsPanel from "../components/admin/LogsPanel.tsx";
 import MetricsPanel from "../components/admin/MetricsPanel.tsx";
@@ -70,7 +63,7 @@ export default function AdminPage() {
     const { openPortal } = usePortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-    const selectedService = services.find(service => service.id === selectedServiceId) ?? null;
+    const selectedService = services.find((service) => service.id === selectedServiceId) ?? null;
     const [authState, setAuthState] = useState<AuthState>("loading");
     const [authReason, setAuthReason] = useState("");
     const [session, setSession] = useState<SessionResponse | null>(null);
@@ -101,7 +94,7 @@ export default function AdminPage() {
     const noteTimerRef = useRef<number | null>(null);
     const noteGenRef = useRef(0);
     const noteInFlightRef = useRef(false);
-    const queuedNoteRef = useRef<{ note: ScratchpadNote; gen: number; } | null>(null);
+    const queuedNoteRef = useRef<{ note: ScratchpadNote; gen: number } | null>(null);
     const latestNoteRef = useRef<ScratchpadNote>({ content: "", updatedAt: "" });
 
     // Serialized links write queue (latest snapshot always wins; never overlaps PUTs).
@@ -203,9 +196,9 @@ export default function AdminPage() {
             // Recover a newer local draft if the previous session expired before syncing.
             const localBackup = localNoteBackupRef.current;
             if (
-                localBackup.updatedAt
-                && localBackup.content !== wsRes.data.note.content
-                && isNewerIso(localBackup.updatedAt, wsRes.data.note.updatedAt)
+                localBackup.updatedAt &&
+                localBackup.content !== wsRes.data.note.content &&
+                isNewerIso(localBackup.updatedAt, wsRes.data.note.updatedAt)
             ) {
                 setNote(localBackup);
                 latestNoteRef.current = localBackup;
@@ -241,7 +234,7 @@ export default function AdminPage() {
                 return;
             }
             if (res.data.status === "error") {
-                setGithub(prev => {
+                setGithub((prev) => {
                     if (prev?.status === "ok") {
                         setGithubError(res.data.message ?? "GitHub refresh failed");
                         return prev;
@@ -359,7 +352,7 @@ export default function AdminPage() {
     const handleRefresh = async () => {
         if (authState === "loading" || cloudLoading) return;
         if (authState === "authenticated") {
-            setRefreshCount(count => count + 1);
+            setRefreshCount((count) => count + 1);
             await loadCloudData(true);
             return;
         }
@@ -420,7 +413,8 @@ export default function AdminPage() {
         void drainNoteQueue();
     };
 
-    const panelSession = authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
+    const panelSession =
+        authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
 
     return (
         <div className="min-h-[100svh] bg-void text-ink">
@@ -450,8 +444,8 @@ export default function AdminPage() {
                                     authState === "authenticated"
                                         ? "bg-signal"
                                         : authState === "unauthenticated"
-                                        ? "bg-seal"
-                                        : "bg-amber-400"
+                                          ? "bg-seal"
+                                          : "bg-amber-400"
                                 }`}
                                 aria-hidden="true"
                             />
@@ -459,10 +453,10 @@ export default function AdminPage() {
                                 {authState === "authenticated" && session
                                     ? session.email
                                     : authState === "unauthenticated"
-                                    ? "SIGN IN REQUIRED"
-                                    : authState === "offline"
-                                    ? "LOCAL PREVIEW"
-                                    : "CHECKING..."}
+                                      ? "SIGN IN REQUIRED"
+                                      : authState === "offline"
+                                        ? "LOCAL PREVIEW"
+                                        : "CHECKING..."}
                             </span>
                         </span>
                     </div>
@@ -476,7 +470,9 @@ export default function AdminPage() {
                                 aria-label="Refresh data"
                                 className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <RefreshCw className={`h-3 w-3 ${cloudLoading ? "animate-spin text-signal" : ""}`} />
+                                <RefreshCw
+                                    className={`h-3 w-3 ${cloudLoading ? "animate-spin text-signal" : ""}`}
+                                />
                                 <span className="hidden sm:inline">Refresh</span>
                             </button>
                         )}
@@ -502,12 +498,11 @@ export default function AdminPage() {
                             Sign in required
                         </h2>
                         <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                            This page and its APIs are protected by Cloudflare Access. Sign in with an authorized account to continue.
+                            This page and its APIs are protected by Cloudflare Access. Sign in with
+                            an authorized account to continue.
                         </p>
                         {authReason && (
-                            <p className="mt-3 font-mono text-[11px] text-ink-3">
-                                {authReason}
-                            </p>
+                            <p className="mt-3 font-mono text-[11px] text-ink-3">{authReason}</p>
                         )}
                         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                             <button
@@ -535,17 +530,25 @@ export default function AdminPage() {
                                     <span className="text-ink">{session.email}</span>
                                     <span className="text-white/20">/</span>
                                     <span className="text-ink-3 uppercase">
-                                        {session.authMode === "cloudflare-access" ? "Cloudflare Access" : "Local Dev Bypass"}
+                                        {session.authMode === "cloudflare-access"
+                                            ? "Cloudflare Access"
+                                            : "Local Dev Bypass"}
                                     </span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.1em] uppercase">
-                                    <span className={`border px-2 py-0.5 ${session.integrations.github ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}>
+                                    <span
+                                        className={`border px-2 py-0.5 ${session.integrations.github ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
+                                    >
                                         GitHub {session.integrations.github ? "ON" : "OFF"}
                                     </span>
-                                    <span className={`border px-2 py-0.5 ${session.integrations.grafana ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}>
+                                    <span
+                                        className={`border px-2 py-0.5 ${session.integrations.grafana ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
+                                    >
                                         Grafana {session.integrations.grafana ? "ON" : "OFF"}
                                     </span>
-                                    <span className={`border px-2 py-0.5 ${session.integrations.workspace ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}>
+                                    <span
+                                        className={`border px-2 py-0.5 ${session.integrations.workspace ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
+                                    >
                                         Sync {session.integrations.workspace ? "ON" : "LOCAL"}
                                     </span>
                                 </div>
@@ -555,12 +558,25 @@ export default function AdminPage() {
                         <ServiceStrip
                             telemetry={telemetry}
                             localHealth={localHealth}
-                            error={telemetryError ?? (telemetry?.status === "error" ? telemetry.message ?? "Grafana request failed" : null)}
+                            error={
+                                telemetryError ??
+                                (telemetry?.status === "error"
+                                    ? (telemetry.message ?? "Grafana request failed")
+                                    : null)
+                            }
                             selectedId={selectedServiceId}
-                            onSelect={TABS.some(item => item.id === tab && item.byService) ? setSelectedServiceId : null}
+                            onSelect={
+                                TABS.some((item) => item.id === tab && item.byService)
+                                    ? setSelectedServiceId
+                                    : null
+                            }
                         />
 
-                        <div role="tablist" aria-label="Admin sections" className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3">
+                        <div
+                            role="tablist"
+                            aria-label="Admin sections"
+                            className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3"
+                        >
                             {TABS.map(({ id, label, icon: Icon }) => (
                                 <button
                                     key={id}
@@ -602,11 +618,21 @@ export default function AdminPage() {
                                 />
                             )}
 
-                            {tab === "logs" && <LogsPanel session={panelSession} selected={selectedService} onUnauthenticated={requireSignIn} />}
+                            {tab === "logs" && (
+                                <LogsPanel
+                                    session={panelSession}
+                                    selected={selectedService}
+                                    onUnauthenticated={requireSignIn}
+                                />
+                            )}
 
                             {tab === "workspace" && (
                                 <WorkspacePanel
-                                    storageLabel={usingRemoteStore ? "Synced remotely" : "Local browser storage"}
+                                    storageLabel={
+                                        usingRemoteStore
+                                            ? "Synced remotely"
+                                            : "Local browser storage"
+                                    }
                                     loading={workspaceLoading}
                                     loadError={workspaceLoadError}
                                     links={links}

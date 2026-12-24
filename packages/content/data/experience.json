@@ -15,7 +15,19 @@
       "Automated monthly tier payouts with ops review, replacing ~1,200 manual credits in 6 months — zero manual credits since launch, 100% reconciled on first run, and ops edit tier rules without a DBA.",
       "Proposed the internal Claude Code plugin marketplace and drove ~90% org-wide adoption (60+ colleagues, 94% repeat use) by shipping self-contained DB/ELK investigation skills that install straight from a Git marketplace."
     ],
-    "stack": ["C#", ".NET 10", "AWS", "Kubernetes", "ArgoCD", "Vault", "GitLab CI", "Kafka", "MySQL", "Redis", "ELK"],
+    "stack": [
+      "C#",
+      ".NET 10",
+      "AWS",
+      "Kubernetes",
+      "ArgoCD",
+      "Vault",
+      "GitLab CI",
+      "Kafka",
+      "MySQL",
+      "Redis",
+      "ELK"
+    ],
     "kind": "work",
     "resume": true
   },
@@ -34,7 +46,18 @@
       "Introduced a YARP API Gateway to modernize a legacy .NET system with React / Next.js, Docker, and GitLab CI/CD, and scaled data flow with Redis caching and Kafka streaming.",
       "Built end-to-end observability (OpenTelemetry, Prometheus, Grafana, Jaeger) plus unit, integration, and E2E test suites to speed up incident triage and stabilize releases."
     ],
-    "stack": ["C#", ".NET", "YARP", "React", "Docker", "GitLab CI", "Redis", "Kafka", "OpenTelemetry", "Grafana"],
+    "stack": [
+      "C#",
+      ".NET",
+      "YARP",
+      "React",
+      "Docker",
+      "GitLab CI",
+      "Redis",
+      "Kafka",
+      "OpenTelemetry",
+      "Grafana"
+    ],
     "kind": "work",
     "resume": true
   },
