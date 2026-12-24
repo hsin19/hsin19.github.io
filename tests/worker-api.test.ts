@@ -416,7 +416,7 @@ describe("worker admin API", () => {
                         { metric: { job: "finchie-health", instance: "a" }, value: [1700000000, "1"] },
                         { metric: { job: "finchie-health", instance: "b" }, value: [1700000000, "0"] },
                         { metric: { job: "teams-gateway-health" }, value: [1700000000, "0"] },
-                        { metric: { job: "integrations/macos-node" }, value: [1700000000, "1"] },
+                        { metric: { job: "macos" }, value: [1700000000, "1"] },
                     ],
                 },
             });
@@ -433,7 +433,7 @@ describe("worker admin API", () => {
         const res = await app.request("http://localhost/api/telemetry/overview", {}, env);
         expect(res.status).toBe(200);
         expect(capturedQuery).toBe(
-            'probe_success{job=~"finchie-health|teams-gateway-health"} or up{job=~"integrations/macos-node"} or target_info{job=~"scout/scout"}',
+            'probe_success{job=~"finchie-health|teams-gateway-health"} or target_info{job=~"macos|scout/scout"}',
         );
 
         const body = (await res.json()) as TelemetryOverviewResponse;
@@ -486,8 +486,8 @@ describe("worker admin API", () => {
 
         it("totals per-day buckets, splits cost by kind, and turns cards red at the homelab alert limits", async () => {
             const { res, body, queries, card } = await getMetrics({
-                "node_memory_internal_bytes": [ranged([[now - 1800, 80], [now, 96]])],
-                "node_filesystem_avail_bytes": [ranged([[now, 87]])],
+                "system_memory_utilization_ratio": [ranged([[now - 1800, 80], [now, 96]])],
+                "system_filesystem_usage_bytes": [ranged([[now, 87]])],
                 "homelab_backup_last_success": [
                     { metric: { backup: "finchie" }, value: [now, "3"] },
                     { metric: { backup: "teams-gateway" }, value: [now, "30"] },
@@ -521,7 +521,7 @@ describe("worker admin API", () => {
         it("does not present stale or failed queries as current or zero", async () => {
             const { body, card } = await getMetrics({
                 // The host went silent an hour ago: older points exist, but nothing at the end of the range.
-                "node_memory_internal_bytes": [ranged([[now - 7200, 70], [now - 3600, 71]])],
+                "system_memory_utilization_ratio": [ranged([[now - 7200, 70], [now - 3600, 71]])],
                 'status!="ok"': "fail",
                 "river_work_count_total": [ranged([[now, 70]])],
             });
