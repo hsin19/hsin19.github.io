@@ -1,13 +1,12 @@
 {
   "name": "@hsin19/web",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit"
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
@@ -36,7 +35,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "cf": "^1.1.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

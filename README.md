@@ -23,7 +23,9 @@ pnpm dev            # Start Vite + Cloudflare Worker on one origin (http://local
 pnpm resume         # Build only the PDF resume, into apps/resume/dist
 pnpm test           # Run Vitest content, resume, Worker API, and repo convention tests
 pnpm run test:e2e   # Run Playwright sociable E2E tests against the built app
-pnpm run check      # Format, lint, validate content, typecheck, tests, build, deploy dry-run, and E2E
+pnpm run check      # Format, lint + typecheck, validate content, tests, build, deploy dry-run, and E2E
 ```
+
+[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the pre-commit hook. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`. Upgrade it with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
 
 `pnpm dev` signs in to `/admin` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.

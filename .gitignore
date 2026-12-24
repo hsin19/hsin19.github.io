@@ -19,3 +19,5 @@ dist
 .playwright-mcp
 e2e/playwright-report
 e2e/test-results
+
+.vitest
