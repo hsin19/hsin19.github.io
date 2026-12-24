@@ -16,29 +16,32 @@ import {
 
 const HOUR = 3_600;
 const DAY = 24 * HOUR;
-/** How often alloy scrapes and services push OTLP metrics. */
+/** How often alloy scrapes and otelcol and the services push OTLP metrics. */
 const SAMPLE_INTERVAL = 60;
 
 // Critical limits mirror the Grafana alert rules in homelab (memory-high, disk-low, backup-stale), so a red card means
 // an alert is firing or about to. Warn limits are only an early hint.
-const MEMORY_PERCENT = { warn: 90, critical: 95 };
+// Under load, otelcol's "used" memory reads about 5 points below what node_exporter's did: it counts all inactive memory as unused.
+const MEMORY_PERCENT = { warn: 85, critical: 90 };
 const DISK_PERCENT = { warn: 85, critical: 90 };
 const BACKUP_HOURS = { warn: 26, critical: 26 };
 
-const HOST = 'job="integrations/macos-node"';
+// The Mac mini itself, pushed by the OpenTelemetry Collector (homelab's otelcol/).
+const HOST = 'job="macos"';
 const DATA_VOLUME = `${HOST}, mountpoint="/System/Volumes/Data"`;
 const SCOUT_COST = "scout_agent_cost_usd_total";
 
 const QUERIES = {
-    memory: range(
-        `100 * max((node_memory_internal_bytes{${HOST}} - node_memory_purgeable_bytes{${HOST}} + node_memory_wired_bytes{${HOST}} + node_memory_compressed_bytes{${HOST}}) / node_memory_total_bytes{${HOST}})`,
+    memory: range(`100 * max(system_memory_utilization_ratio{${HOST}, state="used"})`, DAY, HOUR / 2),
+    // Not system_filesystem_utilization_ratio: it ignores the "reserved" space other APFS volumes take and reads too low.
+    disk: range(`100 * (1 - sum(system_filesystem_usage_bytes{${DATA_VOLUME}, state="free"}) / sum(system_filesystem_usage_bytes{${DATA_VOLUME}}))`, 7 * DAY, 6 * HOUR),
+    cpu: range(
+        `100 * (1 - sum(rate(system_cpu_time_seconds_total{${HOST}, state="idle"}[30m])) / sum(rate(system_cpu_time_seconds_total{${HOST}}[30m])))`,
         DAY,
         HOUR / 2,
     ),
-    disk: range(`100 * max(1 - node_filesystem_avail_bytes{${DATA_VOLUME}} / node_filesystem_size_bytes{${DATA_VOLUME}})`, 7 * DAY, 6 * HOUR),
-    cpu: range(`100 * (1 - avg(rate(node_cpu_seconds_total{${HOST}, mode="idle"}[30m])))`, DAY, HOUR / 2),
-    uptimeDays: instant(`(time() - max(node_boot_time_seconds{${HOST}})) / 86400`),
-    backupHours: instant(`(time() - max by (backup) (homelab_backup_last_success_timestamp_seconds{${HOST}})) / 3600`),
+    uptimeDays: instant(`max(system_uptime_seconds{${HOST}}) / 86400`),
+    backupHours: instant(`(time() - max by (backup) (homelab_backup_last_success_seconds{${HOST}})) / 3600`),
     tunnelRequests: counterBuckets('cloudflared_tunnel_total_requests{job="cloudflared"}', 24, HOUR),
     tunnelErrors: counterBuckets('cloudflared_tunnel_request_errors{job="cloudflared"}', 24, HOUR),
     // Not increase(): every scout restart starts a new series (new `instance`) whose first sample already holds a cost,

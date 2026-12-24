@@ -54,8 +54,8 @@
     "scope": "homelab",
     "showInHero": false,
     "repo": "homelab",
-    "probeJob": "integrations/macos-node",
-    "probeMetric": "up",
+    "probeJob": "macos",
+    "probeMetric": "target_info",
     "logServices": "rest"
   },
   {
