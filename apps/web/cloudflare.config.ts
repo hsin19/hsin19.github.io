@@ -1,7 +1,4 @@
-import {
-    bindings,
-    defineConfig,
-} from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 
 // Single Worker serves both the SPA static assets and /api/* + /healthz on one origin.
 export default defineConfig(({ mode }) => ({
@@ -23,8 +20,12 @@ export default defineConfig(({ mode }) => ({
             // an Access-signed JWT plus the GITHUB_TOKEN / GRAFANA_READ_TOKEN secrets below.
             GITHUB_OWNER: bindings.text("hsin19"),
             CF_ACCESS_TEAM_DOMAIN: bindings.text("rough-river-510a.cloudflareaccess.com"),
-            CF_ACCESS_AUD: bindings.text("1b9291491921a957a1142dd5d6fad2d04138e720caf3a2e9e8c7ed2d0434fb26"),
-            GRAFANA_PROM_URL: bindings.text("https://prometheus-prod-49-prod-ap-northeast-0.grafana.net/api/prom"),
+            CF_ACCESS_AUD: bindings.text(
+                "1b9291491921a957a1142dd5d6fad2d04138e720caf3a2e9e8c7ed2d0434fb26",
+            ),
+            GRAFANA_PROM_URL: bindings.text(
+                "https://prometheus-prod-49-prod-ap-northeast-0.grafana.net/api/prom",
+            ),
             GRAFANA_PROM_USER: bindings.text("3699491"),
             GRAFANA_LOKI_URL: bindings.text("https://logs-prod-030.grafana.net"),
             GRAFANA_LOKI_USER: bindings.text("1845410"),
@@ -39,9 +40,9 @@ export default defineConfig(({ mode }) => ({
             // for localhost requests. Read from the shell because .dev.vars only supplies declared secrets.
             ...(mode === "development"
                 ? {
-                    DEV_AUTH_BYPASS: bindings.text(process.env.DEV_AUTH_BYPASS ?? "true"),
-                    DEV_AUTH_EMAIL: bindings.text(process.env.DEV_AUTH_EMAIL ?? ""),
-                }
+                      DEV_AUTH_BYPASS: bindings.text(process.env.DEV_AUTH_BYPASS ?? "true"),
+                      DEV_AUTH_EMAIL: bindings.text(process.env.DEV_AUTH_EMAIL ?? ""),
+                  }
                 : {}),
         },
         observability: {

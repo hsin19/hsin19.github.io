@@ -11,11 +11,20 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:
+      # Each vite-plus release is tied to exact vite (vite-plus-core) and vitest versions in the
+      # pnpm-workspace.yaml catalog. `vp migrate` moves them together, so these are never auto-merged.
+      # Listed first: a package joins the first group that matches it.
+      vite-plus-manual:
+        patterns:
+          - 'vite-plus'
+          - 'vite'
+          - 'vitest'
+          - '@voidzero-dev/*'
+          - '@vitest/*'
       react-vite:
         patterns:
           - 'react*'
           - '@vitejs/*'
-          - 'vite*'
           - '@rolldown/*'
           - '@babel/*'
           - 'babel-plugin-react-compiler'
@@ -33,6 +42,16 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+      # The group above only takes version updates; without this one, security updates to the same
+      # packages would land in `security` and auto-merge.
+      vite-plus-security-manual:
+        applies-to: security-updates
+        patterns:
+          - 'vite-plus'
+          - 'vite'
+          - 'vitest'
+          - '@voidzero-dev/*'
+          - '@vitest/*'
       # Bundle security updates per ecosystem into a single PR.
       security:
         applies-to: security-updates

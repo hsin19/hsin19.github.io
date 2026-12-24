@@ -2,8 +2,10 @@
 
 @theme {
     --font-display: "Syne Variable", "Syne", "Noto Sans TC", sans-serif;
-    --font-sans: "Instrument Sans Variable", "Instrument Sans", "PingFang TC", "Noto Sans TC", sans-serif;
-    --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-sans:
+        "Instrument Sans Variable", "Instrument Sans", "PingFang TC", "Noto Sans TC", sans-serif;
+    --font-mono:
+        "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
     --color-void: #060708;
     --color-surface: #0c0f12;
@@ -64,7 +66,8 @@
 }
 
 @keyframes signal-pulse {
-    0%, 100% {
+    0%,
+    100% {
         opacity: 1;
         transform: scale(1);
     }

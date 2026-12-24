@@ -1,15 +1,6 @@
-import {
-    ArrowUpRight,
-    Check,
-    Copy,
-    Plus,
-    Trash2,
-} from "lucide-react";
+import { ArrowUpRight, Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type {
-    QuickLink,
-    ScratchpadNote,
-} from "../../contracts/admin.ts";
+import type { QuickLink, ScratchpadNote } from "../../contracts/admin.ts";
 
 export type NoteSaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -100,7 +91,7 @@ export default function WorkspacePanel({
     };
 
     const handleRemoveLink = (id: string) => {
-        onSaveLinks(links.filter(item => item.id !== id));
+        onSaveLinks(links.filter((item) => item.id !== id));
     };
 
     const handleNoteChange = (content: string) => {
@@ -136,7 +127,9 @@ export default function WorkspacePanel({
         return (
             <section className="flex flex-wrap items-center justify-between gap-4 border border-seal/40 bg-surface p-6 font-mono text-xs">
                 <div className="space-y-1">
-                    <p className="tracking-[0.12em] text-ink uppercase">Failed to load synced workspace</p>
+                    <p className="tracking-[0.12em] text-ink uppercase">
+                        Failed to load synced workspace
+                    </p>
                     <p className="text-seal">{loadError}</p>
                 </div>
                 <button
@@ -165,7 +158,7 @@ export default function WorkspacePanel({
                     <button
                         type="button"
                         onClick={() => {
-                            setShowAdd(prev => !prev);
+                            setShowAdd((prev) => !prev);
                             setFormError("");
                         }}
                         className="inline-flex items-center gap-1 border border-white/15 bg-void px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-ink uppercase transition-colors hover:border-signal/60 hover:text-signal"
@@ -189,13 +182,16 @@ export default function WorkspacePanel({
                 )}
 
                 {showAdd && (
-                    <form onSubmit={handleAddLink} className="space-y-3 border-b border-white/[0.08] bg-void/60 p-4">
+                    <form
+                        onSubmit={handleAddLink}
+                        className="space-y-3 border-b border-white/[0.08] bg-void/60 p-4"
+                    >
                         <div className="grid gap-2.5 sm:grid-cols-3">
                             <input
                                 type="text"
                                 aria-label="Bookmark label"
                                 value={newLabel}
-                                onChange={event => setNewLabel(event.target.value)}
+                                onChange={(event) => setNewLabel(event.target.value)}
                                 placeholder="Label (e.g. Grafana)"
                                 className="border border-white/12 bg-surface px-3 py-2 font-mono text-xs text-ink placeholder:text-ink-3 focus:border-signal focus:outline-none"
                             />
@@ -203,7 +199,7 @@ export default function WorkspacePanel({
                                 type="text"
                                 aria-label="Bookmark URL"
                                 value={newHref}
-                                onChange={event => setNewHref(event.target.value)}
+                                onChange={(event) => setNewHref(event.target.value)}
                                 placeholder="https://..."
                                 className="border border-white/12 bg-surface px-3 py-2 font-mono text-xs text-ink placeholder:text-ink-3 focus:border-signal focus:outline-none"
                             />
@@ -211,12 +207,14 @@ export default function WorkspacePanel({
                                 type="text"
                                 aria-label="Bookmark tag"
                                 value={newGroup}
-                                onChange={event => setNewGroup(event.target.value)}
+                                onChange={(event) => setNewGroup(event.target.value)}
                                 placeholder="Tag (optional)"
                                 className="border border-white/12 bg-surface px-3 py-2 font-mono text-xs text-ink placeholder:text-ink-3 focus:border-signal focus:outline-none"
                             />
                         </div>
-                        {formError && <p className="font-mono text-[11px] text-seal">{formError}</p>}
+                        {formError && (
+                            <p className="font-mono text-[11px] text-seal">{formError}</p>
+                        )}
                         <div className="flex justify-end">
                             <button
                                 type="submit"
@@ -234,7 +232,7 @@ export default function WorkspacePanel({
                     </p>
                 ) : (
                     <ul className="divide-y divide-white/[0.07]">
-                        {links.map(item => (
+                        {links.map((item) => (
                             <li
                                 key={item.id}
                                 className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-hover"
@@ -283,7 +281,9 @@ export default function WorkspacePanel({
                                 "Unsaved changes..."
                             ) : noteSaveStatus === "saving" ? (
                                 "Saving..."
-                            ) : noteSaveStatus === "error" ? <span className="text-seal">{noteSaveError ?? "Save failed"}</span> : savedTime ? (
+                            ) : noteSaveStatus === "error" ? (
+                                <span className="text-seal">{noteSaveError ?? "Save failed"}</span>
+                            ) : savedTime ? (
                                 `Saved ${savedTime}`
                             ) : (
                                 "Auto-saves while typing"
@@ -305,7 +305,11 @@ export default function WorkspacePanel({
                             onClick={() => void handleCopyNote()}
                             className="inline-flex items-center gap-1 border border-white/12 px-2 py-1 font-mono text-[10px] tracking-[0.1em] text-ink-2 uppercase transition-colors hover:border-white/30 hover:text-ink"
                         >
-                            {copiedNote ? <Check className="h-3 w-3 text-signal" /> : <Copy className="h-3 w-3" />}
+                            {copiedNote ? (
+                                <Check className="h-3 w-3 text-signal" />
+                            ) : (
+                                <Copy className="h-3 w-3" />
+                            )}
                             <span>{copiedNote ? "Copied" : "Copy"}</span>
                         </button>
                         <button
@@ -320,7 +324,7 @@ export default function WorkspacePanel({
 
                 <textarea
                     value={note.content}
-                    onChange={event => handleNoteChange(event.target.value)}
+                    onChange={(event) => handleNoteChange(event.target.value)}
                     spellCheck={false}
                     aria-label="Personal scratchpad"
                     className="min-h-[320px] w-full resize-y bg-void/50 p-4 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-3 focus:outline-none"
@@ -328,7 +332,9 @@ export default function WorkspacePanel({
                 />
 
                 <div className="flex items-center justify-between border-t border-white/[0.08] px-4 py-2 font-mono text-[10px] tracking-[0.1em] text-ink-3 uppercase">
-                    <span>{lineCount} LINES · {note.content.length} CHARS</span>
+                    <span>
+                        {lineCount} LINES · {note.content.length} CHARS
+                    </span>
                     <span>PLAIN / MD</span>
                 </div>
             </section>

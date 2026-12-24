@@ -82,11 +82,11 @@ interface GraphQlPrNode {
     url: string;
     isDraft: boolean;
     updatedAt: string;
-    author: { login?: string; } | null;
+    author: { login?: string } | null;
     commits: {
         nodes: Array<{
             commit?: {
-                statusCheckRollup?: { state?: string; } | null;
+                statusCheckRollup?: { state?: string } | null;
             };
         }>;
     };
@@ -98,8 +98,8 @@ interface GraphQlIssueNode {
     title: string;
     url: string;
     updatedAt: string;
-    comments: { totalCount: number; };
-    labels: { nodes: Array<{ name: string; } | null>; };
+    comments: { totalCount: number };
+    labels: { nodes: Array<{ name: string } | null> };
 }
 
 interface GraphQlRepoNode {
@@ -107,8 +107,8 @@ interface GraphQlRepoNode {
     url: string;
     isPrivate: boolean;
     pushedAt: string | null;
-    pullRequests: { totalCount?: number; nodes: Array<GraphQlPrNode | null>; };
-    issues: { totalCount?: number; nodes: Array<GraphQlIssueNode | null>; };
+    pullRequests: { totalCount?: number; nodes: Array<GraphQlPrNode | null> };
+    issues: { totalCount?: number; nodes: Array<GraphQlIssueNode | null> };
 }
 
 interface GraphQlResponse {
@@ -119,7 +119,7 @@ interface GraphQlResponse {
             };
         } | null;
     };
-    errors?: Array<{ message: string; }>;
+    errors?: Array<{ message: string }>;
 }
 
 interface ActionsRunsResponse {
@@ -152,7 +152,11 @@ function mapCheckState(raw: string | undefined): CheckState {
 
 function isDependabotAuthor(login: string): boolean {
     const normalized = login.toLowerCase();
-    return normalized === "dependabot" || normalized === "dependabot[bot]" || normalized === "app/dependabot";
+    return (
+        normalized === "dependabot" ||
+        normalized === "dependabot[bot]" ||
+        normalized === "app/dependabot"
+    );
 }
 
 function formatUtcDate(ms: number): string {
@@ -182,7 +186,7 @@ function emptyOverview(
 
 export async function fetchGitHubOverview(
     env: WorkerEnv,
-    options?: { fetchImpl?: typeof fetch; nowMs?: number; },
+    options?: { fetchImpl?: typeof fetch; nowMs?: number },
 ): Promise<GitHubOverviewResponse> {
     const nowMs = options?.nowMs ?? Date.now();
     const fetchedAt = new Date(nowMs).toISOString();
@@ -200,8 +204,8 @@ export async function fetchGitHubOverview(
 
     const fetchImpl = options?.fetchImpl ?? fetch;
     const headers: Record<string, string> = {
-        "Authorization": `Bearer ${token}`,
-        "Accept": "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
         "User-Agent": GITHUB_USER_AGENT,
         "X-GitHub-Api-Version": "2022-11-28",
     };
@@ -215,7 +219,12 @@ export async function fetchGitHubOverview(
             signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
         });
         if (!res.ok) {
-            return emptyOverview(owner, fetchedAt, "error", `GitHub GraphQL returned HTTP ${res.status}`);
+            return emptyOverview(
+                owner,
+                fetchedAt,
+                "error",
+                `GitHub GraphQL returned HTTP ${res.status}`,
+            );
         }
         graphBody = (await res.json()) as GraphQlResponse;
     } catch (error) {
@@ -223,7 +232,7 @@ export async function fetchGitHubOverview(
     }
 
     if (graphBody.errors && graphBody.errors.length > 0) {
-        const detail = graphBody.errors.map(err => err.message).join("; ");
+        const detail = graphBody.errors.map((err) => err.message).join("; ");
         return emptyOverview(owner, fetchedAt, "error", `GitHub GraphQL error: ${detail}`);
     }
 
@@ -242,8 +251,12 @@ export async function fetchGitHubOverview(
     let totalOpenIssues = 0;
 
     for (const repo of recentRepos) {
-        const repoPrs = (repo.pullRequests?.nodes ?? []).filter((pr): pr is GraphQlPrNode => pr !== null);
-        const repoIssues = (repo.issues?.nodes ?? []).filter((issue): issue is GraphQlIssueNode => issue !== null);
+        const repoPrs = (repo.pullRequests?.nodes ?? []).filter(
+            (pr): pr is GraphQlPrNode => pr !== null,
+        );
+        const repoIssues = (repo.issues?.nodes ?? []).filter(
+            (issue): issue is GraphQlIssueNode => issue !== null,
+        );
         const openPrCount = repo.pullRequests?.totalCount ?? repoPrs.length;
         const openIssueCount = repo.issues?.totalCount ?? repoIssues.length;
         totalOpenPrs += openPrCount;
@@ -277,8 +290,11 @@ export async function fetchGitHubOverview(
 
         for (const issue of repoIssues) {
             const labels = (issue.labels?.nodes ?? [])
-                .filter((label): label is { name: string; } => label !== null && typeof label.name === "string")
-                .map(label => label.name);
+                .filter(
+                    (label): label is { name: string } =>
+                        label !== null && typeof label.name === "string",
+                )
+                .map((label) => label.name);
             issues.push({
                 id: issue.id,
                 number: issue.number,
@@ -295,7 +311,7 @@ export async function fetchGitHubOverview(
     const ciSinceDate = formatUtcDate(nowMs - CI_LOOKBACK_DAYS * 86_400_000);
     const reposToScan = recentRepos.slice(0, MAX_REPOS_FOR_CI_SCAN);
     const ciResults = await Promise.allSettled(
-        reposToScan.map(async repo => {
+        reposToScan.map(async (repo) => {
             const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo.name)}/actions/runs?status=failure&per_page=5&created=%3E%3D${ciSinceDate}`;
             const res = await fetchImpl(url, {
                 headers,
@@ -307,8 +323,8 @@ export async function fetchGitHubOverview(
             const body = (await res.json()) as ActionsRunsResponse;
             const runs = body.workflow_runs ?? [];
             return runs
-                .filter(run => run.conclusion === "failure" && run.html_url)
-                .map<GitHubFailedRun>(run => ({
+                .filter((run) => run.conclusion === "failure" && run.html_url)
+                .map<GitHubFailedRun>((run) => ({
                     id: run.id,
                     repo: repo.name,
                     workflowName: run.name || "Workflow",
@@ -331,9 +347,10 @@ export async function fetchGitHubOverview(
         }
     }
 
-    const ciScanWarning = failedCiScans > 0
-        ? `Actions scan failed for ${failedCiScans} of ${reposToScan.length} repositories (check PAT Actions: Read permission or rate limits).`
-        : undefined;
+    const ciScanWarning =
+        failedCiScans > 0
+            ? `Actions scan failed for ${failedCiScans} of ${reposToScan.length} repositories (check PAT Actions: Read permission or rate limits).`
+            : undefined;
 
     pullRequests.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
     issues.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));

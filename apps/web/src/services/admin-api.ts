@@ -11,18 +11,16 @@ import type {
 } from "../contracts/admin.ts";
 
 export type SessionProbeResult =
-    | { kind: "authenticated"; session: SessionResponse; }
-    | { kind: "unauthenticated"; reason: string; }
-    | { kind: "offline"; };
+    | { kind: "authenticated"; session: SessionResponse }
+    | { kind: "unauthenticated"; reason: string }
+    | { kind: "offline" };
 
 export type ApiResult<T> =
-    | { kind: "ok"; data: T; }
-    | { kind: "unauthenticated"; reason: string; }
-    | { kind: "error"; message: string; };
+    | { kind: "ok"; data: T }
+    | { kind: "unauthenticated"; reason: string }
+    | { kind: "error"; message: string };
 
-export type SaveResult =
-    | { ok: true; }
-    | { ok: false; unauthenticated?: boolean; error: string; };
+export type SaveResult = { ok: true } | { ok: false; unauthenticated?: boolean; error: string };
 
 function isJsonResponse(response: Response): boolean {
     const contentType = response.headers.get("content-type") ?? "";
@@ -32,7 +30,7 @@ function isJsonResponse(response: Response): boolean {
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
     if (isJsonResponse(response)) {
         try {
-            const body = (await response.json()) as { error?: string; };
+            const body = (await response.json()) as { error?: string };
             if (body.error) return body.error;
         } catch {
             // Fall through to status-based fallback.
@@ -41,7 +39,10 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
     return fallback;
 }
 
-async function fetchApiJson<T>(url: string, options?: { noStore?: boolean; cache?: RequestCache; }): Promise<ApiResult<T>> {
+async function fetchApiJson<T>(
+    url: string,
+    options?: { noStore?: boolean; cache?: RequestCache },
+): Promise<ApiResult<T>> {
     try {
         const response = await fetch(url, {
             credentials: "same-origin",
@@ -50,7 +51,10 @@ async function fetchApiJson<T>(url: string, options?: { noStore?: boolean; cache
             headers: { Accept: "application/json" },
         });
 
-        if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+        if (
+            response.type === "opaqueredirect" ||
+            (response.status >= 300 && response.status < 400)
+        ) {
             return { kind: "unauthenticated", reason: "Cloudflare Access session expired" };
         }
         if (response.status === 401 || response.status === 403) {
@@ -58,7 +62,10 @@ async function fetchApiJson<T>(url: string, options?: { noStore?: boolean; cache
             return { kind: "unauthenticated", reason };
         }
         if (!response.ok) {
-            const message = await readErrorMessage(response, `Request failed (HTTP ${response.status})`);
+            const message = await readErrorMessage(
+                response,
+                `Request failed (HTTP ${response.status})`,
+            );
             return { kind: "error", message };
         }
         if (!isJsonResponse(response)) {
@@ -81,7 +88,10 @@ export async function fetchSession(): Promise<SessionProbeResult> {
             headers: { Accept: "application/json" },
         });
 
-        if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+        if (
+            response.type === "opaqueredirect" ||
+            (response.status >= 300 && response.status < 400)
+        ) {
             return { kind: "unauthenticated", reason: "Cloudflare Access sign-in required" };
         }
 
@@ -102,7 +112,9 @@ export async function fetchSession(): Promise<SessionProbeResult> {
     }
 }
 
-export function fetchGitHubOverview(forceRefresh = false): Promise<ApiResult<GitHubOverviewResponse>> {
+export function fetchGitHubOverview(
+    forceRefresh = false,
+): Promise<ApiResult<GitHubOverviewResponse>> {
     const url = forceRefresh ? "/api/github/overview?refresh=1" : "/api/github/overview";
     return fetchApiJson<GitHubOverviewResponse>(url, { noStore: forceRefresh });
 }
@@ -113,7 +125,9 @@ export function fetchTelemetryOverview(): Promise<ApiResult<TelemetryOverviewRes
 
 /** `force` skips the browser cache and replaces what it holds. */
 export function fetchMetrics(force: boolean): Promise<ApiResult<MetricsResponse>> {
-    return fetchApiJson<MetricsResponse>("/api/telemetry/metrics", { cache: force ? "reload" : "default" });
+    return fetchApiJson<MetricsResponse>("/api/telemetry/metrics", {
+        cache: force ? "reload" : "default",
+    });
 }
 
 export function fetchLogs(filter: LogsQuery): Promise<ApiResult<LogsResponse>> {
@@ -122,14 +136,20 @@ export function fetchLogs(filter: LogsQuery): Promise<ApiResult<LogsResponse>> {
     if (filter.service) params.set("service", filter.service);
     if (filter.levels.length > 0) params.set("level", filter.levels.join(","));
     if (filter.search.trim()) params.set("q", filter.search.trim());
-    return fetchApiJson<LogsResponse>(`/api/telemetry/logs?${params.toString()}`, { noStore: true });
+    return fetchApiJson<LogsResponse>(`/api/telemetry/logs?${params.toString()}`, {
+        noStore: true,
+    });
 }
 
 export function fetchRemoteWorkspace(): Promise<ApiResult<WorkspaceResponse>> {
     return fetchApiJson<WorkspaceResponse>("/api/workspace", { noStore: true });
 }
 
-async function putWorkspace(url: string, payload: unknown, options?: { keepalive?: boolean; }): Promise<SaveResult> {
+async function putWorkspace(
+    url: string,
+    payload: unknown,
+    options?: { keepalive?: boolean },
+): Promise<SaveResult> {
     try {
         const response = await fetch(url, {
             method: "PUT",
@@ -139,8 +159,17 @@ async function putWorkspace(url: string, payload: unknown, options?: { keepalive
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
         });
-        if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400) || response.status === 401 || response.status === 403) {
-            return { ok: false, unauthenticated: true, error: "Session expired — sign in again to save" };
+        if (
+            response.type === "opaqueredirect" ||
+            (response.status >= 300 && response.status < 400) ||
+            response.status === 401 ||
+            response.status === 403
+        ) {
+            return {
+                ok: false,
+                unauthenticated: true,
+                error: "Session expired — sign in again to save",
+            };
         }
         if (response.status === 429) {
             return { ok: false, error: "Rate limited (HTTP 429) — retry shortly" };
@@ -155,10 +184,16 @@ async function putWorkspace(url: string, payload: unknown, options?: { keepalive
     }
 }
 
-export function saveRemoteLinks(links: QuickLink[], options?: { keepalive?: boolean; }): Promise<SaveResult> {
+export function saveRemoteLinks(
+    links: QuickLink[],
+    options?: { keepalive?: boolean },
+): Promise<SaveResult> {
     return putWorkspace("/api/workspace/links", links, options);
 }
 
-export function saveRemoteNote(note: ScratchpadNote, options?: { keepalive?: boolean; }): Promise<SaveResult> {
+export function saveRemoteNote(
+    note: ScratchpadNote,
+    options?: { keepalive?: boolean },
+): Promise<SaveResult> {
     return putWorkspace("/api/workspace/note", note, options);
 }

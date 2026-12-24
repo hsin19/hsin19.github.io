@@ -1,16 +1,7 @@
-import {
-    mkdirSync,
-    writeFileSync,
-} from "node:fs";
-import {
-    dirname,
-    resolve,
-} from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    renderResume,
-    RESUME_FILE_NAME,
-} from "./render.ts";
+import { renderResume, RESUME_FILE_NAME } from "./render.ts";
 
 const outFile = resolve(dirname(fileURLToPath(import.meta.url)), "../dist", RESUME_FILE_NAME);
 

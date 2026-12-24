@@ -1,10 +1,5 @@
 import { services } from "@hsin19/content";
-import type {
-    MetricCard,
-    MetricPoint,
-    MetricsResponse,
-    MetricTone,
-} from "./contracts.ts";
+import type { MetricCard, MetricPoint, MetricsResponse, MetricTone } from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
 import {
     describePromFailure,
@@ -32,17 +27,31 @@ const DATA_VOLUME = `${HOST}, mountpoint="/System/Volumes/Data"`;
 const SCOUT_COST = "scout_agent_cost_usd_total";
 
 const QUERIES = {
-    memory: range(`100 * max(system_memory_utilization_ratio{${HOST}, state="used"})`, DAY, HOUR / 2),
+    memory: range(
+        `100 * max(system_memory_utilization_ratio{${HOST}, state="used"})`,
+        DAY,
+        HOUR / 2,
+    ),
     // Not system_filesystem_utilization_ratio: it ignores the "reserved" space other APFS volumes take and reads too low.
-    disk: range(`100 * (1 - sum(system_filesystem_usage_bytes{${DATA_VOLUME}, state="free"}) / sum(system_filesystem_usage_bytes{${DATA_VOLUME}}))`, 7 * DAY, 6 * HOUR),
+    disk: range(
+        `100 * (1 - sum(system_filesystem_usage_bytes{${DATA_VOLUME}, state="free"}) / sum(system_filesystem_usage_bytes{${DATA_VOLUME}}))`,
+        7 * DAY,
+        6 * HOUR,
+    ),
     cpu: range(
         `100 * (1 - sum(rate(system_cpu_time_seconds_total{${HOST}, state="idle"}[30m])) / sum(rate(system_cpu_time_seconds_total{${HOST}}[30m])))`,
         DAY,
         HOUR / 2,
     ),
     uptimeDays: instant(`max(system_uptime_seconds{${HOST}}) / 86400`),
-    backupHours: instant(`(time() - max by (backup) (homelab_backup_last_success_seconds{${HOST}})) / 3600`),
-    tunnelRequests: counterBuckets('cloudflared_tunnel_total_requests{job="cloudflared"}', 24, HOUR),
+    backupHours: instant(
+        `(time() - max by (backup) (homelab_backup_last_success_seconds{${HOST}})) / 3600`,
+    ),
+    tunnelRequests: counterBuckets(
+        'cloudflared_tunnel_total_requests{job="cloudflared"}',
+        24,
+        HOUR,
+    ),
     tunnelErrors: counterBuckets('cloudflared_tunnel_request_errors{job="cloudflared"}', 24, HOUR),
     // Not increase(): every scout restart starts a new series (new `instance`) whose first sample already holds a cost,
     // and increase() only counts growth after the first sample. Take each instance's peak minus what it had a day before.
@@ -52,9 +61,15 @@ const QUERIES = {
         DAY,
     ),
     teamsMessages: counterBuckets('teams_gateway_messages_delivered_total{change="new"}', 7, DAY),
-    teamsPushP95: instant("histogram_quantile(0.95, sum by (le) (increase(teams_gateway_push_latency_seconds_bucket[7d])))"),
+    teamsPushP95: instant(
+        "histogram_quantile(0.95, sum by (le) (increase(teams_gateway_push_latency_seconds_bucket[7d])))",
+    ),
     finchieJobs: counterBuckets('river_work_count_total{job="finchie/finchie-backend"}', 7, DAY),
-    finchieFailures: counterBuckets('river_work_count_total{job="finchie/finchie-backend", status!="ok"}', 7, DAY),
+    finchieFailures: counterBuckets(
+        'river_work_count_total{job="finchie/finchie-backend", status!="ok"}',
+        7,
+        DAY,
+    ),
 } satisfies Record<string, QuerySpec>;
 
 type QueryName = keyof typeof QUERIES;
@@ -64,7 +79,7 @@ type QueryResults = Record<QueryName, PromSeries[] | null>;
 interface QuerySpec {
     query: string;
     /** Absent for instant queries. */
-    range?: { seconds: number; step: number; };
+    range?: { seconds: number; step: number };
 }
 
 function instant(query: string): QuerySpec {
@@ -108,37 +123,44 @@ function toPoints(series: PromSeries | undefined): MetricPoint[] {
 }
 
 /** Sums bucketed series into one, e.g. costs of every kind per day. Buckets without samples become 0 to keep bars aligned. */
-function mergePoints(name: QueryName, allSeries: PromSeries[] | null, nowSeconds: number): MetricPoint[] {
+function mergePoints(
+    name: QueryName,
+    allSeries: PromSeries[] | null,
+    nowSeconds: number,
+): MetricPoint[] {
     const { seconds, step } = (QUERIES[name] as QuerySpec).range!;
     const totals = new Map<string, number>();
     if (allSeries && allSeries.length > 0) {
-        for (let at = nowSeconds - seconds; at <= nowSeconds; at += step) totals.set(new Date(at * 1000).toISOString(), 0);
+        for (let at = nowSeconds - seconds; at <= nowSeconds; at += step)
+            totals.set(new Date(at * 1000).toISOString(), 0);
     }
     for (const point of (allSeries ?? []).flatMap(toPoints)) {
         totals.set(point.at, (totals.get(point.at) ?? 0) + point.value);
     }
-    return [...totals].map(([at, value]) => ({ at, value })).sort((a, b) => a.at.localeCompare(b.at));
+    return [...totals]
+        .map(([at, value]) => ({ at, value }))
+        .sort((a, b) => a.at.localeCompare(b.at));
 }
 
 function total(points: MetricPoint[]): number | null {
     return points.length === 0 ? null : points.reduce((sum, point) => sum + point.value, 0);
 }
 
-function toneAbove(value: number | null, limits: { warn: number; critical: number; }): MetricTone {
+function toneAbove(value: number | null, limits: { warn: number; critical: number }): MetricTone {
     if (value === null) return "normal";
     if (value > limits.critical) return "critical";
     return value > limits.warn ? "warn" : "normal";
 }
 
 /** A failure counter has no series until something fails, so no match means 0, but a failed query must not read as 0. */
-function countDetail(series: PromSeries[] | null, noun: string): { count: number; text: string; } {
+function countDetail(series: PromSeries[] | null, noun: string): { count: number; text: string } {
     if (series === null) return { count: 0, text: `${noun} unknown` };
     const count = Math.round(total(series.flatMap(toPoints)) ?? 0);
     return { count, text: `${count} ${noun}` };
 }
 
 function serviceName(id: string): string {
-    return services.find(service => service.id === id)?.name ?? id;
+    return services.find((service) => service.id === id)?.name ?? id;
 }
 
 function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
@@ -157,9 +179,11 @@ function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
     const uptimeDays = instantValue(results.uptimeDays?.[0]);
 
     const backups = (results.backupHours ?? [])
-        .flatMap(series => {
+        .flatMap((series) => {
             const hours = instantValue(series);
-            return hours === null ? [] : [{ name: serviceName(series.metric?.backup ?? "unknown"), hours }];
+            return hours === null
+                ? []
+                : [{ name: serviceName(series.metric?.backup ?? "unknown"), hours }];
         })
         .sort((a, b) => b.hours - a.hours);
     const oldestBackup = backups[0]?.hours ?? null;
@@ -168,8 +192,11 @@ function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
     const tunnelErrors = countDetail(results.tunnelErrors, "errors");
     const scoutCost = bars("scoutCost");
     const scoutByKind = (results.scoutCost ?? [])
-        .map(series => ({ kind: series.metric?.scout_kind ?? "other", usd: total(toPoints(series)) ?? 0 }))
-        .filter(item => item.usd >= 0.005)
+        .map((series) => ({
+            kind: series.metric?.scout_kind ?? "other",
+            usd: total(toPoints(series)) ?? 0,
+        }))
+        .filter((item) => item.usd >= 0.005)
         .sort((a, b) => b.usd - a.usd);
     const teamsMessages = bars("teamsMessages");
     const teamsPushP95 = instantValue(results.teamsPushP95?.[0]);
@@ -213,7 +240,9 @@ function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
             label: "Last backup",
             unit: "hours-ago",
             value: oldestBackup,
-            detail: backups.map(backup => `${backup.name} ${Math.round(backup.hours)}h`).join(" · "),
+            detail: backups
+                .map((backup) => `${backup.name} ${Math.round(backup.hours)}h`)
+                .join(" · "),
             tone: toneAbove(oldestBackup, BACKUP_HOURS),
         },
         {
@@ -232,7 +261,7 @@ function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
             label: "Agent cost",
             unit: "usd",
             value: total(scoutCost),
-            detail: scoutByKind.map(item => `${item.kind} $${item.usd.toFixed(2)}`).join(" · "),
+            detail: scoutByKind.map((item) => `${item.kind} $${item.usd.toFixed(2)}`).join(" · "),
             tone: "normal",
             trend: { kind: "bars", window: "7d", points: scoutCost },
         },
@@ -261,7 +290,7 @@ function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
 
 export async function fetchMetrics(
     env: WorkerEnv,
-    options?: { fetchImpl?: typeof fetch; nowMs?: number; },
+    options?: { fetchImpl?: typeof fetch; nowMs?: number },
 ): Promise<MetricsResponse> {
     const fetchImpl = options?.fetchImpl ?? fetch;
     // Whole seconds, so the last range step lands exactly on `now` and comes back with the same timestamp.
@@ -273,32 +302,43 @@ export async function fetchMetrics(
     }
 
     const names = Object.keys(QUERIES) as QueryName[];
-    const settled = await Promise.allSettled(names.map(name => {
-        const spec: QuerySpec = QUERIES[name];
-        return spec.range
-            ? queryPrometheus(env, fetchImpl, "query_range", {
-                query: spec.query,
-                start: String(nowSeconds - spec.range.seconds),
-                end: String(nowSeconds),
-                step: String(spec.range.step),
-            })
-            : queryPrometheus(env, fetchImpl, "query", { query: spec.query, time: String(nowSeconds) });
-    }));
+    const settled = await Promise.allSettled(
+        names.map((name) => {
+            const spec: QuerySpec = QUERIES[name];
+            return spec.range
+                ? queryPrometheus(env, fetchImpl, "query_range", {
+                      query: spec.query,
+                      start: String(nowSeconds - spec.range.seconds),
+                      end: String(nowSeconds),
+                      step: String(spec.range.step),
+                  })
+                : queryPrometheus(env, fetchImpl, "query", {
+                      query: spec.query,
+                      time: String(nowSeconds),
+                  });
+        }),
+    );
 
-    const failures = settled.flatMap(result => result.status === "rejected" ? [describePromFailure(result.reason)] : []);
+    const failures = settled.flatMap((result) =>
+        result.status === "rejected" ? [describePromFailure(result.reason)] : [],
+    );
     if (failures.length === settled.length) {
         return { status: "error", fetchedAt, message: failures[0], cards: [] };
     }
 
-    const results = Object.fromEntries(names.map((name, index) => {
-        const result = settled[index];
-        return [name, result?.status === "fulfilled" ? result.value : null];
-    })) as QueryResults;
+    const results = Object.fromEntries(
+        names.map((name, index) => {
+            const result = settled[index];
+            return [name, result?.status === "fulfilled" ? result.value : null];
+        }),
+    ) as QueryResults;
 
     return {
         status: "ok",
         fetchedAt,
-        ...(failures.length > 0 ? { message: `${failures.length} of ${settled.length} queries failed: ${failures[0]}` } : {}),
+        ...(failures.length > 0
+            ? { message: `${failures.length} of ${settled.length} queries failed: ${failures[0]}` }
+            : {}),
         cards: buildCards(results, nowSeconds),
     };
 }

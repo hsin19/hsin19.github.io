@@ -6,9 +6,7 @@ export interface VerifiedIdentity {
     authMode: AuthMode;
 }
 
-export type AuthResult =
-    | { ok: true; identity: VerifiedIdentity; }
-    | { ok: false; reason: string; };
+export type AuthResult = { ok: true; identity: VerifiedIdentity } | { ok: false; reason: string };
 
 interface JwtHeader {
     alg?: string;
@@ -54,13 +52,16 @@ export function clearJwksCache(): void {
 }
 
 function normalizeTeamDomain(raw: string): string {
-    return raw.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    return raw
+        .trim()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/+$/, "");
 }
 
 function decodeBase64Url(input: string): Uint8Array<ArrayBuffer> | null {
     if (!BASE64URL_PATTERN.test(input)) return null;
-    const padded = input.replace(/-/g, "+").replace(/_/g, "/")
-        + "=".repeat((4 - (input.length % 4)) % 4);
+    const padded =
+        input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);
     try {
         const binary = atob(padded);
         const buffer = new ArrayBuffer(binary.length);
@@ -124,7 +125,12 @@ function matchesAudience(aud: string | string[] | undefined, expected: string): 
 function isLocalhostRequest(request: Request): boolean {
     try {
         const { hostname } = new URL(request.url);
-        return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
+        return (
+            hostname === "localhost" ||
+            hostname === "127.0.0.1" ||
+            hostname === "::1" ||
+            hostname === "[::1]"
+        );
     } catch {
         return false;
     }
@@ -133,7 +139,7 @@ function isLocalhostRequest(request: Request): boolean {
 export async function verifyAccessRequest(
     request: Request,
     env: WorkerEnv,
-    options?: { fetchImpl?: typeof fetch; nowSeconds?: number; },
+    options?: { fetchImpl?: typeof fetch; nowSeconds?: number },
 ): Promise<AuthResult> {
     if (env.DEV_AUTH_BYPASS === "true" && isLocalhostRequest(request)) {
         return {
@@ -191,7 +197,10 @@ export async function verifyAccessRequest(
     if (typeof payload.exp !== "number" || payload.exp <= nowSeconds - CLOCK_SKEW_SECONDS) {
         return { ok: false, reason: "JWT expired" };
     }
-    if (payload.nbf !== undefined && (typeof payload.nbf !== "number" || payload.nbf > nowSeconds + CLOCK_SKEW_SECONDS)) {
+    if (
+        payload.nbf !== undefined &&
+        (typeof payload.nbf !== "number" || payload.nbf > nowSeconds + CLOCK_SKEW_SECONDS)
+    ) {
         return { ok: false, reason: "JWT not yet valid" };
     }
 
@@ -203,14 +212,14 @@ export async function verifyAccessRequest(
         return { ok: false, reason: String(error) };
     }
 
-    let jwk = keys.find(key => key.kid === header.kid);
+    let jwk = keys.find((key) => key.kid === header.kid);
     if (!jwk) {
         try {
             keys = await fetchJwks(teamDomain, fetchImpl, true, nowMs);
         } catch (error) {
             return { ok: false, reason: String(error) };
         }
-        jwk = keys.find(key => key.kid === header.kid);
+        jwk = keys.find((key) => key.kid === header.kid);
     }
 
     if (!jwk) {

@@ -1,7 +1,7 @@
 {
   "name": "@hsin19/content",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -10,11 +10,9 @@
     "./data/*": "./data/*"
   },
   "scripts": {
-    "validate": "node src/validate.ts",
-    "typecheck": "tsc --noEmit"
+    "validate": "node src/validate.ts"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12"
   }
 }

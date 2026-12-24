@@ -2,9 +2,7 @@ packages:
   - 'packages/*'
   - 'apps/*'
 allowBuilds:
-  dprint: true
   esbuild: true
-  simple-git-hooks: true
   workerd: true
 minimumReleaseAgeExclude:
   - '@babel/core@8.1.7'
@@ -14,3 +12,8 @@ minimumReleaseAgeExclude:
   - '@babel/parser@8.1.7'
   - '@babel/traverse@8.1.7'
   - lucide-react@1.91.0
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+overrides:
+  vite@*: 'catalog:'

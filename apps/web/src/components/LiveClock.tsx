@@ -1,7 +1,4 @@
-import {
-    useEffect,
-    useState,
-} from "react";
+import { useEffect, useState } from "react";
 
 interface LiveClockProps {
     timezone: string;
@@ -38,5 +35,9 @@ export default function LiveClock({ timezone, showDate = false, className = "" }
         return () => window.clearInterval(timer);
     }, []);
 
-    return <time className={`font-mono tabular-nums ${className}`}>{formatClock(now, timezone, showDate)}</time>;
+    return (
+        <time className={`font-mono tabular-nums ${className}`}>
+            {formatClock(now, timezone, showDate)}
+        </time>
+    );
 }

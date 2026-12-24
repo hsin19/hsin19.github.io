@@ -1,17 +1,7 @@
 import { profile } from "@hsin19/content";
-import {
-    Check,
-    Command,
-    Copy,
-    FileDown,
-    Lock,
-    Mail,
-} from "lucide-react";
+import { Check, Command, Copy, FileDown, Lock, Mail } from "lucide-react";
 import { useState } from "react";
-import {
-    GitHubIcon,
-    LinkedInIcon,
-} from "../BrandIcons.tsx";
+import { GitHubIcon, LinkedInIcon } from "../BrandIcons.tsx";
 import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
 
@@ -67,7 +57,10 @@ export default function ContactSection() {
                             href={`mailto:${profile.email}`}
                             className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
-                            <Mail className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" aria-hidden="true" />
+                            <Mail
+                                className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal"
+                                aria-hidden="true"
+                            />
                             <span>Mail</span>
                         </a>
                         <a
@@ -94,7 +87,10 @@ export default function ContactSection() {
                             download
                             className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
-                            <FileDown className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" aria-hidden="true" />
+                            <FileDown
+                                className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal"
+                                aria-hidden="true"
+                            />
                             <span>Resume (PDF)</span>
                         </a>
                         <button
@@ -103,7 +99,10 @@ export default function ContactSection() {
                             className="group inline-flex items-center gap-1.5 transition-colors hover:text-ink"
                         >
                             <span className="inline-flex items-center gap-0.5">
-                                <Command className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal" aria-hidden="true" />
+                                <Command
+                                    className="h-3.5 w-3.5 text-ink-3 transition-colors group-hover:text-signal"
+                                    aria-hidden="true"
+                                />
                                 <span>K</span>
                             </span>
                             <span>Portal</span>
@@ -117,7 +116,8 @@ export default function ContactSection() {
                     <div className="flex items-center gap-2.5">
                         <SealMark className="h-3.5 w-3.5" decorative />
                         <span>
-                            © {CURRENT_YEAR} {profile.name} · <span lang="zh-Hant-TW">{profile.nativeName}</span>
+                            © {CURRENT_YEAR} {profile.name} ·{" "}
+                            <span lang="zh-Hant-TW">{profile.nativeName}</span>
                         </span>
                     </div>
                     <div className="flex items-center gap-4">

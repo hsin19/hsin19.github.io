@@ -7,14 +7,8 @@ import {
     GitPullRequest,
     Lock,
 } from "lucide-react";
-import {
-    type ReactNode,
-    useState,
-} from "react";
-import type {
-    CheckState,
-    GitHubOverviewResponse,
-} from "../../contracts/admin.ts";
+import { type ReactNode, useState } from "react";
+import type { CheckState, GitHubOverviewResponse } from "../../contracts/admin.ts";
 import { GitHubIcon } from "../BrandIcons.tsx";
 
 interface DevelopmentPanelProps {
@@ -27,8 +21,8 @@ interface DevelopmentPanelProps {
 }
 
 function narrowToRepo(overview: GitHubOverviewResponse, repo: string): GitHubOverviewResponse {
-    const activeRepos = overview.activeRepos.filter(item => item.name === repo);
-    const inRepo = (item: { repo: string; }) => item.repo === repo;
+    const activeRepos = overview.activeRepos.filter((item) => item.name === repo);
+    const inRepo = (item: { repo: string }) => item.repo === repo;
     return {
         ...overview,
         activeRepos,
@@ -67,7 +61,17 @@ function checkLabel(state: CheckState): string {
     return "No checks";
 }
 
-function Stat({ label, value, tone = "text-ink", children }: { label: string; value: number; tone?: string; children?: ReactNode; }) {
+function Stat({
+    label,
+    value,
+    tone = "text-ink",
+    children,
+}: {
+    label: string;
+    value: number;
+    tone?: string;
+    children?: ReactNode;
+}) {
     return (
         <div className="border border-white/[0.09] bg-surface p-4">
             <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">{label}</p>
@@ -79,8 +83,15 @@ function Stat({ label, value, tone = "text-ink", children }: { label: string; va
     );
 }
 
-export default function DevelopmentPanel({ overview: fullOverview, loading, offline, fetchError, selected }: DevelopmentPanelProps) {
-    const overview = fullOverview && selected ? narrowToRepo(fullOverview, selected.repo) : fullOverview;
+export default function DevelopmentPanel({
+    overview: fullOverview,
+    loading,
+    offline,
+    fetchError,
+    selected,
+}: DevelopmentPanelProps) {
+    const overview =
+        fullOverview && selected ? narrowToRepo(fullOverview, selected.repo) : fullOverview;
     const where = selected ? `in ${selected.repo}` : "across active repositories";
     const [showDependabot, setShowDependabot] = useState(false);
 
@@ -102,7 +113,8 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                             <code className="border border-white/10 bg-void px-1.5 py-0.5 font-mono text-[11px] text-ink">
                                 apps/web/.dev.vars
                             </code>{" "}
-                            or deploy to Cloudflare Workers to load open PRs, issues, and failed CI runs across repositories pushed in the last 6 months.
+                            or deploy to Cloudflare Workers to load open PRs, issues, and failed CI
+                            runs across repositories pushed in the last 6 months.
                         </p>
                     </div>
                 </div>
@@ -147,13 +159,18 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                 )}
                 <section className="border border-white/[0.09] bg-surface p-6">
                     <div className="flex items-start gap-3">
-                        <GitHubIcon className={`mt-0.5 h-5 w-5 shrink-0 ${isError ? "text-seal" : "text-amber-400"}`} />
+                        <GitHubIcon
+                            className={`mt-0.5 h-5 w-5 shrink-0 ${isError ? "text-seal" : "text-amber-400"}`}
+                        />
                         <div className="space-y-1.5">
                             <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                                {isError ? "GitHub Integration Error" : "GitHub Integration Not Configured"}
+                                {isError
+                                    ? "GitHub Integration Error"
+                                    : "GitHub Integration Not Configured"}
                             </h2>
                             <p className="max-w-2xl font-mono text-xs leading-relaxed text-ink-2">
-                                {overview?.message ?? "Set GITHUB_TOKEN on the Worker to enable GitHub tracking."}
+                                {overview?.message ??
+                                    "Set GITHUB_TOKEN on the Worker to enable GitHub tracking."}
                             </p>
                         </div>
                     </div>
@@ -162,10 +179,10 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
         );
     }
 
-    const dependabotCount = overview.pullRequests.filter(pr => pr.isDependabot).length;
+    const dependabotCount = overview.pullRequests.filter((pr) => pr.isDependabot).length;
     const visiblePrs = showDependabot
         ? overview.pullRequests
-        : overview.pullRequests.filter(pr => !pr.isDependabot);
+        : overview.pullRequests.filter((pr) => !pr.isDependabot);
 
     return (
         <div className="space-y-6">
@@ -176,11 +193,17 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat label="Active Repos (6m)" value={overview.activeRepos.length} />
-                <Stat label="Failed CI (7d)" value={overview.failedRuns.length} tone={overview.failedRuns.length > 0 ? "text-seal" : "text-signal"} />
+                <Stat
+                    label="Failed CI (7d)"
+                    value={overview.failedRuns.length}
+                    tone={overview.failedRuns.length > 0 ? "text-seal" : "text-signal"}
+                />
                 <Stat label="Open PRs" value={overview.totalOpenPrs}>
                     <span className="font-mono text-[10px] text-ink-3">
-                        {overview.totalOpenPrs > overview.pullRequests.length && `top ${overview.pullRequests.length}: `}
-                        {overview.pullRequests.length - dependabotCount} human · {dependabotCount} bot
+                        {overview.totalOpenPrs > overview.pullRequests.length &&
+                            `top ${overview.pullRequests.length}: `}
+                        {overview.pullRequests.length - dependabotCount} human · {dependabotCount}{" "}
+                        bot
                     </span>
                 </Stat>
                 <Stat label="Open Issues" value={overview.totalOpenIssues} />
@@ -191,7 +214,9 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                     <section className="border border-white/[0.09] bg-surface">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
                             <div className="flex items-center gap-2">
-                                <AlertTriangle className={`h-3.5 w-3.5 ${overview.failedRuns.length > 0 ? "text-seal" : "text-signal"}`} />
+                                <AlertTriangle
+                                    className={`h-3.5 w-3.5 ${overview.failedRuns.length > 0 ? "text-seal" : "text-signal"}`}
+                                />
                                 <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
                                     Failed CI Runs (7d)
                                 </h2>
@@ -208,14 +233,16 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                         )}
 
                         {overview.failedRuns.length === 0 ? (
-                            <p className={`p-5 font-mono text-xs ${overview.ciScanWarning ? "text-ink-3" : "text-signal/90"}`}>
+                            <p
+                                className={`p-5 font-mono text-xs ${overview.ciScanWarning ? "text-ink-3" : "text-signal/90"}`}
+                            >
                                 {overview.ciScanWarning
                                     ? "No failed runs recorded from the repositories that responded."
                                     : "All scanned workflows green over the last 7 days."}
                             </p>
                         ) : (
                             <ul className="divide-y divide-white/[0.07]">
-                                {overview.failedRuns.map(run => (
+                                {overview.failedRuns.map((run) => (
                                     <li key={run.id}>
                                         <a
                                             href={run.url}
@@ -227,12 +254,19 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                                                     <span className="text-seal">{run.repo}</span>
                                                     <span className="text-white/20">/</span>
-                                                    <span className="text-ink-2">{run.workflowName}</span>
-                                                    <span className="max-w-full truncate border border-white/10 bg-void px-1.5 py-0.5 text-[10px] text-ink-3" title={run.branch}>
+                                                    <span className="text-ink-2">
+                                                        {run.workflowName}
+                                                    </span>
+                                                    <span
+                                                        className="max-w-full truncate border border-white/10 bg-void px-1.5 py-0.5 text-[10px] text-ink-3"
+                                                        title={run.branch}
+                                                    >
                                                         {run.branch}
                                                     </span>
                                                 </div>
-                                                <p className="truncate text-sm text-ink">{run.title}</p>
+                                                <p className="truncate text-sm text-ink">
+                                                    {run.title}
+                                                </p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-ink-3">
                                                 <span>{relativeTime(run.updatedAt)}</span>
@@ -257,10 +291,12 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                 <button
                                     type="button"
                                     aria-pressed={showDependabot}
-                                    onClick={() => setShowDependabot(prev => !prev)}
+                                    onClick={() => setShowDependabot((prev) => !prev)}
                                     className="border border-white/12 bg-void px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-ink-2 uppercase transition-colors hover:border-white/30 hover:text-ink"
                                 >
-                                    {showDependabot ? `Hide Dependabot (${dependabotCount})` : `Show Dependabot (${dependabotCount})`}
+                                    {showDependabot
+                                        ? `Hide Dependabot (${dependabotCount})`
+                                        : `Show Dependabot (${dependabotCount})`}
                                 </button>
                             )}
                         </div>
@@ -273,7 +309,7 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                             </p>
                         ) : (
                             <ul className="divide-y divide-white/[0.07]">
-                                {visiblePrs.map(pr => (
+                                {visiblePrs.map((pr) => (
                                     <li key={pr.id}>
                                         <a
                                             href={pr.url}
@@ -288,8 +324,12 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                                         title={checkLabel(pr.checkState)}
                                                         aria-hidden="true"
                                                     />
-                                                    <span className="sr-only">{checkLabel(pr.checkState)}</span>
-                                                    <span className="text-ink-2">{pr.repo}#{pr.number}</span>
+                                                    <span className="sr-only">
+                                                        {checkLabel(pr.checkState)}
+                                                    </span>
+                                                    <span className="text-ink-2">
+                                                        {pr.repo}#{pr.number}
+                                                    </span>
                                                     {pr.isDraft && (
                                                         <span className="border border-white/10 px-1.5 py-0.5 text-[9px] text-ink-3 uppercase">
                                                             Draft
@@ -302,7 +342,9 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                                     )}
                                                     <span className="text-ink-3">@{pr.author}</span>
                                                 </div>
-                                                <p className="truncate text-sm text-ink">{pr.title}</p>
+                                                <p className="truncate text-sm text-ink">
+                                                    {pr.title}
+                                                </p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-ink-3">
                                                 <span>{relativeTime(pr.updatedAt)}</span>
@@ -338,7 +380,7 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                             </p>
                         ) : (
                             <ul className="divide-y divide-white/[0.07]">
-                                {overview.issues.map(issue => (
+                                {overview.issues.map((issue) => (
                                     <li key={issue.id}>
                                         <a
                                             href={issue.url}
@@ -348,8 +390,10 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                         >
                                             <div className="min-w-0 space-y-1.5">
                                                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-3">
-                                                    <span className="text-ink-2">{issue.repo}#{issue.number}</span>
-                                                    {issue.labels.map(label => (
+                                                    <span className="text-ink-2">
+                                                        {issue.repo}#{issue.number}
+                                                    </span>
+                                                    {issue.labels.map((label) => (
                                                         <span
                                                             key={label}
                                                             className="border border-white/10 bg-void px-1.5 py-0.5 text-[9px] text-ink-3"
@@ -358,7 +402,9 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                                         </span>
                                                     ))}
                                                 </div>
-                                                <p className="truncate text-sm text-ink">{issue.title}</p>
+                                                <p className="truncate text-sm text-ink">
+                                                    {issue.title}
+                                                </p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-ink-3">
                                                 <span>{relativeTime(issue.updatedAt)}</span>
@@ -380,17 +426,19 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                 </h2>
                             </div>
                             <span className="font-mono text-[11px] text-ink-3">
-                                {overview.activeRepos.length} {overview.activeRepos.length === 1 ? "repo" : "repos"}
+                                {overview.activeRepos.length}{" "}
+                                {overview.activeRepos.length === 1 ? "repo" : "repos"}
                             </span>
                         </div>
 
                         {overview.activeRepos.length === 0 ? (
                             <p className="p-5 font-mono text-xs text-ink-3">
-                                No non-archived repositories pushed in the last {overview.windowDays} days.
+                                No non-archived repositories pushed in the last{" "}
+                                {overview.windowDays} days.
                             </p>
                         ) : (
                             <ul className="divide-y divide-white/[0.07]">
-                                {overview.activeRepos.map(repo => (
+                                {overview.activeRepos.map((repo) => (
                                     <li key={repo.name}>
                                         <a
                                             href={repo.url}
@@ -399,12 +447,25 @@ export default function DevelopmentPanel({ overview: fullOverview, loading, offl
                                             className="group flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-hover"
                                         >
                                             <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
-                                                {repo.isPrivate && <Lock className="h-3 w-3 shrink-0 text-ink-3" aria-hidden="true" />}
-                                                <span className="truncate font-mono text-xs">{repo.name}</span>
+                                                {repo.isPrivate && (
+                                                    <Lock
+                                                        className="h-3 w-3 shrink-0 text-ink-3"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                <span className="truncate font-mono text-xs">
+                                                    {repo.name}
+                                                </span>
                                             </span>
                                             <span className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-ink-3">
-                                                {repo.openPrCount > 0 && <span className="text-signal">{repo.openPrCount} PR</span>}
-                                                {repo.openIssueCount > 0 && <span>{repo.openIssueCount} ISS</span>}
+                                                {repo.openPrCount > 0 && (
+                                                    <span className="text-signal">
+                                                        {repo.openPrCount} PR
+                                                    </span>
+                                                )}
+                                                {repo.openIssueCount > 0 && (
+                                                    <span>{repo.openIssueCount} ISS</span>
+                                                )}
                                                 <span>{relativeTime(repo.pushedAt)}</span>
                                             </span>
                                         </a>

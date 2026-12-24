@@ -1,7 +1,4 @@
-import type {
-    QuickLink,
-    ScratchpadNote,
-} from "../contracts.ts";
+import type { QuickLink, ScratchpadNote } from "../contracts.ts";
 import {
     isQuickLink,
     isScratchpadNote,
@@ -22,7 +19,12 @@ export interface CloudflareKvBinding {
 }
 
 function isKvRateLimitError(error: unknown): boolean {
-    if (error && typeof error === "object" && "status" in error && (error as { status?: unknown; }).status === 429) {
+    if (
+        error &&
+        typeof error === "object" &&
+        "status" in error &&
+        (error as { status?: unknown }).status === 429
+    ) {
         return true;
     }
     const text = String(error);
@@ -57,8 +59,12 @@ export function createCloudflareKvWorkspaceStore(kv: CloudflareKvBinding): Works
                 readJsonKey<ScratchpadNote>(kv, NOTE_KEY),
             ]);
             return {
-                quickLinks: Array.isArray(rawLinks) ? rawLinks.filter(isQuickLink).map(sanitizeQuickLink) : [],
-                note: isScratchpadNote(rawNote) ? sanitizeScratchpadNote(rawNote) : { content: "", updatedAt: "" },
+                quickLinks: Array.isArray(rawLinks)
+                    ? rawLinks.filter(isQuickLink).map(sanitizeQuickLink)
+                    : [],
+                note: isScratchpadNote(rawNote)
+                    ? sanitizeScratchpadNote(rawNote)
+                    : { content: "", updatedAt: "" },
             };
         },
         async saveLinks(links: QuickLink[]): Promise<void> {

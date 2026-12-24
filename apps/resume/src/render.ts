@@ -1,11 +1,5 @@
-import {
-    NodeCompiler,
-    type NodeError,
-} from "@myriaddreamin/typst-ts-node-compiler";
-import {
-    dirname,
-    resolve,
-} from "node:path";
+import { NodeCompiler, type NodeError } from "@myriaddreamin/typst-ts-node-compiler";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,7 +22,10 @@ export function renderResume(): Resume {
         fontArgs: [{ fontPaths: [resolve(packageDir, "fonts")] }],
     });
     const assertClean = (problem: NodeError | null) => {
-        if (problem) throw new Error(`resume.typ: ${JSON.stringify(compiler.fetchDiagnostics(problem), null, 2)}`);
+        if (problem)
+            throw new Error(
+                `resume.typ: ${JSON.stringify(compiler.fetchDiagnostics(problem), null, 2)}`,
+            );
     };
 
     const compiled = compiler.compile({ mainFilePath: resolve(packageDir, "resume.typ") });
@@ -37,9 +34,18 @@ export function renderResume(): Resume {
     const document = compiled.result;
     if (!document) throw new Error("resume.typ compiled to nothing");
 
-    const entryEnds = compiler.query(document, { selector: "<entry-end>", field: "value" }) as { page: number; mm: number; }[];
-    const firstPageFilledMm = Math.max(...entryEnds.filter(end => end.page === 1).map(end => end.mm));
+    const entryEnds = compiler.query(document, { selector: "<entry-end>", field: "value" }) as {
+        page: number;
+        mm: number;
+    }[];
+    const firstPageFilledMm = Math.max(
+        ...entryEnds.filter((end) => end.page === 1).map((end) => end.mm),
+    );
 
     // PDF/UA is the accessibility standard; it also rejects characters that no font can draw, which Typst would otherwise print as boxes.
-    return { pdf: compiler.pdf(document, { pdfStandard: "ua-1" }), pageCount: document.numOfPages, firstPageFilledMm };
+    return {
+        pdf: compiler.pdf(document, { pdfStandard: "ua-1" }),
+        pageCount: document.numOfPages,
+        firstPageFilledMm,
+    };
 }

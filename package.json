@@ -1,46 +1,33 @@
 {
   "name": "hsin19-site",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.23.0",
-  "engines": {
-    "node": ">=26.12.0"
-  },
   "scripts": {
     "dev": "pnpm --filter @hsin19/web dev",
     "build": "pnpm --filter @hsin19/web build",
     "preview": "pnpm --filter @hsin19/web preview",
     "resume": "pnpm --filter @hsin19/resume build",
     "validate": "pnpm --filter @hsin19/content validate",
-    "typecheck": "pnpm -r --if-present typecheck && tsc -p tsconfig.test.json --noEmit",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "format": "dprint fmt",
-    "format:check": "dprint check",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "test": "vp test run",
+    "test:watch": "vp test",
     "test:e2e": "playwright test",
-    "check": "pnpm run lint:fix && pnpm run format && pnpm run validate && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run deploy:dry && E2E_SKIP_BUILD=1 pnpm run test:e2e",
+    "check": "pnpm run lint:fix && pnpm run format && pnpm run validate && pnpm run test && pnpm run build && pnpm run deploy:dry && E2E_SKIP_BUILD=1 pnpm run test:e2e",
     "deploy:cf": "pnpm run build && pnpm --filter @hsin19/web exec cf deploy --prebuilt --mode production",
     "deploy:dry": "pnpm --filter @hsin19/web exec cf deploy --prebuilt --mode production --dry-run",
-    "prepare": "simple-git-hooks"
-  },
-  "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
-  },
-  "lint-staged": {
-    "*": "dprint fmt --allow-no-files",
-    "*.{js,jsx,ts,tsx,mjs}": "oxlint --fix"
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
-    "dprint": "^0.67.1",
-    "lint-staged": "^17.7.0",
-    "oxlint": "^1.98.0",
-    "simple-git-hooks": "^2.14.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  }
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=26.12.0"
+  },
+  "packageManager": "pnpm@12.23.0"
 }

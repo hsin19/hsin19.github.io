@@ -1,14 +1,6 @@
-import {
-    beforeEach,
-    describe,
-    expect,
-    it,
-} from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import type { CloudflareKvBinding } from "../apps/worker/src/adapters/cloudflare-kv.ts";
-import {
-    type CacheLike,
-    createApp,
-} from "../apps/worker/src/app.ts";
+import { type CacheLike, createApp } from "../apps/worker/src/app.ts";
 import { clearJwksCache } from "../apps/worker/src/auth.ts";
 import {
     type GitHubOverviewResponse,
@@ -25,6 +17,10 @@ import { createMemoryWorkspaceStore } from "../apps/worker/src/workspace.ts";
 const TEAM_DOMAIN = "example-team.cloudflareaccess.com";
 const ACCESS_AUD = "test-aud-tag-123";
 const FIXED_NOW_MS = Date.parse("2026-12-13T12:00:00.000Z");
+
+function requestUrl(input: RequestInfo | URL): string {
+    return input instanceof Request ? input.url : input.toString();
+}
 
 function toBase64Url(bytes: Uint8Array): string {
     return Buffer.from(bytes)
@@ -49,7 +45,9 @@ async function createSigningFixture() {
         true,
         ["sign", "verify"],
     );
-    const publicJwk = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey & { kid?: string; };
+    const publicJwk = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey & {
+        kid?: string;
+    };
     publicJwk.kid = "key-1";
 
     async function signJwt(payload: Record<string, unknown>, kid = "key-1"): Promise<string> {
@@ -80,8 +78,13 @@ function createFakeCloudflareKv(): CloudflareKvBinding {
     };
 }
 
-function createMemoryCache(options?: { failPut?: boolean; }): CacheLike & { storedHeaders: Map<string, string>; } {
-    const entries = new Map<string, { body: string; status: number; headers: [string, string][]; }>();
+function createMemoryCache(options?: {
+    failPut?: boolean;
+}): CacheLike & { storedHeaders: Map<string, string> } {
+    const entries = new Map<
+        string,
+        { body: string; status: number; headers: [string, string][] }
+    >();
     const storedHeaders = new Map<string, string>();
 
     return {
@@ -122,20 +125,31 @@ type LokiReplies = Partial<Record<LokiRoute, () => Response | Promise<Response>>
 
 /** Fake Grafana Loki: each endpoint answers from `replies` (read per call, so tests can swap them), and every call is recorded. */
 function createLokiFake(replies: LokiReplies) {
-    const calls: Array<{ route: LokiRoute; path: string; params: URLSearchParams; auth: string | null; }> = [];
+    const calls: Array<{
+        route: LokiRoute;
+        path: string;
+        params: URLSearchParams;
+        auth: string | null;
+    }> = [];
     const fetchImpl: typeof fetch = async (input, init) => {
-        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
+        const url = new URL(requestUrl(input));
         const route: LokiRoute = url.pathname.endsWith("/label/service_name/values")
             ? "labels"
             : url.pathname.endsWith("/query_range")
-            ? "range"
-            : "count";
-        calls.push({ route, path: url.pathname, params: url.searchParams, auth: new Headers(init?.headers).get("Authorization") });
+              ? "range"
+              : "count";
+        calls.push({
+            route,
+            path: url.pathname,
+            params: url.searchParams,
+            auth: new Headers(init?.headers).get("Authorization"),
+        });
         const reply = replies[route];
         if (reply) return reply();
         return Response.json({ status: "success", data: route === "labels" ? [] : { result: [] } });
     };
-    const lastQuery = (route: LokiRoute) => calls.findLast(call => call.route === route)?.params.get("query");
+    const lastQuery = (route: LokiRoute) =>
+        calls.findLast((call) => call.route === route)?.params.get("query");
     return { calls, fetchImpl, lastQuery };
 }
 
@@ -183,8 +197,13 @@ describe("worker admin API", () => {
         const { publicJwk, signJwt } = await createSigningFixture();
         const nowSeconds = Math.floor(FIXED_NOW_MS / 1000);
 
-        const fakeFetch: typeof fetch = async input => {
-            const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        const fakeFetch: typeof fetch = async (input) => {
+            const url =
+                typeof input === "string"
+                    ? input
+                    : input instanceof URL
+                      ? input.toString()
+                      : input.url;
             if (url === `https://${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
                 return Response.json({ keys: [publicJwk] });
             }
@@ -205,9 +224,13 @@ describe("worker admin API", () => {
             exp: nowSeconds + 3600,
             nbf: nowSeconds - 10,
         });
-        const okRes = await app.request("https://hsin19.com/api/session", {
-            headers: { "Cf-Access-Jwt-Assertion": validToken },
-        }, env);
+        const okRes = await app.request(
+            "https://hsin19.com/api/session",
+            {
+                headers: { "Cf-Access-Jwt-Assertion": validToken },
+            },
+            env,
+        );
         expect(okRes.status).toBe(200);
         const session = (await okRes.json()) as SessionResponse;
         expect(session.email).toBe("owner@example.com");
@@ -220,9 +243,13 @@ describe("worker admin API", () => {
             email: "owner@example.com",
             exp: nowSeconds + 3600,
         });
-        const wrongAudRes = await app.request("https://hsin19.com/api/session", {
-            headers: { "Cf-Access-Jwt-Assertion": wrongAudToken },
-        }, env);
+        const wrongAudRes = await app.request(
+            "https://hsin19.com/api/session",
+            {
+                headers: { "Cf-Access-Jwt-Assertion": wrongAudToken },
+            },
+            env,
+        );
         expect(wrongAudRes.status).toBe(401);
 
         const expiredToken = await signJwt({
@@ -231,9 +258,13 @@ describe("worker admin API", () => {
             email: "owner@example.com",
             exp: nowSeconds - 300,
         });
-        const expiredRes = await app.request("https://hsin19.com/api/session", {
-            headers: { "Cf-Access-Jwt-Assertion": expiredToken },
-        }, env);
+        const expiredRes = await app.request(
+            "https://hsin19.com/api/session",
+            {
+                headers: { "Cf-Access-Jwt-Assertion": expiredToken },
+            },
+            env,
+        );
         expect(expiredRes.status).toBe(401);
 
         // Tampering with the payload breaks RS256 verification.
@@ -244,16 +275,25 @@ describe("worker admin API", () => {
             email: "attacker@example.com",
             exp: nowSeconds + 3600,
         });
-        const tamperedRes = await app.request("https://hsin19.com/api/session", {
-            headers: { "Cf-Access-Jwt-Assertion": `${hdr}.${tamperedPayload}.${sig}` },
-        }, env);
+        const tamperedRes = await app.request(
+            "https://hsin19.com/api/session",
+            {
+                headers: { "Cf-Access-Jwt-Assertion": `${hdr}.${tamperedPayload}.${sig}` },
+            },
+            env,
+        );
         expect(tamperedRes.status).toBe(401);
     });
 
     it("filters GitHub repositories to 6 months, uses totalCount, handles missing branches, and caches via public s-maxage", async () => {
         let graphqlCalls = 0;
-        const fakeFetch: typeof fetch = async input => {
-            const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        const fakeFetch: typeof fetch = async (input) => {
+            const url =
+                typeof input === "string"
+                    ? input
+                    : input instanceof URL
+                      ? input.toString()
+                      : input.url;
             if (url === "https://api.github.com/graphql") {
                 graphqlCalls += 1;
                 return Response.json({
@@ -278,7 +318,15 @@ describe("worker admin API", () => {
                                                     updatedAt: "2026-12-12T10:00:00Z",
                                                     author: { login: "hsin19" },
                                                     commits: {
-                                                        nodes: [{ commit: { statusCheckRollup: { state: "SUCCESS" } } }],
+                                                        nodes: [
+                                                            {
+                                                                commit: {
+                                                                    statusCheckRollup: {
+                                                                        state: "SUCCESS",
+                                                                    },
+                                                                },
+                                                            },
+                                                        ],
                                                     },
                                                 },
                                                 {
@@ -290,7 +338,15 @@ describe("worker admin API", () => {
                                                     updatedAt: "2026-12-13T01:00:00Z",
                                                     author: { login: "dependabot" },
                                                     commits: {
-                                                        nodes: [{ commit: { statusCheckRollup: { state: "FAILURE" } } }],
+                                                        nodes: [
+                                                            {
+                                                                commit: {
+                                                                    statusCheckRollup: {
+                                                                        state: "FAILURE",
+                                                                    },
+                                                                },
+                                                            },
+                                                        ],
                                                     },
                                                 },
                                             ],
@@ -360,18 +416,20 @@ describe("worker admin API", () => {
         const body = (await firstRes.json()) as GitHubOverviewResponse;
 
         expect(body.status).toBe("ok");
-        expect(body.activeRepos.map(r => r.name)).toEqual(["finchie"]);
+        expect(body.activeRepos.map((r) => r.name)).toEqual(["finchie"]);
         expect(body.activeRepos[0]?.openPrCount).toBe(30);
         expect(body.activeRepos[0]?.openIssueCount).toBe(28);
         expect(body.totalOpenPrs).toBe(30);
         expect(body.totalOpenIssues).toBe(28);
-        expect(body.pullRequests.find(p => p.id === "pr-bot")?.isDependabot).toBe(true);
+        expect(body.pullRequests.find((p) => p.id === "pr-bot")?.isDependabot).toBe(true);
         expect(body.failedRuns[0]?.branch).toBe("—");
         expect(graphqlCalls).toBe(1);
 
         // Allow microtask queue for background cache.put to settle.
         await Promise.resolve();
-        expect(cache.storedHeaders.get("https://cache.internal/api/github/overview?owner=hsin19")).toBe("public, s-maxage=60");
+        expect(
+            cache.storedHeaders.get("https://cache.internal/api/github/overview?owner=hsin19"),
+        ).toBe("public, s-maxage=60");
 
         // Second request serves from cache without hitting GitHub again.
         const cachedRes = await app.request("http://localhost/api/github/overview", {}, env);
@@ -380,7 +438,11 @@ describe("worker admin API", () => {
         expect(graphqlCalls).toBe(1);
 
         // ?refresh=1 bypasses cache and responds with no-store so browsers don't cache forced refreshes.
-        const refreshedRes = await app.request("http://localhost/api/github/overview?refresh=1", {}, env);
+        const refreshedRes = await app.request(
+            "http://localhost/api/github/overview?refresh=1",
+            {},
+            env,
+        );
         expect(refreshedRes.status).toBe(200);
         expect(refreshedRes.headers.get("Cache-Control")).toBe("no-store");
         expect(graphqlCalls).toBe(2);
@@ -391,7 +453,11 @@ describe("worker admin API", () => {
             nowMs: () => FIXED_NOW_MS,
             cache: createMemoryCache({ failPut: true }),
         });
-        const resilientRes = await failingCacheApp.request("http://localhost/api/github/overview", {}, env);
+        const resilientRes = await failingCacheApp.request(
+            "http://localhost/api/github/overview",
+            {},
+            env,
+        );
         expect(resilientRes.status).toBe(200);
     });
 
@@ -399,8 +465,13 @@ describe("worker admin API", () => {
         let capturedQuery = "";
         let returnErrorPayload = false;
         let returnNoSamples = false;
-        const fakeFetch: typeof fetch = async input => {
-            const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        const fakeFetch: typeof fetch = async (input) => {
+            const url =
+                typeof input === "string"
+                    ? input
+                    : input instanceof URL
+                      ? input.toString()
+                      : input.url;
             if (!url.startsWith("https://prom.example.com")) return new Response("ok");
             capturedQuery = decodeURIComponent(new URL(url).searchParams.get("query") ?? "");
             if (returnErrorPayload) {
@@ -413,8 +484,14 @@ describe("worker admin API", () => {
                 status: "success",
                 data: {
                     result: [
-                        { metric: { job: "finchie-health", instance: "a" }, value: [1700000000, "1"] },
-                        { metric: { job: "finchie-health", instance: "b" }, value: [1700000000, "0"] },
+                        {
+                            metric: { job: "finchie-health", instance: "a" },
+                            value: [1700000000, "1"],
+                        },
+                        {
+                            metric: { job: "finchie-health", instance: "b" },
+                            value: [1700000000, "0"],
+                        },
                         { metric: { job: "teams-gateway-health" }, value: [1700000000, "0"] },
                         { metric: { job: "macos" }, value: [1700000000, "1"] },
                     ],
@@ -438,16 +515,22 @@ describe("worker admin API", () => {
 
         const body = (await res.json()) as TelemetryOverviewResponse;
         expect(body.status).toBe("ok");
-        expect(body.services.find(s => s.id === "finchie")?.state).toBe("degraded");
-        expect(body.services.find(s => s.id === "teams-gateway")?.state).toBe("down");
-        expect(body.services.find(s => s.id === "homelab")?.state).toBe("online");
-        expect(body.services.find(s => s.id === "scout")?.state, "scout stopped pushing metrics").toBe("no-data");
+        expect(body.services.find((s) => s.id === "finchie")?.state).toBe("degraded");
+        expect(body.services.find((s) => s.id === "teams-gateway")?.state).toBe("down");
+        expect(body.services.find((s) => s.id === "homelab")?.state).toBe("online");
+        expect(
+            body.services.find((s) => s.id === "scout")?.state,
+            "scout stopped pushing metrics",
+        ).toBe("no-data");
 
         returnNoSamples = true;
         const silentRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
         const silent = (await silentRes.json()) as TelemetryOverviewResponse;
         expect(silent.status).toBe("ok");
-        expect(silent.services.find(s => s.id === "finchie")?.state, "a probed service without samples must not look healthy").toBe("no-data");
+        expect(
+            silent.services.find((s) => s.id === "finchie")?.state,
+            "a probed service without samples must not look healthy",
+        ).toBe("no-data");
 
         returnErrorPayload = true;
         const errRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
@@ -465,15 +548,20 @@ describe("worker admin API", () => {
         };
         const now = Math.floor(FIXED_NOW_MS / 1000);
         const day = 86_400;
-        const ranged = (values: Array<[number, number]>, metric = {}) => ({ metric, values: values.map(([at, value]) => [at, String(value)]) });
+        const ranged = (values: Array<[number, number]>, metric = {}) => ({
+            metric,
+            values: values.map(([at, value]) => [at, String(value)]),
+        });
 
         /** Answers each query with the series of the first entry whose key it contains; unmatched queries match nothing. */
         async function getMetrics(replies: Record<string, unknown[] | "fail">) {
             const queries: URLSearchParams[] = [];
-            const fetchImpl: typeof fetch = async input => {
-                const params = new URL(String(input)).searchParams;
+            const fetchImpl: typeof fetch = async (input) => {
+                const params = new URL(requestUrl(input)).searchParams;
                 queries.push(params);
-                const key = Object.keys(replies).find(part => params.get("query")!.includes(part));
+                const key = Object.keys(replies).find((part) =>
+                    params.get("query")!.includes(part),
+                );
                 const reply = key === undefined ? [] : replies[key];
                 if (reply === "fail") return new Response("bad gateway", { status: 502 });
                 return Response.json({ status: "success", data: { result: reply } });
@@ -481,87 +569,159 @@ describe("worker admin API", () => {
             const app = createApp({ fetchImpl, nowMs: () => FIXED_NOW_MS });
             const res = await app.request("http://localhost/api/telemetry/metrics", {}, env);
             const body = (await res.json()) as MetricsResponse;
-            return { res, body, queries, card: (id: string) => body.cards.find(card => card.id === id) };
+            return {
+                res,
+                body,
+                queries,
+                card: (id: string) => body.cards.find((card) => card.id === id),
+            };
         }
 
         it("totals per-day buckets, splits cost by kind, and turns cards red at the homelab alert limits", async () => {
             const { res, body, queries, card } = await getMetrics({
-                "system_memory_utilization_ratio": [ranged([[now - 1800, 80], [now, 96]])],
-                "system_filesystem_usage_bytes": [ranged([[now, 87]])],
-                "homelab_backup_last_success": [
+                system_memory_utilization_ratio: [
+                    ranged([
+                        [now - 1800, 80],
+                        [now, 96],
+                    ]),
+                ],
+                system_filesystem_usage_bytes: [ranged([[now, 87]])],
+                homelab_backup_last_success: [
                     { metric: { backup: "finchie" }, value: [now, "3"] },
                     { metric: { backup: "teams-gateway" }, value: [now, "30"] },
                 ],
-                "scout_agent_cost_usd_total": [
-                    ranged([[now - day, 0.5], [now, 0.25]], { scout_kind: "schedule" }),
+                scout_agent_cost_usd_total: [
+                    ranged(
+                        [
+                            [now - day, 0.5],
+                            [now, 0.25],
+                        ],
+                        { scout_kind: "schedule" },
+                    ),
                     ranged([[now, 1]], { scout_kind: "chat" }),
                 ],
                 'status!="ok"': [ranged([[now, 2]])],
-                "river_work_count_total": [ranged([[now - day, 60], [now, 70]])],
+                river_work_count_total: [
+                    ranged([
+                        [now - day, 60],
+                        [now, 70],
+                    ]),
+                ],
             });
 
             expect(body.status).toBe("ok");
             expect(res.headers.get("cache-control")).toBe("private, max-age=60");
             expect(card("memory")).toMatchObject({ value: 96, tone: "critical" });
             expect(card("disk")).toMatchObject({ value: 87, tone: "warn" });
-            expect(card("backup"), "the oldest backup decides").toMatchObject({ value: 30, tone: "critical", detail: "Teams Gateway 30h · Finchie 3h" });
-            expect(card("finchie-jobs")).toMatchObject({ value: 130, tone: "warn", detail: "2 failed attempts" });
+            expect(card("backup"), "the oldest backup decides").toMatchObject({
+                value: 30,
+                tone: "critical",
+                detail: "Teams Gateway 30h · Finchie 3h",
+            });
+            expect(card("finchie-jobs")).toMatchObject({
+                value: 130,
+                tone: "warn",
+                detail: "2 failed attempts",
+            });
 
             const cost = card("scout-cost");
             expect(cost).toMatchObject({ value: 1.75, detail: "chat $1.00 · schedule $0.75" });
-            expect(cost?.trend?.points.map(point => point.value), "quiet days stay as empty bars").toEqual([0, 0, 0, 0, 0, 0.5, 1.25]);
-            const costQuery = queries.find(params => params.get("query")!.includes("scout_agent_cost"))!;
-            expect(costQuery.get("query"), "increase() drops the first cost after every scout restart").not.toContain("increase(");
+            expect(
+                cost?.trend?.points.map((point) => point.value),
+                "quiet days stay as empty bars",
+            ).toEqual([0, 0, 0, 0, 0, 0.5, 1.25]);
+            const costQuery = queries.find((params) =>
+                params.get("query")!.includes("scout_agent_cost"),
+            )!;
+            expect(
+                costQuery.get("query"),
+                "increase() drops the first cost after every scout restart",
+            ).not.toContain("increase(");
             expect(costQuery.get("end")).toBe(String(now));
-            const tunnelQuery = queries.find(params => params.get("query")!.includes("tunnel_total_requests"))!;
+            const tunnelQuery = queries.find((params) =>
+                params.get("query")!.includes("tunnel_total_requests"),
+            )!;
             expect(tunnelQuery.get("step")).toBe("3600");
-            expect(tunnelQuery.get("query"), "windows as long as the step lose growth between neighbouring buckets").toContain("[3660s]");
+            expect(
+                tunnelQuery.get("query"),
+                "windows as long as the step lose growth between neighbouring buckets",
+            ).toContain("[3660s]");
         });
 
         it("does not present stale or failed queries as current or zero", async () => {
             const { body, card } = await getMetrics({
                 // The host went silent an hour ago: older points exist, but nothing at the end of the range.
-                "system_memory_utilization_ratio": [ranged([[now - 7200, 70], [now - 3600, 71]])],
+                system_memory_utilization_ratio: [
+                    ranged([
+                        [now - 7200, 70],
+                        [now - 3600, 71],
+                    ]),
+                ],
                 'status!="ok"': "fail",
-                "river_work_count_total": [ranged([[now, 70]])],
+                river_work_count_total: [ranged([[now, 70]])],
             });
             expect(body.status).toBe("ok");
             expect(body.message).toContain("1 of 12 queries failed");
             expect(card("memory")?.value).toBeNull();
             expect(card("tunnel")?.value).toBeNull();
-            expect(card("finchie-jobs")).toMatchObject({ value: 70, tone: "normal", detail: "failed attempts unknown" });
+            expect(card("finchie-jobs")).toMatchObject({
+                value: 70,
+                tone: "normal",
+                detail: "failed attempts unknown",
+            });
         });
 
         it("reports an error when Grafana is down and unconfigured without credentials, neither of them cached", async () => {
             const { res, body } = await getMetrics({ "": "fail" });
-            expect(body).toMatchObject({ status: "error", message: "Grafana Prometheus returned HTTP 502", cards: [] });
+            expect(body).toMatchObject({
+                status: "error",
+                message: "Grafana Prometheus returned HTTP 502",
+                cards: [],
+            });
             expect(res.headers.get("cache-control")).toBe("no-store");
 
-            const bare = await createApp().request("http://localhost/api/telemetry/metrics", {}, { DEV_AUTH_BYPASS: "true" });
-            expect((await bare.json()) as MetricsResponse).toMatchObject({ status: "unconfigured", cards: [] });
+            const bare = await createApp().request(
+                "http://localhost/api/telemetry/metrics",
+                {},
+                { DEV_AUTH_BYPASS: "true" },
+            );
+            expect((await bare.json()) as MetricsResponse).toMatchObject({
+                status: "unconfigured",
+                cards: [],
+            });
         });
     });
 
     it("checks public services at their healthUrl even when Grafana is not configured", async () => {
         let hop: () => Response = () => Response.json({ status: "ok" });
         const requested: string[] = [];
-        const fakeFetch: typeof fetch = async input => {
-            const url = String(input);
+        const fakeFetch: typeof fetch = async (input) => {
+            const url = requestUrl(input);
             requested.push(url);
-            return url.startsWith("https://hop.hsin19.com") ? hop() : new Response("<!doctype html>");
+            return url.startsWith("https://hop.hsin19.com")
+                ? hop()
+                : new Response("<!doctype html>");
         };
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
         const stateOf = async (id: string) => {
-            const res = await app.request("http://localhost/api/telemetry/overview", {}, { DEV_AUTH_BYPASS: "true" });
+            const res = await app.request(
+                "http://localhost/api/telemetry/overview",
+                {},
+                { DEV_AUTH_BYPASS: "true" },
+            );
             const body = (await res.json()) as TelemetryOverviewResponse;
             expect(body.status).toBe("unconfigured");
-            return body.services.find(s => s.id === id)?.state;
+            return body.services.find((s) => s.id === id)?.state;
         };
 
         expect(await stateOf("hop")).toBe("online");
         expect(await stateOf("show-me-way")).toBe("online");
-        expect(await stateOf("finchie"), "probed services are not requested directly").toBe("standby");
-        expect(requested.every(url => /^https:\/\/(hop|trip)\.hsin19\.com\//.test(url))).toBe(true);
+        expect(await stateOf("finchie"), "probed services are not requested directly").toBe(
+            "standby",
+        );
+        expect(requested.every((url) => /^https:\/\/(hop|trip)\.hsin19\.com\//.test(url))).toBe(
+            true,
+        );
 
         hop = () => new Response("unavailable", { status: 503 });
         expect(await stateOf("hop")).toBe("down");
@@ -569,13 +729,15 @@ describe("worker admin API", () => {
             throw new TypeError("network error");
         };
         expect(await stateOf("hop")).toBe("down");
-        expect(await stateOf("show-me-way"), "one failing service does not affect the others").toBe("online");
+        expect(await stateOf("show-me-way"), "one failing service does not affect the others").toBe(
+            "online",
+        );
     });
 
     it("fetches JWKS per request, so a request whose client went away cannot strand the others", async () => {
         const { publicJwk, signJwt } = await createSigningFixture();
         let markFirstFetchStarted!: () => void;
-        const firstFetchStarted = new Promise<void>(resolve => {
+        const firstFetchStarted = new Promise<void>((resolve) => {
             markFirstFetchStarted = resolve;
         });
         let jwksFetches = 0;
@@ -590,9 +752,17 @@ describe("worker admin API", () => {
         };
 
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
-        const accessEnv: WorkerEnv = { CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN, CF_ACCESS_AUD: ACCESS_AUD };
+        const accessEnv: WorkerEnv = {
+            CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+            CF_ACCESS_AUD: ACCESS_AUD,
+        };
         const nowSeconds = Math.floor(FIXED_NOW_MS / 1000);
-        const token = await signJwt({ iss: `https://${TEAM_DOMAIN}`, aud: [ACCESS_AUD], email: "owner@example.com", exp: nowSeconds + 3600 });
+        const token = await signJwt({
+            iss: `https://${TEAM_DOMAIN}`,
+            aud: [ACCESS_AUD],
+            email: "owner@example.com",
+            exp: nowSeconds + 3600,
+        });
         const headers = { "Cf-Access-Jwt-Assertion": token };
 
         void app.request("https://hsin19.com/api/session", { headers }, accessEnv);
@@ -605,8 +775,8 @@ describe("worker admin API", () => {
                 () =>
                     reject(
                         new Error(
-                            "The second request awaited the first request's JWKS fetch. Workers drop promises across requests "
-                                + "(handle_cross_request_promise_resolution): share cached data between requests, never in-flight I/O.",
+                            "The second request awaited the first request's JWKS fetch. Workers drop promises across requests " +
+                                "(handle_cross_request_promise_resolution): share cached data between requests, never in-flight I/O.",
                         ),
                     ),
                 1_000,
@@ -635,21 +805,48 @@ describe("worker admin API", () => {
             CF_ACCESS_AUD: ACCESS_AUD,
         };
 
-        const unknownKidToken = await signJwt({
-            iss: `https://${TEAM_DOMAIN}`,
-            aud: [ACCESS_AUD],
-            email: "owner@example.com",
-            exp: Math.floor(nowMs / 1000) + 3600,
-        }, "unknown-kid");
+        const unknownKidToken = await signJwt(
+            {
+                iss: `https://${TEAM_DOMAIN}`,
+                aud: [ACCESS_AUD],
+                email: "owner@example.com",
+                exp: Math.floor(nowMs / 1000) + 3600,
+            },
+            "unknown-kid",
+        );
 
         // First call populates JWKS, cooldown blocks immediate refetch on unknown kid.
-        expect((await app.request("https://hsin19.com/api/session", { headers: { "Cf-Access-Jwt-Assertion": unknownKidToken } }, accessEnv)).status).toBe(401);
-        expect((await app.request("https://hsin19.com/api/session", { headers: { "Cf-Access-Jwt-Assertion": unknownKidToken } }, accessEnv)).status).toBe(401);
+        expect(
+            (
+                await app.request(
+                    "https://hsin19.com/api/session",
+                    { headers: { "Cf-Access-Jwt-Assertion": unknownKidToken } },
+                    accessEnv,
+                )
+            ).status,
+        ).toBe(401);
+        expect(
+            (
+                await app.request(
+                    "https://hsin19.com/api/session",
+                    { headers: { "Cf-Access-Jwt-Assertion": unknownKidToken } },
+                    accessEnv,
+                )
+            ).status,
+        ).toBe(401);
         expect(jwksFetches).toBe(1);
 
         // After cooldown elapses (>30s), unknown kid triggers one refresh for key rotation.
         nowMs += 31_000;
-        expect((await app.request("https://hsin19.com/api/session", { headers: { "Cf-Access-Jwt-Assertion": unknownKidToken } }, accessEnv)).status).toBe(401);
+        expect(
+            (
+                await app.request(
+                    "https://hsin19.com/api/session",
+                    { headers: { "Cf-Access-Jwt-Assertion": unknownKidToken } },
+                    accessEnv,
+                )
+            ).status,
+        ).toBe(401);
         expect(jwksFetches).toBe(2);
 
         // Reject unsafe javascript: bookmark links with 400.
@@ -663,28 +860,44 @@ describe("worker admin API", () => {
         };
         const devEnv: WorkerEnv = { DEV_AUTH_BYPASS: "true", ADMIN_KV: rateLimitedKv };
 
-        const xssRes = await app.request("http://localhost/api/workspace/links", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify([
-                { id: "bad", label: "XSS", href: "javascript:alert(1)", createdAt: "2026-12-13T00:00:00Z" },
-            ]),
-        }, devEnv);
+        const xssRes = await app.request(
+            "http://localhost/api/workspace/links",
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify([
+                    {
+                        id: "bad",
+                        label: "XSS",
+                        href: "javascript:alert(1)",
+                        createdAt: "2026-12-13T00:00:00Z",
+                    },
+                ]),
+            },
+            devEnv,
+        );
         expect(xssRes.status).toBe(400);
 
         // KV rate-limit errors become JSON HTTP 429 instead of plain-text 500.
-        const rateRes = await app.request("http://localhost/api/workspace/note", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content: "hi", updatedAt: "2026-12-13T00:00:00Z" }),
-        }, devEnv);
+        const rateRes = await app.request(
+            "http://localhost/api/workspace/note",
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: "hi", updatedAt: "2026-12-13T00:00:00Z" }),
+            },
+            devEnv,
+        );
         expect(rateRes.status).toBe(429);
         expect(rateRes.headers.get("content-type")).toContain("application/json");
     });
 
     it("degrades gracefully when secrets are unset and persists workspace items via WorkspaceStore and Cloudflare KV adapter", async () => {
         const kv = createFakeCloudflareKv();
-        const app = createApp({ fetchImpl: async () => new Response("ok"), nowMs: () => FIXED_NOW_MS });
+        const app = createApp({
+            fetchImpl: async () => new Response("ok"),
+            nowMs: () => FIXED_NOW_MS,
+        });
         const env: WorkerEnv = {
             DEV_AUTH_BYPASS: "true",
             ADMIN_KV: kv,
@@ -698,25 +911,36 @@ describe("worker admin API", () => {
         expect(tel.status).toBe("unconfigured");
         expect(tel.services.length).toBeGreaterThan(0);
 
-        const putLinks = await app.request("http://localhost/api/workspace/links", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify([
-                {
-                    id: "l1",
-                    label: "Grafana",
-                    href: "https://grafana.com",
-                    createdAt: "2026-12-13T00:00:00Z",
-                },
-            ]),
-        }, env);
+        const putLinks = await app.request(
+            "http://localhost/api/workspace/links",
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify([
+                    {
+                        id: "l1",
+                        label: "Grafana",
+                        href: "https://grafana.com",
+                        createdAt: "2026-12-13T00:00:00Z",
+                    },
+                ]),
+            },
+            env,
+        );
         expect(putLinks.status).toBe(200);
 
-        const putNote = await app.request("http://localhost/api/workspace/note", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content: "Check alert rules", updatedAt: "2026-12-13T00:00:00Z" }),
-        }, env);
+        const putNote = await app.request(
+            "http://localhost/api/workspace/note",
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    content: "Check alert rules",
+                    updatedAt: "2026-12-13T00:00:00Z",
+                }),
+            },
+            env,
+        );
         expect(putNote.status).toBe(200);
 
         const wsRes = await app.request("http://localhost/api/workspace", {}, env);
@@ -732,7 +956,11 @@ describe("worker admin API", () => {
                 note: { content: "In-memory note", updatedAt: "2026-12-13T00:00:00Z" },
             }),
         });
-        const memWsRes = await memoryApp.request("http://localhost/api/workspace", {}, { DEV_AUTH_BYPASS: "true" });
+        const memWsRes = await memoryApp.request(
+            "http://localhost/api/workspace",
+            {},
+            { DEV_AUTH_BYPASS: "true" },
+        );
         const memWs = (await memWsRes.json()) as WorkspaceResponse;
         expect(memWs.storage).toBe("remote");
         expect(memWs.note.content).toBe("In-memory note");
@@ -740,7 +968,11 @@ describe("worker admin API", () => {
 
     it("queries Loki logs by service and level with escaped LogQL, merges streams newest-first, and counts levels without the level filter", async () => {
         const loki = createLokiFake({
-            labels: () => Response.json({ status: "success", data: ["postgres", "finchie-backend", "postgres", "name with spaces"] }),
+            labels: () =>
+                Response.json({
+                    status: "success",
+                    data: ["postgres", "finchie-backend", "postgres", "name with spaces"],
+                }),
             range: () =>
                 Response.json({
                     status: "success",
@@ -748,8 +980,14 @@ describe("worker admin API", () => {
                         resultType: "streams",
                         result: [
                             {
-                                stream: { service_name: "finchie-backend", detected_level: "error" },
-                                values: [["1765627170000000000", "db timeout"], ["1765627110000000000", "db timeout (retry)"]],
+                                stream: {
+                                    service_name: "finchie-backend",
+                                    detected_level: "error",
+                                },
+                                values: [
+                                    ["1765627170000000000", "db timeout"],
+                                    ["1765627110000000000", "db timeout (retry)"],
+                                ],
                             },
                             {
                                 stream: { service_name: "postgres", detected_level: "warning" },
@@ -782,28 +1020,40 @@ describe("worker admin API", () => {
         });
 
         const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
-        const unconfigured = await app.request("http://localhost/api/telemetry/logs", {}, { DEV_AUTH_BYPASS: "true" });
+        const unconfigured = await app.request(
+            "http://localhost/api/telemetry/logs",
+            {},
+            { DEV_AUTH_BYPASS: "true" },
+        );
         const unconfiguredBody = (await unconfigured.json()) as LogsResponse;
         expect(unconfiguredBody.status).toBe("unconfigured");
         expect(unconfiguredBody.levelCounts).toBeNull();
         expect(loki.calls).toHaveLength(0);
 
         const search = encodeURIComponent('say "hi" \\ bye');
-        const res = await app.request(`http://localhost/api/telemetry/logs?service=finchie-backend&level=error,warn&range=6h&q=${search}`, {}, LOKI_ENV);
+        const res = await app.request(
+            `http://localhost/api/telemetry/logs?service=finchie-backend&level=error,warn&range=6h&q=${search}`,
+            {},
+            LOKI_ENV,
+        );
         expect(res.status).toBe(200);
         expect(res.headers.get("Cache-Control")).toBe("no-store");
         const body = (await res.json()) as LogsResponse;
         expect(body.status).toBe("ok");
         expect(body.message).toBeUndefined();
-        expect(loki.calls.every(call => call.auth === `Basic ${btoa("67890:glc_fake")}`)).toBe(true);
+        expect(loki.calls.every((call) => call.auth === `Basic ${btoa("67890:glc_fake")}`)).toBe(
+            true,
+        );
 
-        const rangeCall = loki.calls.find(call => call.route === "range")!;
+        const rangeCall = loki.calls.find((call) => call.route === "range")!;
         expect(rangeCall.path).toBe("/loki/api/v1/query_range");
         expect(rangeCall.params.get("query")).toBe(
             '{service_name="finchie-backend"} |= "say \\"hi\\" \\\\ bye" | detected_level=~"(?i)(error|err|warn|warning)"',
         );
         expect(rangeCall.params.get("direction")).toBe("backward");
-        expect(BigInt(rangeCall.params.get("end")!) - BigInt(rangeCall.params.get("start")!)).toBe(6n * 3600n * 1_000_000_000n);
+        expect(BigInt(rangeCall.params.get("end")!) - BigInt(rangeCall.params.get("start")!)).toBe(
+            6n * 3600n * 1_000_000_000n,
+        );
         expect(loki.lastQuery("count")).toBe(
             'sum by (detected_level) (count_over_time({service_name="finchie-backend"} |= "say \\"hi\\" \\\\ bye" | keep detected_level [6h]))',
         );
@@ -817,35 +1067,53 @@ describe("worker admin API", () => {
             { level: "info", count: 30 },
             { level: "unknown", count: 5 },
         ]);
-        expect(body.entries.map(entry => [entry.service, entry.level, entry.line])).toEqual([
+        expect(body.entries.map((entry) => [entry.service, entry.level, entry.line])).toEqual([
             ["finchie-backend", "error", "db timeout"],
             ["postgres", "warn", "checkpoints too frequent"],
             ["finchie-backend", "error", "db timeout (retry)"],
             ["postgres", "unknown", "untagged line"],
         ]);
-        expect(new Set(body.entries.map(entry => entry.id)).size).toBe(body.entries.length);
+        expect(new Set(body.entries.map((entry) => entry.id)).size).toBe(body.entries.length);
 
         await app.request("http://localhost/api/telemetry/logs?service=all", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"}');
+        expect(loki.lastQuery("range")).toBe(
+            '{service_name=~".+", service_name!~"integrations/db-o11y"}',
+        );
     });
 
     it("narrows logs to a catalog service, gives Homelab whatever nobody else lists, and hides query statistics unless named", async () => {
         const loki = createLokiFake({
-            labels: () => Response.json({ status: "success", data: ["finchie-backend", "integrations/db-o11y", "postgres"] }),
+            labels: () =>
+                Response.json({
+                    status: "success",
+                    data: ["finchie-backend", "integrations/db-o11y", "postgres"],
+                }),
         });
         const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
         const request = async (params: string) => {
-            const res = await app.request(`http://localhost/api/telemetry/logs?${params}`, {}, LOKI_ENV);
-            return { status: res.status, hidden: ((await res.json()) as LogsResponse).hidden, query: loki.lastQuery("range") };
+            const res = await app.request(
+                `http://localhost/api/telemetry/logs?${params}`,
+                {},
+                LOKI_ENV,
+            );
+            return {
+                status: res.status,
+                hidden: ((await res.json()) as LogsResponse).hidden,
+                query: loki.lastQuery("range"),
+            };
         };
 
         const finchie = await request("serviceId=finchie");
         expect(finchie.query).toBe('{service_name=~"finchie-.*"}');
         expect(finchie.hidden).toEqual([]);
-        expect((await request("serviceId=finchie&service=finchie-web")).query).toBe('{service_name="finchie-web"}');
+        expect((await request("serviceId=finchie&service=finchie-web")).query).toBe(
+            '{service_name="finchie-web"}',
+        );
 
         const homelab = await request("serviceId=homelab");
-        expect(homelab.query).toMatch(/^\{service_name=~"\.\+", service_name!~"integrations\/db-o11y\|.*finchie-\.\*.*\|hop\|.*"\}$/);
+        expect(homelab.query).toMatch(
+            /^\{service_name=~"\.\+", service_name!~"integrations\/db-o11y\|.*finchie-\.\*.*\|hop\|.*"\}$/,
+        );
         expect(homelab.hidden).toEqual(["integrations/db-o11y"]);
 
         expect((await request("")).hidden).toEqual(["integrations/db-o11y"]);
@@ -860,21 +1128,35 @@ describe("worker admin API", () => {
         const known = "critical|crit|fatal|panic|error|err|warn|warning|info|debug|trace";
 
         await app.request("http://localhost/api/telemetry/logs?level=critical", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level=~"(?i)(critical|crit|fatal|panic)"');
+        expect(loki.lastQuery("range")).toBe(
+            '{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level=~"(?i)(critical|crit|fatal|panic)"',
+        );
 
         // `unknown` also has to catch lines without any detected_level, which match as "".
         await app.request("http://localhost/api/telemetry/logs?level=unknown", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe(`{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level!~"(?i)(${known})"`);
+        expect(loki.lastQuery("range")).toBe(
+            `{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level!~"(?i)(${known})"`,
+        );
 
         await app.request("http://localhost/api/telemetry/logs?level=warn,unknown", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe(`{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level=~"(?i)(warn|warning)" or detected_level!~"(?i)(${known})"`);
+        expect(loki.lastQuery("range")).toBe(
+            `{service_name=~".+", service_name!~"integrations/db-o11y"} | detected_level=~"(?i)(warn|warning)" or detected_level!~"(?i)(${known})"`,
+        );
 
         // Every level selected is no filter at all.
-        await app.request("http://localhost/api/telemetry/logs?level=critical,error,warn,info,debug,trace,unknown", {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"}');
+        await app.request(
+            "http://localhost/api/telemetry/logs?level=critical,error,warn,info,debug,trace,unknown",
+            {},
+            LOKI_ENV,
+        );
+        expect(loki.lastQuery("range")).toBe(
+            '{service_name=~".+", service_name!~"integrations/db-o11y"}',
+        );
 
         // Counts never carry the level filter.
-        expect(loki.lastQuery("count")).toBe('sum by (detected_level) (count_over_time({service_name=~".+", service_name!~"integrations/db-o11y"} | keep detected_level [1h]))');
+        expect(loki.lastQuery("count")).toBe(
+            'sum by (detected_level) (count_over_time({service_name=~".+", service_name!~"integrations/db-o11y"} | keep detected_level [1h]))',
+        );
     });
 
     it("keeps a log row's id when newer lines push it down on refresh", async () => {
@@ -884,14 +1166,23 @@ describe("worker admin API", () => {
             range: () =>
                 Response.json({
                     status: "success",
-                    data: { resultType: "streams", result: [{ stream: { service_name: "api", detected_level: "error" }, values }] },
+                    data: {
+                        resultType: "streams",
+                        result: [
+                            { stream: { service_name: "api", detected_level: "error" }, values },
+                        ],
+                    },
                 }),
         });
         const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
 
-        const first = (await (await app.request("http://localhost/api/telemetry/logs", {}, LOKI_ENV)).json()) as LogsResponse;
+        const first = (await (
+            await app.request("http://localhost/api/telemetry/logs", {}, LOKI_ENV)
+        ).json()) as LogsResponse;
         values = [["1765627170000000000", "db timeout"], older];
-        const second = (await (await app.request("http://localhost/api/telemetry/logs", {}, LOKI_ENV)).json()) as LogsResponse;
+        const second = (await (
+            await app.request("http://localhost/api/telemetry/logs", {}, LOKI_ENV)
+        ).json()) as LogsResponse;
 
         expect(second.entries).toHaveLength(2);
         expect(second.entries[1]!.id).toBe(first.entries[0]!.id);
@@ -902,7 +1193,15 @@ describe("worker admin API", () => {
         const linesReply = () =>
             Response.json({
                 status: "success",
-                data: { resultType: "streams", result: [{ stream: { service_name: "api", detected_level: "info" }, values: [["1765627100000000000", "ok"]] }] },
+                data: {
+                    resultType: "streams",
+                    result: [
+                        {
+                            stream: { service_name: "api", detected_level: "info" },
+                            values: [["1765627100000000000", "ok"]],
+                        },
+                    ],
+                },
             });
         const replies: LokiReplies = {
             range: linesReply,
@@ -918,9 +1217,11 @@ describe("worker admin API", () => {
 
         const countsDown = await get();
         expect(countsDown.status).toBe("ok");
-        expect(countsDown.entries.map(entry => entry.line)).toEqual(["ok"]);
+        expect(countsDown.entries.map((entry) => entry.line)).toEqual(["ok"]);
         expect(countsDown.levelCounts).toBeNull();
-        expect(countsDown.message).toBe("Level counts unavailable: Grafana Loki returned HTTP 504: gateway timeout");
+        expect(countsDown.message).toBe(
+            "Level counts unavailable: Grafana Loki returned HTTP 504: gateway timeout",
+        );
 
         replies.labels = () => Promise.reject(new TypeError("fetch failed"));
         const bothDown = await get();
@@ -930,17 +1231,24 @@ describe("worker admin API", () => {
             "Service list unavailable: Grafana Loki request failed: TypeError: fetch failed · Level counts unavailable: Grafana Loki returned HTTP 504: gateway timeout",
         );
 
-        replies.range = () => new Response("parse error at line 1, col 20: syntax error", { status: 400 });
+        replies.range = () =>
+            new Response("parse error at line 1, col 20: syntax error", { status: 400 });
         const badQuery = await get();
         expect(badQuery.status).toBe("error");
         expect(badQuery.entries).toEqual([]);
         expect(badQuery.levelCounts).toBeNull();
-        expect(badQuery.message).toBe("Grafana Loki returned HTTP 400: parse error at line 1, col 20: syntax error");
+        expect(badQuery.message).toBe(
+            "Grafana Loki returned HTTP 400: parse error at line 1, col 20: syntax error",
+        );
 
-        replies.range = () => Response.json({ status: "error", error: "too many outstanding requests" });
+        replies.range = () =>
+            Response.json({ status: "error", error: "too many outstanding requests" });
         expect((await get()).message).toBe("Grafana Loki error: too many outstanding requests");
 
-        replies.range = () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+        replies.range = () =>
+            Promise.reject(
+                new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+            );
         const timedOut = await get();
         expect(timedOut.status).toBe("error");
         expect(timedOut.message).toContain("Grafana Loki request failed: TimeoutError");
@@ -957,17 +1265,39 @@ describe("worker admin API", () => {
         const app = createApp({ fetchImpl: loki.fetchImpl, nowMs: () => FIXED_NOW_MS });
 
         const tooLong = "x".repeat(LOG_SEARCH_MAX_LENGTH + 1);
-        for (const bad of ['service=x"} or {a=~".%2B', "service=name%20with%20spaces", "serviceId=nope", "serviceId=show-me-way", "level=verbose", "range=7d", `q=${tooLong}`]) {
-            const rejected = await app.request(`http://localhost/api/telemetry/logs?${bad}`, {}, LOKI_ENV);
+        for (const bad of [
+            'service=x"} or {a=~".%2B',
+            "service=name%20with%20spaces",
+            "serviceId=nope",
+            "serviceId=show-me-way",
+            "level=verbose",
+            "range=7d",
+            `q=${tooLong}`,
+        ]) {
+            const rejected = await app.request(
+                `http://localhost/api/telemetry/logs?${bad}`,
+                {},
+                LOKI_ENV,
+            );
             expect(rejected.status, bad).toBe(400);
             expect(rejected.headers.get("Cache-Control")).toBe("no-store");
         }
         expect(loki.calls).toHaveLength(0);
 
-        const longest = await app.request(`http://localhost/api/telemetry/logs?q=${"x".repeat(LOG_SEARCH_MAX_LENGTH)}`, {}, LOKI_ENV);
+        const longest = await app.request(
+            `http://localhost/api/telemetry/logs?q=${"x".repeat(LOG_SEARCH_MAX_LENGTH)}`,
+            {},
+            LOKI_ENV,
+        );
         expect(longest.status).toBe(200);
 
-        await app.request(`http://localhost/api/telemetry/logs?q=${encodeURIComponent("a\nb\tc")}`, {}, LOKI_ENV);
-        expect(loki.lastQuery("range")).toBe('{service_name=~".+", service_name!~"integrations/db-o11y"} |= "a b c"');
+        await app.request(
+            `http://localhost/api/telemetry/logs?q=${encodeURIComponent("a\nb\tc")}`,
+            {},
+            LOKI_ENV,
+        );
+        expect(loki.lastQuery("range")).toBe(
+            '{service_name=~".+", service_name!~"integrations/db-o11y"} |= "a b c"',
+        );
     });
 });

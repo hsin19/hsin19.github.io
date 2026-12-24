@@ -1,13 +1,5 @@
-import {
-    experience,
-    profile,
-    projects,
-    services,
-} from "@hsin19/content";
-import {
-    useLocation,
-    useNavigate,
-} from "@tanstack/react-router";
+import { experience, profile, projects, services } from "@hsin19/content";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
     ArrowUpRight,
     Check,
@@ -19,16 +11,9 @@ import {
     Terminal,
     X,
 } from "lucide-react";
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../lib/icons.ts";
-import {
-    GitHubIcon,
-    LinkedInIcon,
-} from "./BrandIcons.tsx";
+import { GitHubIcon, LinkedInIcon } from "./BrandIcons.tsx";
 
 interface PortalProps {
     open: boolean;
@@ -53,7 +38,7 @@ export default function Portal({ open, onClose }: PortalProps) {
     return <PortalDialog onClose={onClose} />;
 }
 
-function PortalDialog({ onClose }: { onClose: () => void; }) {
+function PortalDialog({ onClose }: { onClose: () => void }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [query, setQuery] = useState("");
@@ -78,27 +63,33 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
 
     const items: CommandItem[] = [
         ...services.flatMap<CommandItem>(({ href, ...service }) =>
-            !href ? [] : [{
-                id: `svc-${service.id}`,
-                group: "Services",
-                label: service.name,
-                detail: service.note,
-                keywords: `${service.name} ${service.note} ${service.scope} ${href}`.toLowerCase(),
-                badge: service.scope.toUpperCase(),
-                iconUrl: service.icon ? ICONS[service.icon] : undefined,
-                kind: "external",
-                run: () => {
-                    window.open(href, "_blank", "noopener,noreferrer");
-                    onClose();
-                },
-            }]
+            !href
+                ? []
+                : [
+                      {
+                          id: `svc-${service.id}`,
+                          group: "Services",
+                          label: service.name,
+                          detail: service.note,
+                          keywords:
+                              `${service.name} ${service.note} ${service.scope} ${href}`.toLowerCase(),
+                          badge: service.scope.toUpperCase(),
+                          iconUrl: service.icon ? ICONS[service.icon] : undefined,
+                          kind: "external",
+                          run: () => {
+                              window.open(href, "_blank", "noopener,noreferrer");
+                              onClose();
+                          },
+                      },
+                  ],
         ),
         {
             id: "nav-toggle-mode",
             group: "Navigation",
             label: onAdminPage ? "Home" : "Admin",
             detail: onAdminPage ? "/" : "/admin — Sign in via Cloudflare Access",
-            keywords: "admin dashboard control room desk console login signin workspace home public",
+            keywords:
+                "admin dashboard control room desk console login signin workspace home public",
             badge: onAdminPage ? "PUBLIC" : "ACCESS",
             kind: "route",
             run: () => {
@@ -118,8 +109,10 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
             detail: "Career timeline & background",
             keywords: [
                 "experience timeline path",
-                ...experience.map(item => `${item.id} ${item.org} ${item.group ?? ""}`),
-            ].join(" ").toLowerCase(),
+                ...experience.map((item) => `${item.id} ${item.org} ${item.group ?? ""}`),
+            ]
+                .join(" ")
+                .toLowerCase(),
             kind: "section",
             run: () => scrollToSection("path"),
         },
@@ -127,11 +120,16 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
             id: "nav-work",
             group: "Navigation",
             label: "Selected Work",
-            detail: `${projects.filter(p => p.featured).map(p => p.name).join(", ")} & archive`,
+            detail: `${projects
+                .filter((p) => p.featured)
+                .map((p) => p.name)
+                .join(", ")} & archive`,
             keywords: [
                 "work projects smy",
-                ...projects.map(p => `${p.id} ${p.name} ${p.category} ${p.stack.join(" ")}`),
-            ].join(" ").toLowerCase(),
+                ...projects.map((p) => `${p.id} ${p.name} ${p.category} ${p.stack.join(" ")}`),
+            ]
+                .join(" ")
+                .toLowerCase(),
             kind: "section",
             run: () => scrollToSection("work"),
         },
@@ -190,7 +188,12 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
 
     const normalized = query.trim().toLowerCase();
     const filtered = normalized
-        ? items.filter(item => item.label.toLowerCase().includes(normalized) || item.detail.toLowerCase().includes(normalized) || item.keywords.includes(normalized))
+        ? items.filter(
+              (item) =>
+                  item.label.toLowerCase().includes(normalized) ||
+                  item.detail.toLowerCase().includes(normalized) ||
+                  item.keywords.includes(normalized),
+          )
         : items;
 
     const safeIndex = filtered.length === 0 ? 0 : Math.min(activeIndex, filtered.length - 1);
@@ -207,10 +210,14 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
                 onClose();
             } else if (event.key === "ArrowDown") {
                 event.preventDefault();
-                setActiveIndex(prev => (filtered.length === 0 ? 0 : (prev + 1) % filtered.length));
+                setActiveIndex((prev) =>
+                    filtered.length === 0 ? 0 : (prev + 1) % filtered.length,
+                );
             } else if (event.key === "ArrowUp") {
                 event.preventDefault();
-                setActiveIndex(prev => (filtered.length === 0 ? 0 : (prev - 1 + filtered.length) % filtered.length));
+                setActiveIndex((prev) =>
+                    filtered.length === 0 ? 0 : (prev - 1 + filtered.length) % filtered.length,
+                );
             } else if (event.key === "Enter" && filtered[safeIndex]) {
                 event.preventDefault();
                 filtered[safeIndex].run();
@@ -233,7 +240,7 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
         >
             <div
                 className="w-full max-w-xl overflow-hidden border border-white/15 bg-surface shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)]"
-                onClick={event => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
                     <Search className="h-4 w-4 shrink-0 text-ink-3" />
@@ -241,7 +248,7 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
                         ref={inputRef}
                         type="text"
                         value={query}
-                        onChange={event => {
+                        onChange={(event) => {
                             setQuery(event.target.value);
                             setActiveIndex(0);
                         }}
@@ -264,8 +271,8 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
                             No matches for &ldquo;{query}&rdquo;
                         </div>
                     ) : (
-                        groups.map(group => {
-                            const groupItems = filtered.filter(item => item.group === group);
+                        groups.map((group) => {
+                            const groupItems = filtered.filter((item) => item.group === group);
                             if (groupItems.length === 0) return null;
 
                             return (
@@ -274,7 +281,7 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
                                         {group}
                                     </div>
                                     <ul>
-                                        {groupItems.map(item => {
+                                        {groupItems.map((item) => {
                                             const globalIndex = filtered.indexOf(item);
                                             const active = globalIndex === safeIndex;
 
@@ -282,25 +289,59 @@ function PortalDialog({ onClose }: { onClose: () => void; }) {
                                                 <li key={item.id}>
                                                     <button
                                                         type="button"
-                                                        onMouseEnter={() => setActiveIndex(globalIndex)}
+                                                        onMouseEnter={() =>
+                                                            setActiveIndex(globalIndex)
+                                                        }
                                                         onClick={item.run}
                                                         className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${active ? "bg-white/[0.07] text-ink" : "text-ink-2 hover:bg-white/[0.04]"}`}
                                                     >
                                                         <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-white/10 bg-void">
-                                                            {item.iconUrl ? <img src={item.iconUrl} alt="" className="h-4 w-4 object-contain" /> : item.brandIcon === "github" ? <GitHubIcon className="h-3.5 w-3.5 text-ink-2" /> : item.brandIcon === "linkedin" ? <LinkedInIcon className="h-3.5 w-3.5 text-ink-2" /> : item.kind === "route" ? <LayoutDashboard className="h-3.5 w-3.5 text-signal" /> : item.kind === "section" ? <Compass className="h-3.5 w-3.5 text-ink-2" /> : item.id === "act-copy-email" ? (
-                                                                copied ? <Check className="h-3.5 w-3.5 text-signal" /> : <Copy className="h-3.5 w-3.5 text-ink-2" />
-                                                            ) : <Terminal className="h-3.5 w-3.5 text-ink-2" />}
+                                                            {item.iconUrl ? (
+                                                                <img
+                                                                    src={item.iconUrl}
+                                                                    alt=""
+                                                                    className="h-4 w-4 object-contain"
+                                                                />
+                                                            ) : item.brandIcon === "github" ? (
+                                                                <GitHubIcon className="h-3.5 w-3.5 text-ink-2" />
+                                                            ) : item.brandIcon === "linkedin" ? (
+                                                                <LinkedInIcon className="h-3.5 w-3.5 text-ink-2" />
+                                                            ) : item.kind === "route" ? (
+                                                                <LayoutDashboard className="h-3.5 w-3.5 text-signal" />
+                                                            ) : item.kind === "section" ? (
+                                                                <Compass className="h-3.5 w-3.5 text-ink-2" />
+                                                            ) : item.id === "act-copy-email" ? (
+                                                                copied ? (
+                                                                    <Check className="h-3.5 w-3.5 text-signal" />
+                                                                ) : (
+                                                                    <Copy className="h-3.5 w-3.5 text-ink-2" />
+                                                                )
+                                                            ) : (
+                                                                <Terminal className="h-3.5 w-3.5 text-ink-2" />
+                                                            )}
                                                         </span>
                                                         <span className="min-w-0 flex-1">
-                                                            <span className="block truncate text-sm font-medium text-ink">{item.label}</span>
-                                                            <span className="block truncate font-mono text-[11px] text-ink-3">{item.detail}</span>
+                                                            <span className="block truncate text-sm font-medium text-ink">
+                                                                {item.label}
+                                                            </span>
+                                                            <span className="block truncate font-mono text-[11px] text-ink-3">
+                                                                {item.detail}
+                                                            </span>
                                                         </span>
                                                         {item.badge && (
                                                             <span className="border border-white/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-3">
                                                                 {item.badge}
                                                             </span>
                                                         )}
-                                                        {item.kind === "external" ? <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${active ? "text-signal" : "text-ink-3"}`} /> : <CornerDownLeft className={`h-3.5 w-3.5 shrink-0 ${active ? "text-signal" : "text-ink-3"}`} />}
+                                                        {item.kind === "external" ? (
+                                                            <ArrowUpRight
+                                                                className={`h-3.5 w-3.5 shrink-0 ${active ? "text-signal" : "text-ink-3"}`}
+                                                            />
+                                                        ) : (
+                                                            <CornerDownLeft
+                                                                className={`h-3.5 w-3.5 shrink-0 ${active ? "text-signal" : "text-ink-3"}`}
+                                                            />
+                                                        )}
                                                     </button>
                                                 </li>
                                             );

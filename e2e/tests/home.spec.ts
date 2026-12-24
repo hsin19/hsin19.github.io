@@ -1,19 +1,23 @@
-import {
-    expect,
-    test,
-} from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 test.describe("home page", () => {
-    test("visitor sees profile, experience, work, and contact with no console errors or horizontal overflow", async ({ page }) => {
+    test("visitor sees profile, experience, work, and contact with no console errors or horizontal overflow", async ({
+        page,
+    }) => {
         const errors: string[] = [];
-        page.on("pageerror", error => errors.push(`pageerror: ${error.message}`));
-        page.on("console", message => {
+        page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+        page.on("console", (message) => {
             if (message.type() === "error") errors.push(`console.error: ${message.text()}`);
         });
 
         // Cloudflare Access answers signed-out API calls with a redirect to its login page.
-        await page.route("**/api/session", route => route.fulfill({ status: 302, headers: { Location: "https://team.cloudflareaccess.com/cdn-cgi/access/login" } }));
+        await page.route("**/api/session", (route) =>
+            route.fulfill({
+                status: 302,
+                headers: { Location: "https://team.cloudflareaccess.com/cdn-cgi/access/login" },
+            }),
+        );
         const sessionCheck = page.waitForRequest("**/api/session");
 
         await page.goto("/");
@@ -24,7 +28,9 @@ test.describe("home page", () => {
         await expect(page.locator("#work")).toBeVisible();
         await expect(page.locator("#contact")).toBeVisible();
 
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
         expect(overflow, "page must not overflow horizontally").toBeLessThanOrEqual(0);
 
         const markerOffsets = await page.evaluate(() => {
@@ -33,7 +39,7 @@ test.describe("home page", () => {
             const spineRect = spine.getBoundingClientRect();
             const spineCenterX = spineRect.left + spineRect.width / 2;
             const markers = [...document.querySelectorAll("#path [data-timeline-marker]")];
-            return markers.map(marker => {
+            return markers.map((marker) => {
                 const rect = marker.getBoundingClientRect();
                 return Math.abs(rect.left + rect.width / 2 - spineCenterX);
             });
@@ -41,20 +47,34 @@ test.describe("home page", () => {
         expect(markerOffsets, "timeline spine and markers must render").not.toBeNull();
         expect(markerOffsets!.length).toBeGreaterThan(0);
         for (const offset of markerOffsets!) {
-            expect(offset, "timeline markers must be centered on the spine").toBeLessThanOrEqual(0.25);
+            expect(offset, "timeline markers must be centered on the spine").toBeLessThanOrEqual(
+                0.25,
+            );
         }
 
-        await expect(page.getByRole("banner").locator('a[href="/admin"]'), "the top bar shortcut is for the signed-in owner").toHaveCount(0);
-        await expect(page.locator("#contact").getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+        await expect(
+            page.getByRole("banner").locator('a[href="/admin"]'),
+            "the top bar shortcut is for the signed-in owner",
+        ).toHaveCount(0);
+        await expect(page.locator("#contact").getByRole("link", { name: "Admin" })).toHaveAttribute(
+            "href",
+            "/admin",
+        );
         // The narrowest phones still in use; the project viewports are all wider.
         await page.setViewportSize({ width: 320, height: 700 });
-        const narrowOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(narrowOverflow, "page must not overflow horizontally at 320px").toBeLessThanOrEqual(0);
+        const narrowOverflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(narrowOverflow, "page must not overflow horizontally at 320px").toBeLessThanOrEqual(
+            0,
+        );
 
         expect(errors).toEqual([]);
     });
 
-    test("visitor downloads the PDF resume from the hero and the contact section", async ({ page }) => {
+    test("visitor downloads the PDF resume from the hero and the contact section", async ({
+        page,
+    }) => {
         await page.goto("/");
         for (const section of ["#top", "#contact"]) {
             const downloading = page.waitForEvent("download");
@@ -63,11 +83,17 @@ test.describe("home page", () => {
 
             expect(download.suggestedFilename()).toBe("eric-yeh-resume.pdf");
             // An unknown path answers 200 with the page shell, so a broken link would still download something.
-            expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
+            expect(
+                readFileSync(await download.path())
+                    .subarray(0, 5)
+                    .toString(),
+            ).toBe("%PDF-");
         }
     });
 
-    test("a missing build file is an uncached 404 while other unknown paths still open the app", async ({ request }) => {
+    test("a missing build file is an uncached 404 while other unknown paths still open the app", async ({
+        request,
+    }) => {
         const html = await (await request.get("/")).text();
         const stylesheet = html.match(/\/assets\/[^"]+\.css/)![0];
         const built = await request.get(stylesheet);
@@ -87,7 +113,7 @@ test.describe("home page", () => {
     });
 
     test("signed-in owner gets an admin link in the top bar", async ({ page }) => {
-        await page.route("**/api/session", route =>
+        await page.route("**/api/session", (route) =>
             route.fulfill({
                 status: 200,
                 contentType: "application/json",
@@ -97,9 +123,13 @@ test.describe("home page", () => {
                     integrations: { github: false, grafana: false, workspace: false },
                     checkedAt: "2026-12-13T12:00:00.000Z",
                 }),
-            }));
+            }),
+        );
 
         await page.goto("/");
-        await expect(page.getByRole("banner").getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+        await expect(page.getByRole("banner").getByRole("link", { name: "Admin" })).toHaveAttribute(
+            "href",
+            "/admin",
+        );
     });
 });

@@ -1,7 +1,4 @@
-import {
-    listedLogServices,
-    services as catalog,
-} from "@hsin19/content";
+import { listedLogServices, services as catalog } from "@hsin19/content";
 import {
     LOG_ENTRY_LIMIT,
     LOG_LEVELS,
@@ -51,18 +48,18 @@ const LEVEL_ALIASES: Record<KnownLogLevel, readonly string[]> = {
 };
 const KNOWN_LEVEL_VALUES = Object.values(LEVEL_ALIASES).flat();
 const LEVEL_BY_ALIAS = new Map<string, LogLevel>(
-    Object.entries(LEVEL_ALIASES).flatMap(([level, aliases]) => aliases.map(alias => [alias, level as LogLevel] as const)),
+    Object.entries(LEVEL_ALIASES).flatMap(([level, aliases]) =>
+        aliases.map((alias) => [alias, level as LogLevel] as const),
+    ),
 );
 
-export type ParseLogsQueryResult =
-    | { ok: true; query: LogsQuery; }
-    | { ok: false; error: string; };
+export type ParseLogsQueryResult = { ok: true; query: LogsQuery } | { ok: false; error: string };
 
 export function isLokiConfigured(env: WorkerEnv): boolean {
     return Boolean(
-        env.GRAFANA_LOKI_URL?.trim()
-            && env.GRAFANA_LOKI_USER?.trim()
-            && env.GRAFANA_READ_TOKEN?.trim(),
+        env.GRAFANA_LOKI_URL?.trim() &&
+        env.GRAFANA_LOKI_USER?.trim() &&
+        env.GRAFANA_READ_TOKEN?.trim(),
     );
 }
 
@@ -74,9 +71,15 @@ function isLogRange(value: string): value is LogRange {
     return (LOG_RANGES as readonly string[]).includes(value);
 }
 
-export function parseLogsQuery(params: { serviceId?: string; service?: string; level?: string; range?: string; q?: string; }): ParseLogsQueryResult {
+export function parseLogsQuery(params: {
+    serviceId?: string;
+    service?: string;
+    level?: string;
+    range?: string;
+    q?: string;
+}): ParseLogsQueryResult {
     const serviceId = params.serviceId?.trim() || null;
-    if (serviceId !== null && !catalog.some(item => item.id === serviceId && item.logServices)) {
+    if (serviceId !== null && !catalog.some((item) => item.id === serviceId && item.logServices)) {
         return { ok: false, error: "Unknown service, or one that sends no logs" };
     }
 
@@ -105,10 +108,12 @@ export function parseLogsQuery(params: { serviceId?: string; service?: string; l
     }
 
     // A line filter is a single line; blank out control characters instead of escaping them.
-    const search = Array.from(params.q ?? "", ch => {
+    const search = Array.from(params.q ?? "", (ch) => {
         const code = ch.charCodeAt(0);
         return code < 0x20 || code === 0x7f ? " " : ch;
-    }).join("").trim();
+    })
+        .join("")
+        .trim();
     if (search.length > LOG_SEARCH_MAX_LENGTH) {
         return { ok: false, error: `Search must be at most ${LOG_SEARCH_MAX_LENGTH} characters` };
     }
@@ -125,19 +130,26 @@ function caseInsensitiveAlternation(values: readonly string[]): string {
 }
 
 /** Names to read, or to leave out, when the query does not name one itself. */
-function selectServices(query: LogsQuery): { names: readonly string[]; exclude: boolean; } {
-    const owned = catalog.find(item => item.id === query.serviceId)?.logServices;
+function selectServices(query: LogsQuery): { names: readonly string[]; exclude: boolean } {
+    const owned = catalog.find((item) => item.id === query.serviceId)?.logServices;
     if (Array.isArray(owned)) return { names: owned, exclude: false };
-    return { names: owned === "rest" ? [...NOISY_SERVICES, ...listedLogServices] : NOISY_SERVICES, exclude: true };
+    return {
+        names: owned === "rest" ? [...NOISY_SERVICES, ...listedLogServices] : NOISY_SERVICES,
+        exclude: true,
+    };
 }
 
 function serviceMatcher(query: LogsQuery): string {
     if (query.service) return `service_name=${logqlString(query.service)}`;
     const { names, exclude } = selectServices(query);
     // Catalog names may end in `*`; besides that, only the dot means something in a regex.
-    const alternation = logqlString(names.map(name => name.replaceAll(".", "\\.").replace(/\*$/, ".*")).join("|"));
+    const alternation = logqlString(
+        names.map((name) => name.replaceAll(".", "\\.").replace(/\*$/, ".*")).join("|"),
+    );
     // Loki rejects a selector whose matchers could all match an empty value, hence the `.+`.
-    return exclude ? `service_name=~".+", service_name!~${alternation}` : `service_name=~${alternation}`;
+    return exclude
+        ? `service_name=~".+", service_name!~${alternation}`
+        : `service_name=~${alternation}`;
 }
 
 export function buildStreamSelector(query: LogsQuery): string {
@@ -149,11 +161,11 @@ export function buildStreamSelector(query: LogsQuery): string {
 export function buildLogsLogQL(query: LogsQuery): string {
     const base = buildStreamSelector(query);
     // Every level selected means no filter; skip the always-true regex pair Loki would still evaluate per line.
-    if (LOG_LEVELS.every(level => query.levels.includes(level))) return base;
+    if (LOG_LEVELS.every((level) => query.levels.includes(level))) return base;
     const clauses: string[] = [];
     const aliases = query.levels
         .filter((level): level is KnownLogLevel => level !== "unknown")
-        .flatMap(level => LEVEL_ALIASES[level]);
+        .flatMap((level) => LEVEL_ALIASES[level]);
     if (aliases.length > 0) {
         clauses.push(`detected_level=~${caseInsensitiveAlternation(aliases)}`);
     }
@@ -203,7 +215,9 @@ interface LokiLabelValuesResponse {
 class LokiError extends Error {}
 
 function describeLokiFailure(error: unknown): string {
-    return error instanceof LokiError ? error.message : `Grafana Loki request failed: ${String(error)}`;
+    return error instanceof LokiError
+        ? error.message
+        : `Grafana Loki request failed: ${String(error)}`;
 }
 
 function normalizeLevel(raw: string | undefined): LogLevel {
@@ -237,13 +251,14 @@ function toLevelCounts(body: LokiVectorResponse): LogLevelCount[] {
             countByLevel.set(level, (countByLevel.get(level) ?? 0) + value);
         }
     }
-    return LOG_LEVELS
-        .filter(level => countByLevel.has(level))
-        .map(level => ({ level, count: countByLevel.get(level)! }));
+    return LOG_LEVELS.filter((level) => countByLevel.has(level)).map((level) => ({
+        level,
+        count: countByLevel.get(level)!,
+    }));
 }
 
 function toEntries(body: LokiStreamsResponse): LogEntry[] {
-    const rows: Array<Omit<LogEntry, "id"> & { ns: bigint; }> = [];
+    const rows: Array<Omit<LogEntry, "id"> & { ns: bigint }> = [];
     for (const stream of body.data?.result ?? []) {
         const labels = stream.stream ?? {};
         const service = labels.service_name ?? "unknown";
@@ -276,7 +291,7 @@ function toEntries(body: LokiStreamsResponse): LogEntry[] {
 export async function fetchLogs(
     env: WorkerEnv,
     query: LogsQuery,
-    options?: { fetchImpl?: typeof fetch; nowMs?: number; },
+    options?: { fetchImpl?: typeof fetch; nowMs?: number },
 ): Promise<LogsResponse> {
     const nowMs = options?.nowMs ?? Date.now();
     const empty: LogsResponse = {
@@ -293,7 +308,8 @@ export async function fetchLogs(
     if (!isLokiConfigured(env)) {
         return {
             ...empty,
-            message: "Set GRAFANA_LOKI_URL, GRAFANA_LOKI_USER, and GRAFANA_READ_TOKEN (logs:read) to stream logs.",
+            message:
+                "Set GRAFANA_LOKI_URL, GRAFANA_LOKI_USER, and GRAFANA_READ_TOKEN (logs:read) to stream logs.",
         };
     }
 
@@ -302,11 +318,16 @@ export async function fetchLogs(
     try {
         // Inside the try: btoa throws on non-Latin-1 credentials, which must surface as an error status, not a 500.
         const lokiBase = env.GRAFANA_LOKI_URL!.trim().replace(/\/+$/, "");
-        const credentials = btoa(`${env.GRAFANA_LOKI_USER!.trim()}:${env.GRAFANA_READ_TOKEN!.trim()}`);
+        const credentials = btoa(
+            `${env.GRAFANA_LOKI_USER!.trim()}:${env.GRAFANA_READ_TOKEN!.trim()}`,
+        );
         const endNs = `${BigInt(nowMs) * 1_000_000n}`;
         const startNs = `${BigInt(nowMs - RANGE_MS[query.range]) * 1_000_000n}`;
 
-        const lokiGet = async <T extends { status?: string; error?: string; }>(path: string, params: Record<string, string>): Promise<T> => {
+        const lokiGet = async <T extends { status?: string; error?: string }>(
+            path: string,
+            params: Record<string, string>,
+        ): Promise<T> => {
             const url = `${lokiBase}${path}?${new URLSearchParams(params).toString()}`;
             const res = await fetchImpl(url, {
                 headers: {
@@ -318,17 +339,26 @@ export async function fetchLogs(
             if (!res.ok) {
                 // Loki puts the parse error in a plain-text body; surface it so a bad query is debuggable.
                 const detail = (await res.text().catch(() => "")).trim().slice(0, 200);
-                throw new LokiError(`Grafana Loki returned HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
+                throw new LokiError(
+                    `Grafana Loki returned HTTP ${res.status}${detail ? `: ${detail}` : ""}`,
+                );
             }
             const body = (await res.json()) as T;
             if (body.status !== "success") {
-                throw new LokiError(body.error ? `Grafana Loki error: ${body.error}` : "Grafana Loki query did not succeed");
+                throw new LokiError(
+                    body.error
+                        ? `Grafana Loki error: ${body.error}`
+                        : "Grafana Loki query did not succeed",
+                );
             }
             return body;
         };
 
         const [labelResult, streamResult, countResult] = await Promise.allSettled([
-            lokiGet<LokiLabelValuesResponse>("/loki/api/v1/label/service_name/values", { start: startNs, end: endNs }),
+            lokiGet<LokiLabelValuesResponse>("/loki/api/v1/label/service_name/values", {
+                start: startNs,
+                end: endNs,
+            }),
             lokiGet<LokiStreamsResponse>("/loki/api/v1/query_range", {
                 query: buildLogsLogQL(query),
                 start: startNs,
@@ -353,7 +383,7 @@ export async function fetchLogs(
         if (labelResult.status === "fulfilled") {
             // Offer only names this endpoint accepts back as `service`.
             services = [...new Set(labelResult.value.data ?? [])]
-                .filter(name => SERVICE_NAME_PATTERN.test(name))
+                .filter((name) => SERVICE_NAME_PATTERN.test(name))
                 .sort((a, b) => a.localeCompare(b));
         } else {
             missing.push(`Service list unavailable: ${describeLokiFailure(labelResult.reason)}`);
@@ -371,7 +401,10 @@ export async function fetchLogs(
             status: "ok",
             ...(missing.length > 0 ? { message: missing.join(" · ") } : {}),
             services,
-            hidden: !query.service && selectServices(query).exclude ? services.filter(name => NOISY_SERVICES.includes(name)) : [],
+            hidden:
+                !query.service && selectServices(query).exclude
+                    ? services.filter((name) => NOISY_SERVICES.includes(name))
+                    : [],
             levelCounts,
             entries: toEntries(streamResult.value),
         };

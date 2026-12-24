@@ -1,9 +1,4 @@
-import type {
-    AdminSnapshot,
-    BackendMode,
-    QuickLink,
-    ScratchpadNote,
-} from "../contracts/admin.ts";
+import type { AdminSnapshot, BackendMode, QuickLink, ScratchpadNote } from "../contracts/admin.ts";
 
 export interface AdminStore {
     readonly mode: BackendMode;
@@ -33,7 +28,8 @@ const DEFAULT_LINKS: QuickLink[] = [
 ];
 
 const DEFAULT_NOTE: ScratchpadNote = {
-    content: "// Scratchpad — saved locally in browser.\n// Ready to sync via Cloudflare Workers or Homelab API later.\n",
+    content:
+        "// Scratchpad — saved locally in browser.\n// Ready to sync via Cloudflare Workers or Homelab API later.\n",
     updatedAt: "",
 };
 
@@ -49,14 +45,16 @@ function isSafeHttpUrl(raw: string): boolean {
 function isValidQuickLink(value: unknown): value is QuickLink {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const item = value as Record<string, unknown>;
-    return typeof item.id === "string"
-        && item.id.length > 0
-        && typeof item.label === "string"
-        && item.label.length > 0
-        && typeof item.href === "string"
-        && isSafeHttpUrl(item.href)
-        && typeof item.createdAt === "string"
-        && (item.group === undefined || typeof item.group === "string");
+    return (
+        typeof item.id === "string" &&
+        item.id.length > 0 &&
+        typeof item.label === "string" &&
+        item.label.length > 0 &&
+        typeof item.href === "string" &&
+        isSafeHttpUrl(item.href) &&
+        typeof item.createdAt === "string" &&
+        (item.group === undefined || typeof item.group === "string")
+    );
 }
 
 function isValidScratchpadNote(value: unknown): value is ScratchpadNote {
@@ -90,11 +88,13 @@ export class LocalStorageAdminStore implements AdminStore {
     async load(): Promise<AdminSnapshot> {
         return {
             mode: this.mode,
-            quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS, raw => {
+            quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS, (raw) => {
                 if (!Array.isArray(raw)) return null;
                 return raw.filter(isValidQuickLink);
             }),
-            note: readStorage<ScratchpadNote>(NOTE_KEY, DEFAULT_NOTE, raw => (isValidScratchpadNote(raw) ? raw : null)),
+            note: readStorage<ScratchpadNote>(NOTE_KEY, DEFAULT_NOTE, (raw) =>
+                isValidScratchpadNote(raw) ? raw : null,
+            ),
         };
     }
 
