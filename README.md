@@ -6,7 +6,7 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 
 | Path                                                | Purpose                                                                                                                                                                                |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/content/`](packages/content/)            | `@hsin19/content` — Language-agnostic JSON data (`profile`, `projects`, `experience`, `services`, `service-scopes`), SVG icons, and schema validator                                   |
+| [`packages/content/`](packages/content/)            | `@hsin19/content` — Language-agnostic JSON data, SVG icons, and schema validator                                                                                                       |
 | [`apps/web/`](apps/web/)                            | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` home, `/admin` private admin page)                                                              |
 | [`apps/worker/`](apps/worker/)                      | `@hsin19/worker` — Cloudflare Worker (Hono) API for `/api/*`: Cloudflare Access JWT verification, GitHub dev overview, Grafana telemetry and Loki logs, and optional KV workspace sync |
 | [`apps/resume/`](apps/resume/)                      | `@hsin19/resume` — PDF resume typeset with Typst from `packages/content`, published at `/eric-yeh-resume.pdf`                                                                          |
@@ -26,6 +26,6 @@ pnpm run test:e2e   # Run Playwright sociable E2E tests against the built app
 pnpm run check      # Format, lint + typecheck, validate content, tests, build, deploy dry-run, and E2E
 ```
 
-[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the pre-commit hook. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`. Upgrade it with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
+[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the Git hooks: format and lint before a commit, repo convention tests before a push, since a pushed commit is already public. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`; `lint-rules.ts` holds the lint rules written for this repo. Upgrade it with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
 
 `pnpm dev` signs in to `/admin` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.
