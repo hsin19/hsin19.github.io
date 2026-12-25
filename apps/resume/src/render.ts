@@ -1,6 +1,6 @@
-import { NodeCompiler, type NodeError } from "@myriaddreamin/typst-ts-node-compiler";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NodeCompiler, type NodeError } from "@myriaddreamin/typst-ts-node-compiler";
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageDir, "../..");
