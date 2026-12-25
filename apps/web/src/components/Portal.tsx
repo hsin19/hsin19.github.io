@@ -12,6 +12,7 @@ import {
     X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { getClipboard } from "../lib/browser-apis.ts";
 import { ICONS } from "../lib/icons.ts";
 import { scrollBehavior } from "../lib/scroll-behavior.ts";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons.tsx";
@@ -153,7 +154,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             keywords: "copy email mail clipboard",
             kind: "action",
             run: () => {
-                void navigator.clipboard?.writeText(profile.email);
+                void getClipboard()?.writeText(profile.email);
                 setCopied(true);
                 window.setTimeout(() => {
                     setCopied(false);

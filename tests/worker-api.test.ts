@@ -22,6 +22,11 @@ function requestUrl(input: RequestInfo | URL): string {
     return input instanceof Request ? input.url : input.toString();
 }
 
+/** A fetch that answers each URL with `respond`. Async, so a `respond` that throws rejects, like a request that fails. */
+function fetchAnswering(respond: (url: string) => Response | Promise<Response>): typeof fetch {
+    return async (input) => respond(requestUrl(input));
+}
+
 function toBase64Url(bytes: Uint8Array): string {
     return Buffer.from(bytes)
         .toString("base64")
@@ -68,12 +73,13 @@ async function createSigningFixture() {
 function createFakeCloudflareKv(): CloudflareKvBinding {
     const store = new Map<string, string>();
     return {
-        async get<T = unknown>(key: string, _type: "json"): Promise<T | null> {
+        get<T = unknown>(key: string, _type: "json"): Promise<T | null> {
             const raw = store.get(key);
-            return raw === undefined ? null : (JSON.parse(raw) as T);
+            return Promise.resolve(raw === undefined ? null : (JSON.parse(raw) as T));
         },
-        async put(key: string, value: string): Promise<void> {
+        put(key: string, value: string): Promise<void> {
             store.set(key, value);
+            return Promise.resolve();
         },
     };
 }
@@ -89,10 +95,11 @@ function createMemoryCache(options?: {
 
     return {
         storedHeaders,
-        async match(request: Request): Promise<Response | undefined> {
+        match(request: Request): Promise<Response | undefined> {
             const hit = entries.get(request.url);
-            if (!hit) return undefined;
-            return new Response(hit.body, { status: hit.status, headers: hit.headers });
+            return Promise.resolve(
+                hit && new Response(hit.body, { status: hit.status, headers: hit.headers }),
+            );
         },
         async put(request: Request, response: Response): Promise<void> {
             if (options?.failPut) {
@@ -197,18 +204,12 @@ describe("worker admin API", () => {
         const { publicJwk, signJwt } = await createSigningFixture();
         const nowSeconds = Math.floor(FIXED_NOW_MS / 1000);
 
-        const fakeFetch: typeof fetch = async (input) => {
-            const url =
-                typeof input === "string"
-                    ? input
-                    : input instanceof URL
-                      ? input.toString()
-                      : input.url;
+        const fakeFetch = fetchAnswering((url) => {
             if (url === `https://${TEAM_DOMAIN}/cdn-cgi/access/certs`) {
                 return Response.json({ keys: [publicJwk] });
             }
             return new Response("Not found", { status: 404 });
-        };
+        });
 
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
         const env: WorkerEnv = {
@@ -287,13 +288,7 @@ describe("worker admin API", () => {
 
     it("filters GitHub repositories to 6 months, uses totalCount, handles missing branches, and caches via public s-maxage", async () => {
         let graphqlCalls = 0;
-        const fakeFetch: typeof fetch = async (input) => {
-            const url =
-                typeof input === "string"
-                    ? input
-                    : input instanceof URL
-                      ? input.toString()
-                      : input.url;
+        const fakeFetch = fetchAnswering((url) => {
             if (url === "https://api.github.com/graphql") {
                 graphqlCalls += 1;
                 return Response.json({
@@ -400,7 +395,7 @@ describe("worker admin API", () => {
             }
 
             return new Response("Unexpected fetch: " + url, { status: 500 });
-        };
+        });
 
         const cache = createMemoryCache();
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS, cache });
@@ -465,13 +460,7 @@ describe("worker admin API", () => {
         let capturedQuery = "";
         let returnErrorPayload = false;
         let returnNoSamples = false;
-        const fakeFetch: typeof fetch = async (input) => {
-            const url =
-                typeof input === "string"
-                    ? input
-                    : input instanceof URL
-                      ? input.toString()
-                      : input.url;
+        const fakeFetch = fetchAnswering((url) => {
             if (!url.startsWith("https://prom.example.com")) return new Response("ok");
             capturedQuery = decodeURIComponent(new URL(url).searchParams.get("query") ?? "");
             if (returnErrorPayload) {
@@ -497,7 +486,7 @@ describe("worker admin API", () => {
                     ],
                 },
             });
-        };
+        });
 
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
         const env: WorkerEnv = {
@@ -556,8 +545,8 @@ describe("worker admin API", () => {
         /** Answers each query with the series of the first entry whose key it contains; unmatched queries match nothing. */
         async function getMetrics(replies: Record<string, unknown[] | "fail">) {
             const queries: URLSearchParams[] = [];
-            const fetchImpl: typeof fetch = async (input) => {
-                const params = new URL(requestUrl(input)).searchParams;
+            const fetchImpl = fetchAnswering((url) => {
+                const params = new URL(url).searchParams;
                 queries.push(params);
                 const key = Object.keys(replies).find((part) =>
                     params.get("query")!.includes(part),
@@ -565,7 +554,7 @@ describe("worker admin API", () => {
                 const reply = key === undefined ? [] : replies[key];
                 if (reply === "fail") return new Response("bad gateway", { status: 502 });
                 return Response.json({ status: "success", data: { result: reply } });
-            };
+            });
             const app = createApp({ fetchImpl, nowMs: () => FIXED_NOW_MS });
             const res = await app.request("http://localhost/api/telemetry/metrics", {}, env);
             const body = (await res.json()) as MetricsResponse;
@@ -695,13 +684,12 @@ describe("worker admin API", () => {
     it("checks public services at their healthUrl even when Grafana is not configured", async () => {
         let hop: () => Response = () => Response.json({ status: "ok" });
         const requested: string[] = [];
-        const fakeFetch: typeof fetch = async (input) => {
-            const url = requestUrl(input);
+        const fakeFetch = fetchAnswering((url) => {
             requested.push(url);
             return url.startsWith("https://hop.hsin19.com")
                 ? hop()
                 : new Response("<!doctype html>");
-        };
+        });
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => FIXED_NOW_MS });
         const stateOf = async (id: string) => {
             const res = await app.request(
@@ -794,10 +782,10 @@ describe("worker admin API", () => {
         let nowMs = FIXED_NOW_MS;
         let jwksFetches = 0;
 
-        const fakeFetch: typeof fetch = async () => {
+        const fakeFetch = fetchAnswering(() => {
             jwksFetches += 1;
             return Response.json({ keys: [publicJwk] });
-        };
+        });
 
         const app = createApp({ fetchImpl: fakeFetch, nowMs: () => nowMs });
         const accessEnv: WorkerEnv = {
@@ -851,12 +839,8 @@ describe("worker admin API", () => {
 
         // Reject unsafe javascript: bookmark links with 400.
         const rateLimitedKv: CloudflareKvBinding = {
-            async get() {
-                return null;
-            },
-            async put() {
-                throw new Error("KV PUT failed: 429 Too Many Requests");
-            },
+            get: () => Promise.resolve(null),
+            put: () => Promise.reject(new Error("KV PUT failed: 429 Too Many Requests")),
         };
         const devEnv: WorkerEnv = { DEV_AUTH_BYPASS: "true", ADMIN_KV: rateLimitedKv };
 
@@ -895,7 +879,7 @@ describe("worker admin API", () => {
     it("degrades gracefully when secrets are unset and persists workspace items via WorkspaceStore and Cloudflare KV adapter", async () => {
         const kv = createFakeCloudflareKv();
         const app = createApp({
-            fetchImpl: async () => new Response("ok"),
+            fetchImpl: fetchAnswering(() => new Response("ok")),
             nowMs: () => FIXED_NOW_MS,
         });
         const env: WorkerEnv = {

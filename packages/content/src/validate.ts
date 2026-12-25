@@ -14,6 +14,9 @@ export interface ContentValidationResult {
     warnings: string[];
 }
 
+/** An entry as it comes out of the JSON: a hand-edited file may hold `null` where an object belongs. */
+type UncheckedEntry = Record<string, unknown> | null;
+
 export function validateContent(paths?: ContentValidationPaths): ContentValidationResult {
     const dataDir = paths?.dataDir ?? resolve(defaultRootDir, "data");
     const iconsDir = paths?.iconsDir ?? resolve(defaultRootDir, "icons");
@@ -95,7 +98,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             errors.push("profile.skills must be a non-empty array");
         } else {
             for (const [i, group] of data.skills.entries()) {
-                const g = group as Record<string, unknown>;
+                const g = group as UncheckedEntry;
                 assertNonEmptyString(g?.group, `profile.skills[${i}].group`);
                 if (!Array.isArray(g?.items) || g.items.length === 0) {
                     errors.push(`profile.skills[${i}].items must be a non-empty array`);
@@ -112,7 +115,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
         const ids = new Set<string>();
         for (const [i, entry] of raw.entries()) {
-            const p = entry as Record<string, unknown>;
+            const p = entry as UncheckedEntry;
             const label = `projects[${i}]`;
             if (assertNonEmptyString(p?.id, `${label}.id`)) {
                 if (ids.has(p.id)) errors.push(`${label}.id duplicate "${p.id}"`);
@@ -138,19 +141,19 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             if (!Array.isArray(p?.stack) || p.stack.length === 0) {
                 errors.push(`${label}.stack must be a non-empty string array`);
             }
-            if (!Array.isArray(p?.links) || (p.links.length === 0 && p?.private !== true)) {
+            if (!Array.isArray(p?.links) || (p.links.length === 0 && p.private !== true)) {
                 errors.push(
                     `${label}.links must be a non-empty array (or set "private": true for a closed-source project)`,
                 );
             } else {
                 for (const [j, link] of p.links.entries()) {
-                    const l = link as Record<string, unknown>;
+                    const l = link as UncheckedEntry;
                     assertNonEmptyString(l?.label, `${label}.links[${j}].label`);
                     assertUrl(l?.href, `${label}.links[${j}].href`);
                 }
             }
             if (p?.featured !== undefined) {
-                const f = p.featured as Record<string, unknown>;
+                const f = p.featured as UncheckedEntry;
                 assertIcon(f?.icon, `${label}.featured.icon`);
                 assertNonEmptyString(f?.tint, `${label}.featured.tint`);
                 assertNonEmptyString(f?.visual, `${label}.featured.visual`);
@@ -175,7 +178,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         const endedGroups = new Set<string>();
         let previousGroup: string | undefined;
         for (const [i, entry] of raw.entries()) {
-            const item = entry as Record<string, unknown>;
+            const item = entry as UncheckedEntry;
             const label = `experience[${i}]`;
             if (assertNonEmptyString(item?.id, `${label}.id`)) {
                 if (ids.has(item.id)) errors.push(`${label}.id duplicate "${item.id}"`);
@@ -214,7 +217,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         const probeJobs = new Set<string>();
         const logServices = new Set<string>();
         for (const [i, entry] of raw.entries()) {
-            const s = entry as Record<string, unknown>;
+            const s = entry as UncheckedEntry;
             const label = `services[${i}]`;
             if (assertNonEmptyString(s?.id, `${label}.id`)) {
                 if (ids.has(s.id)) errors.push(`${label}.id duplicate "${s.id}"`);

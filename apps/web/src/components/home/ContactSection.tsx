@@ -1,6 +1,7 @@
 import { profile, site } from "@hsin19/content";
 import { Check, Command, Copy, FileDown, Lock, Mail } from "lucide-react";
 import { useState } from "react";
+import { getClipboard } from "../../lib/browser-apis.ts";
 import { GitHubIcon, LinkedInIcon } from "../BrandIcons.tsx";
 import { usePortal } from "../portal-context.tsx";
 import SealMark from "../SealMark.tsx";
@@ -12,7 +13,7 @@ export default function ContactSection() {
     const { openPortal } = usePortal();
 
     const copyEmail = () => {
-        void navigator.clipboard?.writeText(profile.email);
+        void getClipboard()?.writeText(profile.email);
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1800);
     };

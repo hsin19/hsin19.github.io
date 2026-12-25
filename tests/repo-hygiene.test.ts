@@ -151,22 +151,22 @@ describe("repository hygiene", () => {
     });
 
     it("runs the same commands in package.json check and .github/workflows/check.yml", () => {
-        const { scripts } = JSON.parse(read("package.json")) as { scripts: { check: string } };
-        // Locally these two repair files; CI only reports.
-        const inCi: Record<string, string> = {
-            "pnpm run format": "pnpm run format:check",
-            "pnpm run lint:fix": "pnpm run lint",
-        };
-        const local = scripts.check
-            .split("&&")
-            .map((command) => command.trim().replace(/^(?:\w+=\S+ )+/, ""))
-            .map((command) => inCi[command] ?? command);
+        const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+        // What `check` runs: the scripts check:slim hands to run-checks, and those it adds itself.
+        const slim = scripts["check:slim"]?.split('run-checks "pnpm run" ')[1]?.split(" ") ?? [];
+        const added = [...(scripts.check ?? "").matchAll(/pnpm run (\S+)/g)].map(
+            ([, name = ""]) => name,
+        );
+        // `then` is no script: what follows it waits for what comes before it.
+        const local = [...slim, ...added]
+            .filter((name) => name !== "then" && name !== "check:slim")
+            .map((name) => `pnpm run ${name}`);
         const ci = [
             ...read(".github/workflows/check.yml").matchAll(/^\s+run: (pnpm run .+)$/gm),
         ].map((match) => match[1] ?? "");
         expect(
             listOf(ci),
-            'A check that runs in only one place lets a change pass locally and fail in CI, or the reverse. Add it to both the root package.json "check" script and check.yml.',
+            'A check that runs in only one place lets a change pass locally and fail in CI, or the reverse. Add it to both the root package.json "check:slim" script and check.yml.',
         ).toEqual(listOf(local));
     });
 

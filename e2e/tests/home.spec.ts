@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
 
 test.describe("home page", () => {
     test("visitor sees profile, experience, work, and contact with no console errors or horizontal overflow", async ({

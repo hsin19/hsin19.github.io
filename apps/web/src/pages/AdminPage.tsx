@@ -11,7 +11,7 @@ import {
     ScrollText,
     ShieldCheck,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import DevelopmentPanel from "../components/admin/DevelopmentPanel.tsx";
 import LogsPanel from "../components/admin/LogsPanel.tsx";
 import MetricsPanel from "../components/admin/MetricsPanel.tsx";
@@ -58,6 +58,12 @@ function isNewerIso(candidate: string, baseline: string): boolean {
     const b = Date.parse(baseline);
     return !Number.isFinite(b) || a > b;
 }
+
+/**
+ * Whether nothing is queued right now. A function, because after `queue.current = null` TypeScript takes the null
+ * for granted, even past an `await` during which the next edit was queued.
+ */
+const isEmpty = (queue: RefObject<unknown>) => queue.current === null;
 
 export default function AdminPage() {
     const { openPortal } = usePortal();
@@ -117,7 +123,7 @@ export default function AdminPage() {
                 if (!mountedRef.current) return;
 
                 if (result.ok) {
-                    if (queuedNoteRef.current === null && noteGenRef.current === gen) {
+                    if (isEmpty(queuedNoteRef) && noteGenRef.current === gen) {
                         setNoteSaveStatus("saved");
                     }
                     continue;
@@ -127,7 +133,7 @@ export default function AdminPage() {
                     setAuthReason(result.error);
                     return;
                 }
-                if (queuedNoteRef.current === null && noteGenRef.current === gen) {
+                if (isEmpty(queuedNoteRef) && noteGenRef.current === gen) {
                     setNoteSaveStatus("error");
                     setNoteSaveError(result.error);
                     return;
@@ -149,7 +155,7 @@ export default function AdminPage() {
                 if (!mountedRef.current) return;
 
                 if (result.ok) {
-                    if (queuedLinksRef.current === null) {
+                    if (isEmpty(queuedLinksRef)) {
                         setLinksSaveError(null);
                     }
                     continue;
@@ -159,7 +165,7 @@ export default function AdminPage() {
                     setAuthReason(result.error);
                     return;
                 }
-                if (queuedLinksRef.current === null) {
+                if (isEmpty(queuedLinksRef)) {
                     setLinksSaveError(result.error);
                     return;
                 }
