@@ -8,4 +8,3 @@ Run `pnpm run check:slim` after every change. `pnpm run check`, for before a pul
 - **Content**: Site copy belongs in `packages/content/data/*.json` even when it is too short for the lint rule to notice, such as a heading. Keep it friendly to the PDF resume (`apps/resume`) and future API consumers.
 - **Stage**: Hero ambient visuals go in `apps/web/src/stage/`, CSS-only ones included.
 - **Tests**: Organize tests by behavior/user scenario rather than 1-to-1 by source file; prefer high-level sociable tests (`e2e/` against the built app, real-data checks in `tests/`).
-- **Docs**: Comment only why/constraints/pitfalls; when behavior changes, update the `README.md` that describes it.
