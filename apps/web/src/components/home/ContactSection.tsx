@@ -1,4 +1,4 @@
-import { profile } from "@hsin19/content";
+import { profile, site } from "@hsin19/content";
 import { Check, Command, Copy, FileDown, Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { GitHubIcon, LinkedInIcon } from "../BrandIcons.tsx";
@@ -25,7 +25,7 @@ export default function ContactSection() {
                 </p>
 
                 <h2 className="mt-4 font-display text-4xl font-extrabold tracking-[-0.04em] text-ink sm:text-6xl">
-                    Let&apos;s build something sharp.
+                    {site.contact.title}
                 </h2>
 
                 <div className="mt-8 flex flex-col items-start gap-6">

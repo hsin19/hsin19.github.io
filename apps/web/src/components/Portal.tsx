@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../lib/icons.ts";
+import { scrollBehavior } from "../lib/scroll-behavior.ts";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons.tsx";
 
 interface PortalProps {
@@ -32,6 +33,8 @@ interface CommandItem {
     kind: "external" | "route" | "section" | "action";
     run: () => void;
 }
+
+const withoutScheme = (url: string) => url.replace(/^https:\/\/(www\.)?|\/$/g, "");
 
 export default function Portal({ open, onClose }: PortalProps) {
     if (!open) return null;
@@ -53,12 +56,12 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
         if (onAdminPage) {
             void navigate({ to: "/" }).then(() => {
                 window.setTimeout(() => {
-                    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+                    document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
                 }, 80);
             });
             return;
         }
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+        document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
     };
 
     const items: CommandItem[] = [
@@ -162,7 +165,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             id: "act-linkedin",
             group: "Actions",
             label: "Open LinkedIn Profile",
-            detail: "linkedin.com/in/hsin19",
+            detail: withoutScheme(profile.linkedin),
             keywords: "linkedin profile career resume experience",
             brandIcon: "linkedin",
             kind: "external",
@@ -175,7 +178,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             id: "act-source",
             group: "Actions",
             label: "Open Site on GitHub",
-            detail: "github.com/hsin19/hsin19.github.io",
+            detail: withoutScheme(profile.source),
             keywords: "source code github repository",
             brandIcon: "github",
             kind: "external",

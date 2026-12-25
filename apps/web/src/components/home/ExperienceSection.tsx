@@ -1,7 +1,6 @@
-import { useGSAP } from "@gsap/react";
-import { experience, type ExperienceEntry, profile } from "@hsin19/content";
-import gsap from "gsap";
+import { experience, type ExperienceEntry, profile, site } from "@hsin19/content";
 import { Fragment, useRef } from "react";
+import { useMotion } from "../../lib/use-motion.ts";
 
 interface TimelineBlock {
     group?: string;
@@ -107,47 +106,41 @@ export default function ExperienceSection() {
         ? experience
         : experience.filter((item) => !item.draft);
 
-    useGSAP(
-        () => {
-            const mm = gsap.matchMedia();
-            mm.add("(prefers-reduced-motion: no-preference)", () => {
-                if (!listRef.current) return;
+    useMotion(sectionRef, (gsap) => {
+        if (!listRef.current) return;
 
-                gsap.fromTo(
-                    ".path-spine-fill",
-                    { scaleY: 0 },
-                    {
-                        scaleY: 1,
-                        ease: "none",
-                        scrollTrigger: {
-                            trigger: listRef.current,
-                            start: "top 68%",
-                            end: "bottom 75%",
-                            scrub: true,
-                        },
-                    },
-                );
+        gsap.fromTo(
+            ".path-spine-fill",
+            { scaleY: 0 },
+            {
+                scaleY: 1,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: listRef.current,
+                    start: "top 68%",
+                    end: "bottom 75%",
+                    scrub: true,
+                },
+            },
+        );
 
-                const items = gsap.utils.toArray<HTMLElement>(".path-entry");
-                for (const item of items) {
-                    if (item.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
-                    gsap.from(item, {
-                        y: 20,
-                        opacity: 0,
-                        duration: 0.65,
-                        ease: "power3.out",
-                        clearProps: "transform,opacity",
-                        scrollTrigger: {
-                            trigger: item,
-                            start: "top 90%",
-                            once: true,
-                        },
-                    });
-                }
+        const items = gsap.utils.toArray<HTMLElement>(".path-entry");
+        for (const item of items) {
+            if (item.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
+            gsap.from(item, {
+                y: 20,
+                opacity: 0,
+                duration: 0.65,
+                ease: "power3.out",
+                clearProps: "transform,opacity",
+                scrollTrigger: {
+                    trigger: item,
+                    start: "top 90%",
+                    once: true,
+                },
             });
-        },
-        { scope: sectionRef },
-    );
+        }
+    });
 
     return (
         <section id="path" ref={sectionRef} className="border-t border-white/[0.08] py-20 sm:py-28">
@@ -158,11 +151,10 @@ export default function ExperienceSection() {
                             Experience Path
                         </p>
                         <h2 className="mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
-                            Where I&apos;ve been.
+                            {site.experience.title}
                         </h2>
                         <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                            From industrial pharmaceutical machinery control systems to backend
-                            platforms, edge utilities, and self-hosted homelab services.
+                            {site.experience.intro}
                         </p>
                     </div>
 

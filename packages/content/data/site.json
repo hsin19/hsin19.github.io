@@ -1,0 +1,17 @@
+{
+  "experience": {
+    "title": "Where I've been.",
+    "intro": "From industrial pharmaceutical machinery control systems to backend platforms, edge utilities, and self-hosted homelab services."
+  },
+  "work": {
+    "title": "Systems you can inspect.",
+    "intro": "Company work stays behind NDAs. These are systems I build and run myself — live services, architecture decision records, and GitOps practice, most of it open source."
+  },
+  "contact": {
+    "title": "Let's build something sharp."
+  },
+  "notFound": {
+    "title": "Off the map.",
+    "text": "That path does not exist here."
+  }
+}

@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { site } from "@hsin19/content";
 import { PortalContext } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
 import HomePage from "./pages/HomePage.tsx";
@@ -50,9 +51,9 @@ function NotFoundView() {
                 404 · Route Not Found
             </p>
             <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink sm:text-7xl">
-                Off the map.
+                {site.notFound.title}
             </h1>
-            <p className="mt-4 max-w-md text-sm text-ink-2">That path does not exist here.</p>
+            <p className="mt-4 max-w-md text-sm text-ink-2">{site.notFound.text}</p>
             <Link
                 to="/"
                 className="mt-8 border border-white/20 bg-ink px-5 py-2.5 font-mono text-xs font-medium tracking-wider text-void uppercase transition-colors hover:bg-signal"
