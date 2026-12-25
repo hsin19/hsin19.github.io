@@ -33,14 +33,24 @@ function metricsResponse(overrides: Partial<MetricsResponse> = {}): MetricsRespo
     return { status: "ok", fetchedAt: FETCHED_AT, cards: [], ...overrides };
 }
 
-/** Signed-in admin page with GitHub and Prometheus unconfigured; `sessionGate` holds the session probe open. */
-async function mockSignedInAdmin(page: Page, options?: { sessionGate?: Promise<void> }) {
+/**
+ * Signed-in admin page with GitHub and Prometheus unconfigured. `sessionGate` holds the session probe open;
+ * `workspace` keeps links and notes on the server instead of in the browser.
+ */
+async function mockSignedInAdmin(
+    page: Page,
+    options?: { sessionGate?: Promise<void>; workspace?: boolean },
+) {
     await page.route("**/api/session", async (route) => {
         await options?.sessionGate;
         await fulfillJson(route, {
             email: "dev@local",
             authMode: "dev-bypass",
-            integrations: { github: false, grafana: true, workspace: false },
+            integrations: {
+                github: false,
+                grafana: true,
+                workspace: options?.workspace ?? false,
+            },
             checkedAt: FETCHED_AT,
         });
     });
@@ -618,6 +628,58 @@ test.describe("admin page", () => {
         await expect(page.getByRole("link", { name: /Remote Bookmark/ })).toBeVisible();
         expect(workspaceGetCount).toBe(2);
         expect(linksPutCount).toBe(0);
+    });
+
+    test("a link added while an earlier save is failing is saved too", async ({ page }) => {
+        await mockSignedInAdmin(page, { workspace: true });
+        await page.route("**/api/workspace", (route) =>
+            fulfillJson(route, {
+                storage: "remote",
+                quickLinks: [
+                    {
+                        id: "saved-1",
+                        label: "Saved",
+                        href: "https://example.com",
+                        createdAt: FETCHED_AT,
+                    },
+                ],
+                note: { content: "", updatedAt: FETCHED_AT },
+            }),
+        );
+        let failFirstSave = () => {};
+        const secondAdded = new Promise<void>((resolve) => {
+            failFirstSave = resolve;
+        });
+        const saves: string[][] = [];
+        await page.route("**/api/workspace/links", async (route) => {
+            const links = route.request().postDataJSON() as { label: string }[];
+            saves.push(links.map((link) => link.label));
+            if (saves.length > 1) return fulfillJson(route, { ok: true });
+            await secondAdded;
+            return fulfillJson(route, { error: "KV temporarily unavailable" }, 503);
+        });
+
+        await page.goto("/admin");
+        await page.getByRole("tab", { name: "Workspace" }).click();
+        await expect(page.getByRole("link", { name: /Saved/ })).toBeVisible();
+        const addLink = async (label: string) => {
+            await page.getByRole("button", { name: "Add" }).click();
+            await page.getByPlaceholder("Label (e.g. Grafana)").fill(label);
+            await page.getByPlaceholder("https://...").fill("https://example.com");
+            await page.getByRole("button", { name: "Save Bookmark" }).click();
+        };
+        await addLink("First");
+        await expect.poll(() => saves).toEqual([["First", "Saved"]]);
+        await addLink("Second");
+        failFirstSave();
+
+        await expect
+            .poll(() => saves)
+            .toEqual([
+                ["First", "Saved"],
+                ["Second", "First", "Saved"],
+            ]);
+        await expect(page.getByText("KV temporarily unavailable")).toBeHidden();
     });
 
     test("admin page recovers cleanly to defaults when localStorage holds corrupted JSON", async ({
