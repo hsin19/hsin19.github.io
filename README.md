@@ -23,9 +23,10 @@ pnpm dev            # Start Vite + Cloudflare Worker on one origin (http://local
 pnpm resume         # Build only the PDF resume, into apps/resume/dist
 pnpm test           # Run Vitest content, resume, Worker API, and repo convention tests
 pnpm run test:e2e   # Run Playwright sociable E2E tests against the built app
-pnpm run check      # Format, lint + typecheck, validate content, tests, build, deploy dry-run, and E2E
+pnpm run fix        # Repair what lint and format can repair
+pnpm run check      # Everything CI runs, and changes no file: format, lint + typecheck, content, tests, build, deploy dry-run, E2E
 ```
 
-[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the Git hooks: format and lint before a commit, repo convention tests before a push, since a pushed commit is already public. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`; `lint-rules.ts` holds the lint rules written for this repo. Upgrade it with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
+[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the Git hooks: format and lint before a commit, repo convention tests before a push, since a pushed commit is already public. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`; `lint-rules.ts` holds the lint rules written for this repo, and `vite.shared.ts` the formatting and lint rules that are the same in all my TypeScript repositories: change them everywhere or not at all. Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
 
 `pnpm dev` signs in to `/admin` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.

@@ -1,5 +1,5 @@
 import { renderResume, RESUME_FILE_NAME } from "@hsin19/resume";
-import type { Plugin } from "vite";
+import type { Plugin } from "vite-plus";
 
 /** Publishes the PDF resume next to the site, rendered from the same content, so the two cannot drift apart. */
 export function resumePdf(): Plugin {

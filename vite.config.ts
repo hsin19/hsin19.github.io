@@ -1,5 +1,6 @@
 import { defineConfig } from "vite-plus";
 import { USE_MOTION_MESSAGE } from "./lint-rules.ts";
+import { fmt, lint } from "./vite.shared.ts";
 
 const manualMemo = "React Compiler memoizes automatically; remove";
 const storageAccess =
@@ -28,26 +29,14 @@ export default defineConfig({
         environment: "node",
         include: ["tests/**/*.test.ts"],
     },
-    fmt: {
-        tabWidth: 4,
-        overrides: [
-            { files: ["*.json", "*.jsonc"], options: { tabWidth: 2 } },
-            { files: ["*.yml", "*.yaml"], options: { tabWidth: 2, singleQuote: true } },
-        ],
-        ignorePatterns: ["e2e/playwright-report/**", "e2e/test-results/**"],
-    },
+    fmt: { ...fmt, ignorePatterns: ["e2e/playwright-report/**", "e2e/test-results/**"] },
     lint: {
-        plugins: ["react", "typescript", "oxc", "unicorn"],
-        // typeCheck reports type errors too, so there is no separate tsc step.
-        options: { typeAware: true, typeCheck: true, denyWarnings: true },
+        ...lint,
+        plugins: [...lint.plugins, "react"],
         ignorePatterns: ["**/dist/**", "e2e/playwright-report/**", "e2e/test-results/**"],
-        jsPlugins: [
-            { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-            { name: "site", specifier: "./lint-rules.ts" },
-        ],
-        categories: { correctness: "error" },
+        jsPlugins: [...lint.jsPlugins, { name: "site", specifier: "./lint-rules.ts" }],
         rules: {
-            "vite-plus/prefer-vite-plus-imports": "error",
+            ...lint.rules,
             "react/rules-of-hooks": "error",
             "no-restricted-imports": [
                 "error",
@@ -90,6 +79,7 @@ export default defineConfig({
             "site/no-forced-smooth-scroll": "error",
         },
         overrides: [
+            ...lint.overrides,
             {
                 files: ["apps/web/src/services/**", "e2e/**"],
                 rules: {

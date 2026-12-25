@@ -152,15 +152,9 @@ describe("repository hygiene", () => {
 
     it("runs the same commands in package.json check and .github/workflows/check.yml", () => {
         const { scripts } = JSON.parse(read("package.json")) as { scripts: { check: string } };
-        // Locally these two repair files; CI only reports.
-        const inCi: Record<string, string> = {
-            "pnpm run format": "pnpm run format:check",
-            "pnpm run lint:fix": "pnpm run lint",
-        };
         const local = scripts.check
             .split("&&")
-            .map((command) => command.trim().replace(/^(?:\w+=\S+ )+/, ""))
-            .map((command) => inCi[command] ?? command);
+            .map((command) => command.trim().replace(/^(?:\w+=\S+ )+/, ""));
         const ci = [
             ...read(".github/workflows/check.yml").matchAll(/^\s+run: (pnpm run .+)$/gm),
         ].map((match) => match[1] ?? "");

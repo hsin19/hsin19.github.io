@@ -23,7 +23,7 @@ Typst cannot read the website's woff2 files, so `fonts/` holds TTFs, all under t
 - [Instrument Sans](https://github.com/Instrument/instrument-sans), static weights.
 - Noto Sans TC Medium, cut down to the few characters Instrument Sans lacks. To add one, start from [`NotoSansTC[wght].ttf`](https://github.com/google/fonts/tree/main/ofl/notosanstc) and list every character the subset needs, including the current ones:
 
-    ```bash
-    uvx --from fonttools fonttools varLib.instancer 'NotoSansTC[wght].ttf' wght=500 --update-name-table -o NotoSansTC-Medium.ttf
-    uvx --from fonttools pyftsubset NotoSansTC-Medium.ttf --text="<characters>" --layout-features='' --output-file=NotoSansTC-Medium-subset.ttf
-    ```
+  ```bash
+  uvx --from fonttools fonttools varLib.instancer 'NotoSansTC[wght].ttf' wght=500 --update-name-table -o NotoSansTC-Medium.ttf
+  uvx --from fonttools pyftsubset NotoSansTC-Medium.ttf --text="<characters>" --layout-features='' --output-file=NotoSansTC-Medium-subset.ttf
+  ```
