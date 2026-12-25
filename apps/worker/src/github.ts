@@ -75,6 +75,12 @@ query ActiveRepos($owner: String!) {
 }
 `;
 
+/** GitHub's answer is not checked on arrival, so everything the code can do without is marked as possibly missing. */
+interface GraphQlConnection<T> {
+    totalCount?: number;
+    nodes?: Array<T | null> | null;
+}
+
 interface GraphQlPrNode {
     id: string;
     number: number;
@@ -83,13 +89,11 @@ interface GraphQlPrNode {
     isDraft: boolean;
     updatedAt: string;
     author: { login?: string } | null;
-    commits: {
-        nodes: Array<{
-            commit?: {
-                statusCheckRollup?: { state?: string } | null;
-            };
-        }>;
-    };
+    commits?: GraphQlConnection<{
+        commit?: {
+            statusCheckRollup?: { state?: string } | null;
+        };
+    }> | null;
 }
 
 interface GraphQlIssueNode {
@@ -98,8 +102,8 @@ interface GraphQlIssueNode {
     title: string;
     url: string;
     updatedAt: string;
-    comments: { totalCount: number };
-    labels: { nodes: Array<{ name: string } | null> };
+    comments?: { totalCount?: number } | null;
+    labels?: GraphQlConnection<{ name: string }> | null;
 }
 
 interface GraphQlRepoNode {
@@ -107,8 +111,8 @@ interface GraphQlRepoNode {
     url: string;
     isPrivate: boolean;
     pushedAt: string | null;
-    pullRequests: { totalCount?: number; nodes: Array<GraphQlPrNode | null> };
-    issues: { totalCount?: number; nodes: Array<GraphQlIssueNode | null> };
+    pullRequests?: GraphQlConnection<GraphQlPrNode> | null;
+    issues?: GraphQlConnection<GraphQlIssueNode> | null;
 }
 
 interface GraphQlResponse {
@@ -226,7 +230,7 @@ export async function fetchGitHubOverview(
                 `GitHub GraphQL returned HTTP ${res.status}`,
             );
         }
-        graphBody = (await res.json()) as GraphQlResponse;
+        graphBody = await res.json();
     } catch (error) {
         return emptyOverview(owner, fetchedAt, "error", `GitHub request failed: ${String(error)}`);
     }
@@ -320,7 +324,7 @@ export async function fetchGitHubOverview(
             if (!res.ok) {
                 throw new Error(`HTTP ${res.status}`);
             }
-            const body = (await res.json()) as ActionsRunsResponse;
+            const body: ActionsRunsResponse = await res.json();
             const runs = body.workflow_runs ?? [];
             return runs
                 .filter((run) => run.conclusion === "failure" && run.html_url)

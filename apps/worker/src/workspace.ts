@@ -71,17 +71,19 @@ export function createMemoryWorkspaceStore(initial?: Partial<WorkspaceData>): Wo
     let note: ScratchpadNote = initial?.note ?? { content: "", updatedAt: "" };
 
     return {
-        async load(): Promise<WorkspaceData> {
-            return {
+        load(): Promise<WorkspaceData> {
+            return Promise.resolve({
                 quickLinks: [...links],
                 note: { ...note },
-            };
+            });
         },
-        async saveLinks(next: QuickLink[]): Promise<void> {
+        saveLinks(next: QuickLink[]): Promise<void> {
             links = next.map(sanitizeQuickLink);
+            return Promise.resolve();
         },
-        async saveNote(next: ScratchpadNote): Promise<void> {
+        saveNote(next: ScratchpadNote): Promise<void> {
             note = sanitizeScratchpadNote(next);
+            return Promise.resolve();
         },
     };
 }

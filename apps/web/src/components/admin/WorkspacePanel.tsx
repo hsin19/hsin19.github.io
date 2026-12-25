@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { QuickLink, ScratchpadNote } from "../../contracts/admin.ts";
+import { getClipboard } from "../../lib/browser-apis.ts";
 
 export type NoteSaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -67,7 +68,7 @@ export default function WorkspacePanel({
     const [formError, setFormError] = useState("");
     const [copiedNote, setCopiedNote] = useState(false);
 
-    const handleAddLink = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleAddLink = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const label = newLabel.trim();
         const href = normalizeUrl(newHref);
@@ -102,9 +103,10 @@ export default function WorkspacePanel({
     };
 
     const handleCopyNote = async () => {
-        if (!navigator.clipboard?.writeText) return;
+        const clipboard = getClipboard();
+        if (!clipboard?.writeText) return;
         try {
-            await navigator.clipboard.writeText(note.content);
+            await clipboard.writeText(note.content);
             setCopiedNote(true);
             window.setTimeout(() => setCopiedNote(false), 1400);
         } catch {

@@ -8,6 +8,7 @@ import ExperienceSection from "../components/home/ExperienceSection.tsx";
 import HeroSection from "../components/home/HeroSection.tsx";
 import TopBar from "../components/home/TopBar.tsx";
 import WorkSection from "../components/home/WorkSection.tsx";
+import { getFonts } from "../lib/browser-apis.ts";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -22,7 +23,7 @@ export default function HomePage() {
         gsap.ticker.add(raf);
         gsap.ticker.lagSmoothing(0);
 
-        void document.fonts?.ready.then(() => {
+        void getFonts()?.ready.then(() => {
             lenis.resize();
             ScrollTrigger.refresh();
         });

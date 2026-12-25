@@ -75,12 +75,12 @@ function decodeBase64Url(input: string): Uint8Array<ArrayBuffer> | null {
     }
 }
 
-function decodeJsonSegment<T>(segment: string): T | null {
+function decodeJsonSegment(segment: string): unknown {
     const bytes = decodeBase64Url(segment);
     if (!bytes) return null;
     try {
         const text = new TextDecoder().decode(bytes);
-        return JSON.parse(text) as T;
+        return JSON.parse(text) as unknown;
     } catch {
         return null;
     }
@@ -110,7 +110,7 @@ async function fetchJwks(
     if (!response.ok) {
         throw new Error(`JWKS fetch failed (${response.status})`);
     }
-    const body = (await response.json()) as JwksResponse;
+    const body: JwksResponse = await response.json();
     const keys = Array.isArray(body.keys) ? body.keys : [];
     jwksCache.set(teamDomain, { keys, fetchedAt: nowMs, expiresAt: nowMs + JWKS_TTL_MS });
     return keys;
@@ -168,8 +168,8 @@ export async function verifyAccessRequest(
     }
 
     const [encodedHeader, encodedPayload, encodedSignature] = parts as [string, string, string];
-    const header = decodeJsonSegment<JwtHeader>(encodedHeader);
-    const payload = decodeJsonSegment<JwtPayload>(encodedPayload);
+    const header = decodeJsonSegment(encodedHeader) as JwtHeader | null;
+    const payload = decodeJsonSegment(encodedPayload) as JwtPayload | null;
     if (!header || !payload) {
         return { ok: false, reason: "Invalid JWT encoding" };
     }

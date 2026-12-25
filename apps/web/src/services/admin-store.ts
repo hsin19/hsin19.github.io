@@ -85,8 +85,8 @@ function writeStorage(key: string, value: unknown): void {
 export class LocalStorageAdminStore implements AdminStore {
     readonly mode: BackendMode = "local";
 
-    async load(): Promise<AdminSnapshot> {
-        return {
+    load(): Promise<AdminSnapshot> {
+        return Promise.resolve({
             mode: this.mode,
             quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS, (raw) => {
                 if (!Array.isArray(raw)) return null;
@@ -95,15 +95,17 @@ export class LocalStorageAdminStore implements AdminStore {
             note: readStorage<ScratchpadNote>(NOTE_KEY, DEFAULT_NOTE, (raw) =>
                 isValidScratchpadNote(raw) ? raw : null,
             ),
-        };
+        });
     }
 
-    async saveQuickLinks(links: QuickLink[]): Promise<void> {
+    saveQuickLinks(links: QuickLink[]): Promise<void> {
         writeStorage(LINKS_KEY, links);
+        return Promise.resolve();
     }
 
-    async saveNote(note: ScratchpadNote): Promise<void> {
+    saveNote(note: ScratchpadNote): Promise<void> {
         writeStorage(NOTE_KEY, note);
+        return Promise.resolve();
     }
 }
 

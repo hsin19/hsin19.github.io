@@ -73,6 +73,9 @@ const QUERIES = {
 } satisfies Record<string, QuerySpec>;
 
 type QueryName = keyof typeof QUERIES;
+type RangeQueryName = {
+    [Name in QueryName]: (typeof QUERIES)[Name] extends RangeQuerySpec ? Name : never;
+}[QueryName];
 /** `null` marks a failed query, as opposed to one that matched nothing. */
 type QueryResults = Record<QueryName, PromSeries[] | null>;
 
@@ -82,16 +85,18 @@ interface QuerySpec {
     range?: { seconds: number; step: number };
 }
 
+type RangeQuerySpec = Required<QuerySpec>;
+
 function instant(query: string): QuerySpec {
     return { query };
 }
 
-function range(query: string, seconds: number, step: number): QuerySpec {
+function range(query: string, seconds: number, step: number): RangeQuerySpec {
     return { query, range: { seconds, step } };
 }
 
 /** Back-to-back totals: `query` must look back exactly `size`, so the buckets tile the window and add up to its total. */
-function buckets(query: string, count: number, size: number): QuerySpec {
+function buckets(query: string, count: number, size: number): RangeQuerySpec {
     return range(query, (count - 1) * size, size);
 }
 
@@ -100,7 +105,7 @@ function buckets(query: string, count: number, size: number): QuerySpec {
  * `size` lose whatever happens between the last sample of one bucket and the first of the next; a burst there once cut
  * a day's total by a third. Reaching back one more sample closes the gap, and the ratio undoes the longer window.
  */
-function counterBuckets(selector: string, count: number, size: number): QuerySpec {
+function counterBuckets(selector: string, count: number, size: number): RangeQuerySpec {
     const window = size + SAMPLE_INTERVAL;
     return buckets(`sum(increase(${selector}[${window}s])) * ${size} / ${window}`, count, size);
 }
@@ -124,11 +129,11 @@ function toPoints(series: PromSeries | undefined): MetricPoint[] {
 
 /** Sums bucketed series into one, e.g. costs of every kind per day. Buckets without samples become 0 to keep bars aligned. */
 function mergePoints(
-    name: QueryName,
+    name: RangeQueryName,
     allSeries: PromSeries[] | null,
     nowSeconds: number,
 ): MetricPoint[] {
-    const { seconds, step } = (QUERIES[name] as QuerySpec).range!;
+    const { seconds, step } = QUERIES[name].range;
     const totals = new Map<string, number>();
     if (allSeries && allSeries.length > 0) {
         for (let at = nowSeconds - seconds; at <= nowSeconds; at += step)
@@ -165,7 +170,7 @@ function serviceName(id: string): string {
 
 function buildCards(results: QueryResults, nowSeconds: number): MetricCard[] {
     const nowIso = new Date(nowSeconds * 1000).toISOString();
-    const bars = (name: QueryName) => mergePoints(name, results[name], nowSeconds);
+    const bars = (name: RangeQueryName) => mergePoints(name, results[name], nowSeconds);
     /** A gauge is only current if it has a sample at the end of the range; older points alone mean the host went silent. */
     const gauge = (name: QueryName) => {
         const points = toPoints(results[name]?.[0]);

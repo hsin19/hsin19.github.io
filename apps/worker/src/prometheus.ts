@@ -21,7 +21,10 @@ interface PromResponse {
 
 class PromError extends Error {}
 
-export function isGrafanaConfigured(env: WorkerEnv): boolean {
+type GrafanaEnv = WorkerEnv &
+    Record<"GRAFANA_PROM_URL" | "GRAFANA_PROM_USER" | "GRAFANA_READ_TOKEN", string>;
+
+export function isGrafanaConfigured(env: WorkerEnv): env is GrafanaEnv {
     return Boolean(
         env.GRAFANA_PROM_URL?.trim() &&
         env.GRAFANA_PROM_USER?.trim() &&
@@ -31,13 +34,13 @@ export function isGrafanaConfigured(env: WorkerEnv): boolean {
 
 /** Runs one PromQL query. Throws on any failure; turn it into text with {@link describePromFailure}. */
 export async function queryPrometheus(
-    env: WorkerEnv,
+    env: GrafanaEnv,
     fetchImpl: typeof fetch,
     path: "query" | "query_range",
     params: Record<string, string>,
 ): Promise<PromSeries[]> {
-    const base = env.GRAFANA_PROM_URL!.trim().replace(/\/+$/, "");
-    const credentials = btoa(`${env.GRAFANA_PROM_USER!.trim()}:${env.GRAFANA_READ_TOKEN!.trim()}`);
+    const base = env.GRAFANA_PROM_URL.trim().replace(/\/+$/, "");
+    const credentials = btoa(`${env.GRAFANA_PROM_USER.trim()}:${env.GRAFANA_READ_TOKEN.trim()}`);
     const res = await fetchImpl(
         `${base}/api/v1/${path}?${new URLSearchParams(params).toString()}`,
         {
@@ -49,7 +52,7 @@ export async function queryPrometheus(
         },
     );
     if (!res.ok) throw new PromError(`Grafana Prometheus returned HTTP ${res.status}`);
-    const body = (await res.json()) as PromResponse;
+    const body: PromResponse = await res.json();
     if (body.status !== "success") {
         throw new PromError(
             body.error

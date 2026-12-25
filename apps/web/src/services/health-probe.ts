@@ -10,7 +10,7 @@ export interface HealthProbe {
  * Used as fallback when the Worker /api/telemetry/overview endpoint is unavailable locally.
  */
 export class StaticHealthProbe implements HealthProbe {
-    async checkAll(services: ServiceItem[]): Promise<Record<string, ServiceHealth>> {
+    checkAll(services: ServiceItem[]): Promise<Record<string, ServiceHealth>> {
         const checkedAt = new Date().toISOString();
         const result: Record<string, ServiceHealth> = {};
 
@@ -25,7 +25,7 @@ export class StaticHealthProbe implements HealthProbe {
             };
         }
 
-        return result;
+        return Promise.resolve(result);
     }
 }
 

@@ -55,7 +55,10 @@ const LEVEL_BY_ALIAS = new Map<string, LogLevel>(
 
 export type ParseLogsQueryResult = { ok: true; query: LogsQuery } | { ok: false; error: string };
 
-export function isLokiConfigured(env: WorkerEnv): boolean {
+type LokiEnv = WorkerEnv &
+    Record<"GRAFANA_LOKI_URL" | "GRAFANA_LOKI_USER" | "GRAFANA_READ_TOKEN", string>;
+
+export function isLokiConfigured(env: WorkerEnv): env is LokiEnv {
     return Boolean(
         env.GRAFANA_LOKI_URL?.trim() &&
         env.GRAFANA_LOKI_USER?.trim() &&
@@ -251,10 +254,10 @@ function toLevelCounts(body: LokiVectorResponse): LogLevelCount[] {
             countByLevel.set(level, (countByLevel.get(level) ?? 0) + value);
         }
     }
-    return LOG_LEVELS.filter((level) => countByLevel.has(level)).map((level) => ({
-        level,
-        count: countByLevel.get(level)!,
-    }));
+    return LOG_LEVELS.flatMap((level) => {
+        const count = countByLevel.get(level);
+        return count === undefined ? [] : [{ level, count }];
+    });
 }
 
 function toEntries(body: LokiStreamsResponse): LogEntry[] {
@@ -317,9 +320,9 @@ export async function fetchLogs(
 
     try {
         // Inside the try: btoa throws on non-Latin-1 credentials, which must surface as an error status, not a 500.
-        const lokiBase = env.GRAFANA_LOKI_URL!.trim().replace(/\/+$/, "");
+        const lokiBase = env.GRAFANA_LOKI_URL.trim().replace(/\/+$/, "");
         const credentials = btoa(
-            `${env.GRAFANA_LOKI_USER!.trim()}:${env.GRAFANA_READ_TOKEN!.trim()}`,
+            `${env.GRAFANA_LOKI_USER.trim()}:${env.GRAFANA_READ_TOKEN.trim()}`,
         );
         const endNs = `${BigInt(nowMs) * 1_000_000n}`;
         const startNs = `${BigInt(nowMs - RANGE_MS[query.range]) * 1_000_000n}`;
@@ -343,7 +346,7 @@ export async function fetchLogs(
                     `Grafana Loki returned HTTP ${res.status}${detail ? `: ${detail}` : ""}`,
                 );
             }
-            const body = (await res.json()) as T;
+            const body: T = await res.json();
             if (body.status !== "success") {
                 throw new LokiError(
                     body.error
