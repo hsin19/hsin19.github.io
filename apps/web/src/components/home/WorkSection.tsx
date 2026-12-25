@@ -1,8 +1,7 @@
-import { useGSAP } from "@gsap/react";
-import { type ProjectLink, projects } from "@hsin19/content";
-import gsap from "gsap";
+import { type ProjectLink, projects, site } from "@hsin19/content";
 import { BookOpen, FileText, Globe, Package } from "lucide-react";
 import { useRef } from "react";
+import { useMotion } from "../../lib/use-motion.ts";
 import { GitHubIcon } from "../BrandIcons.tsx";
 import ProjectVisual from "./ProjectVisual.tsx";
 
@@ -21,30 +20,24 @@ export default function WorkSection() {
     const featured = projects.filter((project) => project.featured !== undefined);
     const archive = projects.filter((project) => project.featured === undefined);
 
-    useGSAP(
-        () => {
-            const mm = gsap.matchMedia();
-            mm.add("(prefers-reduced-motion: no-preference)", () => {
-                const rows = gsap.utils.toArray<HTMLElement>(".work-reveal");
-                for (const row of rows) {
-                    if (row.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
-                    gsap.from(row, {
-                        y: 26,
-                        opacity: 0,
-                        duration: 0.75,
-                        ease: "power3.out",
-                        clearProps: "transform,opacity",
-                        scrollTrigger: {
-                            trigger: row,
-                            start: "top 90%",
-                            once: true,
-                        },
-                    });
-                }
+    useMotion(sectionRef, (gsap) => {
+        const rows = gsap.utils.toArray<HTMLElement>(".work-reveal");
+        for (const row of rows) {
+            if (row.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
+            gsap.from(row, {
+                y: 26,
+                opacity: 0,
+                duration: 0.75,
+                ease: "power3.out",
+                clearProps: "transform,opacity",
+                scrollTrigger: {
+                    trigger: row,
+                    start: "top 90%",
+                    once: true,
+                },
             });
-        },
-        { scope: sectionRef },
-    );
+        }
+    });
 
     return (
         <section id="work" ref={sectionRef} className="border-t border-white/[0.08] py-20 sm:py-28">
@@ -54,13 +47,9 @@ export default function WorkSection() {
                         Proof of Practice
                     </p>
                     <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
-                        Systems you can inspect.
+                        {site.work.title}
                     </h2>
-                    <p className="mt-3 text-sm leading-relaxed text-ink-2">
-                        Company work stays behind NDAs. These are systems I build and run myself —
-                        live services, architecture decision records, and GitOps practice, most of
-                        it open source.
-                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-ink-2">{site.work.intro}</p>
                 </div>
 
                 <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">

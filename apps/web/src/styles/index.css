@@ -81,8 +81,14 @@
     animation: signal-pulse 2.6s ease-in-out infinite;
 }
 
+/* Covers every animation and transition on the site, so none needs its own motion-safe: or motion-reduce: variant. */
 @media (prefers-reduced-motion: reduce) {
-    .animate-signal {
-        animation: none;
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
     }
 }

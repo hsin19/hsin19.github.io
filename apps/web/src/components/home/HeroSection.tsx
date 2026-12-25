@@ -1,31 +1,24 @@
-import { useGSAP } from "@gsap/react";
 import { profile, services } from "@hsin19/content";
-import gsap from "gsap";
 import { ArrowDown, ArrowUpRight, FileDown } from "lucide-react";
 import { useRef } from "react";
 import { ICONS } from "../../lib/icons.ts";
+import { useMotion } from "../../lib/use-motion.ts";
 import AmbientStage from "../../stage/AmbientStage.tsx";
 
 export default function HeroSection() {
     const sectionRef = useRef<HTMLElement>(null);
     const heroServices = services.filter((service) => service.showInHero);
 
-    useGSAP(
-        () => {
-            const mm = gsap.matchMedia();
-            mm.add("(prefers-reduced-motion: no-preference)", () => {
-                gsap.from(".hero-stagger", {
-                    y: 28,
-                    opacity: 0,
-                    duration: 0.85,
-                    stagger: 0.08,
-                    ease: "power3.out",
-                    clearProps: "transform,opacity",
-                });
-            });
-        },
-        { scope: sectionRef },
-    );
+    useMotion(sectionRef, (gsap) => {
+        gsap.from(".hero-stagger", {
+            y: 28,
+            opacity: 0,
+            duration: 0.85,
+            stagger: 0.08,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+        });
+    });
 
     return (
         <section

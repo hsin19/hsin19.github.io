@@ -90,6 +90,13 @@ export interface ServiceScopeMeta {
 
 export type ServiceScopeMap = Record<ServiceScope, ServiceScopeMeta>;
 
+export interface SiteCopy {
+    experience: { title: string; intro: string };
+    work: { title: string; intro: string };
+    contact: { title: string };
+    notFound: { title: string; text: string };
+}
+
 /**
  * Metric that tells whether a service is up: 1 is healthy, and no samples means its reporter is gone.
  * `target_info` suits services that only push OTLP metrics and have no endpoint to probe.
