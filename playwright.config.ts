@@ -9,7 +9,7 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : undefined,
+    workers: process.env.CI ? 1 : "80%",
     reporter: [["html", { outputFolder: "./e2e/playwright-report", open: "never" }], ["list"]],
     use: {
         baseURL: BASE_URL,
@@ -25,7 +25,7 @@ export default defineConfig({
         { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
     ],
     webServer: {
-        // `check` sets E2E_SKIP_BUILD right after `pnpm run build` so the build output is guaranteed fresh.
+        // `check` sets E2E_SKIP_BUILD right after `check:slim`, which builds, so the build output is guaranteed fresh.
         command: process.env.E2E_SKIP_BUILD
             ? "pnpm --filter @hsin19/web preview"
             : "pnpm run build && pnpm --filter @hsin19/web preview",

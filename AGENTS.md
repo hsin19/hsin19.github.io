@@ -2,7 +2,7 @@
 
 What a coding agent needs here and no check enforces. Layout and commands are in [`README.md`](README.md); CI workflows and secrets are in [`.github/workflows/README.md`](.github/workflows/README.md).
 
-`pnpm run check` is the gate: it runs what `.github/workflows/check.yml` runs and changes no file. `pnpm run fix` repairs what it can. When a check fails, its message says why and what to do instead.
+Run `pnpm run check:slim` after every change. `pnpm run check`, for before a pull request, adds the E2E tests, so it runs what `.github/workflows/check.yml` runs. Neither changes a file; `pnpm run fix` repairs what it can. When a check fails, its message says why and what to do instead.
 
 - **Public repo hygiene**: Never include internal company codenames or colleague/vendor names anywhere: files, screenshots, commits, or pull requests.
 - **Content**: Site copy belongs in `packages/content/data/*.json` even when it is too short for the lint rule to notice, such as a heading. Keep it friendly to the PDF resume (`apps/resume`) and future API consumers.

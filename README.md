@@ -19,12 +19,13 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 
 ```bash
 pnpm install
-pnpm dev            # Start Vite + Cloudflare Worker on one origin (http://localhost:6476)
-pnpm resume         # Build only the PDF resume, into apps/resume/dist
-pnpm test           # Run Vitest content, resume, Worker API, and repo convention tests
-pnpm run test:e2e   # Run Playwright sociable E2E tests against the built app
-pnpm run fix        # Repair what the checks can repair
-pnpm run check      # Everything CI runs, and changes no file: format, lint + typecheck, shared checks, content, tests, build, deploy dry-run, E2E
+pnpm dev             # Start Vite + Cloudflare Worker on one origin (http://localhost:6476)
+pnpm resume          # Build only the PDF resume, into apps/resume/dist
+pnpm test            # Run Vitest content, resume, Worker API, and repo convention tests
+pnpm run test:e2e    # Run Playwright sociable E2E tests against the built app
+pnpm run fix         # Repair what the checks can repair
+pnpm run check:slim  # After every change: format, lint + typecheck, shared checks, content, tests, build, deploy dry-run; changes no file
+pnpm run check       # Before a pull request: that and E2E, which is everything CI runs
 ```
 
 [Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the Git hooks: format and lint before a commit, repo convention tests before a push, since a pushed commit is already public. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`; `lint-rules.ts` holds the lint rules written for this repo, and `vite.shared.ts` the formatting and lint rules that are the same in all my TypeScript repositories. Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
