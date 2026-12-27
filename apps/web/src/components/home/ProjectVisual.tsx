@@ -1,5 +1,5 @@
 import type { FeaturedProjectMeta } from "@hsin19/content";
-import { useState } from "react";
+import { useRef } from "react";
 import { ICONS } from "../../lib/icons.ts";
 
 interface ProjectVisualProps {
@@ -294,26 +294,33 @@ function HomelabSchematic({ tint }: { tint: string }) {
 }
 
 export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
-    const [spot, setSpot] = useState({ x: 65, y: 35, active: false });
+    const spotRef = useRef<HTMLDivElement>(null);
 
     const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+        const spotEl = spotRef.current;
+        if (!spotEl) return;
         const rect = event.currentTarget.getBoundingClientRect();
         const x = ((event.clientX - rect.left) / rect.width) * 100;
         const y = ((event.clientY - rect.top) / rect.height) * 100;
-        setSpot({ x, y, active: true });
+        spotEl.style.background = `radial-gradient(280px circle at ${x}% ${y}%, ${meta.tint}24, transparent 70%)`;
+        spotEl.style.opacity = "1";
+    };
+
+    const onPointerLeave = () => {
+        if (spotRef.current) spotRef.current.style.opacity = "0.45";
     };
 
     return (
         <div
             onPointerMove={onPointerMove}
-            onPointerLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
+            onPointerLeave={onPointerLeave}
             className="group relative flex flex-col justify-between overflow-hidden border border-white/[0.1] bg-surface p-5 transition-colors duration-300 hover:border-white/20 sm:p-6"
         >
             <div
-                className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                ref={spotRef}
+                className="pointer-events-none absolute inset-0 opacity-45 transition-opacity duration-300"
                 style={{
-                    opacity: spot.active ? 1 : 0.45,
-                    background: `radial-gradient(280px circle at ${spot.x}% ${spot.y}%, ${meta.tint}24, transparent 70%)`,
+                    background: `radial-gradient(280px circle at 65% 35%, ${meta.tint}24, transparent 70%)`,
                 }}
                 aria-hidden="true"
             />

@@ -60,6 +60,15 @@ test.describe("home page", () => {
             "href",
             "/admin",
         );
+
+        // Visitor can inspect a ground realm's full details and system schematic in the drawer.
+        await page.locator("#work").getByRole("button", { name: "Inspect" }).first().click();
+        const drawer = page.getByRole("dialog");
+        await expect(drawer).toBeVisible();
+        await expect(drawer.getByText("SYSTEM VIEW")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(drawer).toBeHidden();
+
         // The narrowest phones still in use; the project viewports are all wider.
         await page.setViewportSize({ width: 320, height: 700 });
         const narrowOverflow = await page.evaluate(
