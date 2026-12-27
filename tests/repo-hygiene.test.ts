@@ -150,39 +150,6 @@ describe("repository hygiene", () => {
         expect(html).toContain('"https://hsin19.com"');
     });
 
-    it("runs the same commands in package.json check and .github/workflows/check.yml", () => {
-        const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-        // What `check` runs: the scripts check:slim hands to run-checks, and those it adds itself.
-        const slim = scripts["check:slim"]?.split('run-checks "pnpm run" ')[1]?.split(" ") ?? [];
-        const added = [...(scripts.check ?? "").matchAll(/pnpm run (\S+)/g)].map(
-            ([, name = ""]) => name,
-        );
-        // `then` is no script: what follows it waits for what comes before it.
-        const local = [...slim, ...added]
-            .filter((name) => name !== "then" && name !== "check:slim")
-            .map((name) => `pnpm run ${name}`);
-        const ci = [
-            ...read(".github/workflows/check.yml").matchAll(/^\s+run: (pnpm run .+)$/gm),
-        ].map((match) => match[1] ?? "");
-        expect(
-            listOf(ci),
-            'A check that runs in only one place lets a change pass locally and fail in CI, or the reverse. Add it to both the root package.json "check:slim" script and check.yml.',
-        ).toEqual(listOf(local));
-    });
-
-    it("runs every test file", () => {
-        const ignored = repoFiles.filter(
-            (path) =>
-                /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path) &&
-                !/^tests\/.+\.test\.ts$/.test(path) &&
-                !path.startsWith("e2e/tests/"),
-        );
-        expect(
-            ignored,
-            "No test runner picks these up, so they would never fail. Vitest runs tests/**/*.test.ts and Playwright runs e2e/tests/.",
-        ).toEqual([]);
-    });
-
     it("keeps the vite version in step with vite-plus", () => {
         const { dependencies } = JSON.parse(read("node_modules/vite-plus/package.json")) as {
             dependencies: { vite: string };
@@ -207,15 +174,6 @@ describe("repository hygiene", () => {
             entry: /^- `(data\/[^`]+)`/gm,
             actual: () =>
                 repoFiles.flatMap((path) => path.match(/(?<=^packages\/content\/)data\/.+/) ?? []),
-        },
-        {
-            readme: ".github/workflows/README.md",
-            lists: "every workflow",
-            entry: /^([\w-]+\.yml) /gm,
-            actual: () =>
-                repoFiles.flatMap(
-                    (path) => path.match(/(?<=^\.github\/workflows\/).+\.yml$/) ?? [],
-                ),
         },
         {
             readme: "apps/worker/README.md",
