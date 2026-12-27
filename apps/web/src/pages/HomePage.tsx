@@ -413,10 +413,15 @@ export default function HomePage() {
                 ScrollTrigger.update();
                 // Finish any scrub catch-up tweens immediately so the direct flight runs uncontested.
                 for (const trigger of ScrollTrigger.getAll()) {
-                    // GSAP's types declare Tween, though triggers without an active scrub return null/undefined.
-                    const scrubTween = trigger.getTween() as gsap.core.Tween | null | undefined;
-                    if (scrubTween !== null && scrubTween !== undefined) {
-                        scrubTween.progress(1);
+                    // GSAP's getTween() returns false/undefined when a trigger has no active numeric scrub tween.
+                    const scrubTween: unknown = trigger.getTween();
+                    if (
+                        typeof scrubTween === "object" &&
+                        scrubTween !== null &&
+                        "progress" in scrubTween &&
+                        typeof scrubTween.progress === "function"
+                    ) {
+                        (scrubTween as gsap.core.Tween).progress(1);
                     }
                 }
             } finally {

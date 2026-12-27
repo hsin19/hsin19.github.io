@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import canopyCutoutImg from "../assets/canopy-cutout.png";
-import cloudsBankImg from "../assets/clouds-bank.png";
-import skyBackdropImg from "../assets/sky-backdrop.jpg";
-import trunkCutoutImg from "../assets/trunk-cutout.png";
-import worldPanoramaImg from "../assets/world-panorama.jpg";
+import canopyCutoutImg from "../assets/canopy-cutout.webp";
+import cloudsBankImg from "../assets/clouds-bank.webp";
+import skyBackdropImg from "../assets/sky-backdrop.webp";
+import worldGroundImg from "../assets/world-ground.webp";
+import worldTreeImg from "../assets/world-tree.webp";
 import { useMotion } from "../lib/use-motion.ts";
 import { WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
@@ -20,20 +20,16 @@ interface Particle {
     phase: number;
 }
 
-const TRUNK_START = { yPercent: 4, scale: 1.14, xPercent: 2 };
-const TRUNK_MID = { yPercent: -2, scale: 1.06, xPercent: 0 };
-const TRUNK_BASE = { yPercent: -9, scale: 0.98, xPercent: 4 };
-const TRUNK_MERGED = { yPercent: 18, scale: 0.44, xPercent: -6 };
-
-const WORLD_TRUNK_START = { scale: 1.72, xPercent: -4, yPercent: 30 };
-const WORLD_TRUNK_MID = { scale: 1.54, xPercent: 0, yPercent: 16 };
-const WORLD_TRUNK_BASE = { scale: 1.42, xPercent: 0, yPercent: 6 };
-const WORLD_OTHER = { scale: 1.42, xPercent: 0, yPercent: -12 };
+const WORLD_OTHER = { scale: 1.38, xPercent: 0, yPercent: -10 };
 const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
 
 /**
- * Multiplane four-act World Tree stage using explicit fromTo segments so both linear scrolling
- * and direct jumps remain 100% deterministic with zero stale start values.
+ * Single-tree four-act World Tree stage:
+ * - Act 1 (#top): Luminous 4K sky + independent emerald canopy crown + 2-layer cloud dive.
+ * - Act 2 (#path): Standalone 4K World Tree zoomed onto its braided trunk against clean sky.
+ * - Act 2 -> Act 3 (#work-intro): Zero-cloud continuous descent; the same World Tree scales down
+ *   and anchors pixel-accurately onto the 4K treeless continent.
+ * - Act 3 -> Act 4 (#work -> #contact): Camera glides across each landmark and pulls back to the full horizon.
  */
 export default function WorldTreeStage() {
     const stageRef = useRef<HTMLDivElement>(null);
@@ -48,9 +44,14 @@ export default function WorldTreeStage() {
         const contactEl = document.getElementById("contact");
         if (!topEl || !pathEl || !workIntroEl || !contactEl) return;
 
+        const isWide = window.innerWidth >= 1024;
+        const trunkStart = { scale: 2.3, xPercent: isWide ? 16 : 0, yPercent: 18 };
+        const trunkMid = { scale: 2.08, xPercent: isWide ? 14 : 0, yPercent: -2 };
+        const worldBase = { scale: 1.56, xPercent: isWide ? 13 : 0, yPercent: -5 };
+
         const [firstLandmark, ...nextLandmarks] = REALM_LANDMARKS;
         if (!firstLandmark) return;
-        const firstCamera = cameraOffsets(firstLandmark);
+        const firstCamera = cameraOffsets(firstLandmark, !isWide);
         const firstRealmEl = document.querySelector<HTMLElement>(
             `[data-realm="${firstLandmark.id}"]`,
         );
@@ -61,11 +62,12 @@ export default function WorldTreeStage() {
         gsap.set(".cloud-dive-back", { opacity: 0, yPercent: 95, scale: 1.15 });
         gsap.set(".cloud-dive-front", { opacity: 0, yPercent: 112, scale: 1.24, scaleX: -1.24 });
         gsap.set(".cloud-mist-dive", { opacity: 0 });
-        gsap.set(".plate-world", { opacity: 0, ...WORLD_TRUNK_START });
-        gsap.set(".trunk-cutout", { opacity: 0, ...TRUNK_START });
+        gsap.set(".world-camera", { opacity: 0, ...trunkStart });
+        gsap.set(".plate-ground", { opacity: 0 });
+        gsap.set(".tree-shadow", { opacity: 0 });
         gsap.set(".abyss-veil", { opacity: 0.14 });
 
-        // Subtle two-depth pointer parallax (foreground canopy & trunk shift slightly more than world/sky).
+        // Subtle two-depth pointer parallax (foreground canopy shifts slightly more than world/sky).
         const onPointerMove = window.matchMedia("(pointer: fine)").matches
             ? (() => {
                   const bgRig = stageRef.current?.querySelector<HTMLElement>(".parallax-back");
@@ -88,7 +90,7 @@ export default function WorldTreeStage() {
               })()
             : null;
 
-        // Act 1 -> Act 2: Canopy rises overhead -> billowing clouds sweep across -> trunk + world unveiled.
+        // Act 1 -> Act 2: Canopy rises overhead -> billowing clouds sweep across -> standalone World Tree unveiled over clean sky.
         const diveTl = gsap.timeline({
             scrollTrigger: {
                 trigger: topEl,
@@ -98,7 +100,7 @@ export default function WorldTreeStage() {
             },
         });
         diveTl
-            .to(".plate-sky", { yPercent: -4, scale: 1.12, ease: "none", duration: 0.55 }, 0)
+            .to(".plate-sky", { yPercent: -5, scale: 1.12, ease: "none", duration: 0.85 }, 0)
             .to(
                 ".canopy-cutout",
                 { yPercent: -102, scale: 1.28, ease: "power1.in", duration: 0.54 },
@@ -121,11 +123,9 @@ export default function WorldTreeStage() {
             .to(".cloud-dive-front", { opacity: 0, ease: "power1.in", duration: 0.22 }, 0.68)
             .to(".cloud-mist-dive", { opacity: 0.52, ease: "power1.inOut", duration: 0.16 }, 0.36)
             .to(".cloud-mist-dive", { opacity: 0, ease: "power1.out", duration: 0.2 }, 0.54)
-            .to(".plate-sky", { opacity: 0, ease: "none", duration: 0.1 }, 0.47)
-            .to(".plate-world", { opacity: 1, ease: "none", duration: 0.12 }, 0.47)
-            .to(".trunk-cutout", { opacity: 1, ease: "none", duration: 0.12 }, 0.47);
+            .to(".world-camera", { opacity: 1, ease: "none", duration: 0.14 }, 0.46);
 
-        // Act 2: Descend along the trunk cutout while the distant horizon rises behind it.
+        // Act 2: Descend along the standalone World Tree trunk against the calm azure sky.
         const trunkScrollTl = gsap.timeline({
             scrollTrigger: {
                 trigger: pathEl,
@@ -136,19 +136,19 @@ export default function WorldTreeStage() {
         });
         trunkScrollTl
             .fromTo(
-                ".trunk-cutout",
-                TRUNK_START,
-                { ...TRUNK_MID, ease: "none", immediateRender: false },
+                ".world-camera",
+                trunkStart,
+                { ...trunkMid, ease: "none", immediateRender: false },
                 0,
             )
             .fromTo(
-                ".plate-world",
-                WORLD_TRUNK_START,
-                { ...WORLD_TRUNK_MID, ease: "none", immediateRender: false },
+                ".plate-sky",
+                { yPercent: -5, scale: 1.12 },
+                { yPercent: -9, scale: 1.15, ease: "none", immediateRender: false },
                 0,
             );
 
-        // Act 2 -> Projects Intro (#work-intro): Settle calmly right at the mossy base of the trunk.
+        // Act 2 -> Projects Intro (#work-intro): Continuous zero-cloud descent as the continent materializes beneath the roots.
         const trunkBaseTl = gsap.timeline({
             scrollTrigger: {
                 trigger: workIntroEl,
@@ -159,19 +159,31 @@ export default function WorldTreeStage() {
         });
         trunkBaseTl
             .fromTo(
-                ".trunk-cutout",
-                TRUNK_MID,
-                { ...TRUNK_BASE, ease: "power2.inOut", duration: 1, immediateRender: false },
+                ".world-camera",
+                trunkMid,
+                { ...worldBase, ease: "power2.inOut", duration: 1, immediateRender: false },
                 0,
             )
             .fromTo(
-                ".plate-world",
-                WORLD_TRUNK_MID,
-                { ...WORLD_TRUNK_BASE, ease: "power2.inOut", duration: 1, immediateRender: false },
+                ".plate-ground",
+                { opacity: 0 },
+                { opacity: 1, ease: "power2.inOut", duration: 0.9, immediateRender: false },
                 0,
+            )
+            .fromTo(
+                ".tree-shadow",
+                { opacity: 0 },
+                { opacity: 0.52, ease: "power2.inOut", duration: 0.9, immediateRender: false },
+                0,
+            )
+            .fromTo(
+                ".plate-sky",
+                { opacity: 1 },
+                { opacity: 0, ease: "power1.inOut", duration: 0.72, immediateRender: false },
+                0.22,
             );
 
-        // Projects Intro -> First ground project: Trunk merges onto continent while camera flies to bridge.
+        // Projects Intro -> First ground project: Pan seamlessly from the trunk base to the coastal bridge.
         if (firstRealmEl) {
             const landTl = gsap.timeline({
                 scrollTrigger: {
@@ -183,20 +195,8 @@ export default function WorldTreeStage() {
             });
             landTl
                 .fromTo(
-                    ".trunk-cutout",
-                    { ...TRUNK_BASE, opacity: 1 },
-                    {
-                        ...TRUNK_MERGED,
-                        opacity: 0,
-                        ease: "power2.inOut",
-                        duration: 0.85,
-                        immediateRender: false,
-                    },
-                    0,
-                )
-                .fromTo(
-                    ".plate-world",
-                    WORLD_TRUNK_BASE,
+                    ".world-camera",
+                    worldBase,
                     { ...firstCamera, ease: "power2.inOut", duration: 1, immediateRender: false },
                     0,
                 )
@@ -219,7 +219,7 @@ export default function WorldTreeStage() {
         for (const landmark of nextLandmarks) {
             const stopEl = document.querySelector<HTMLElement>(`[data-realm="${landmark.id}"]`);
             if (!stopEl) continue;
-            const target = cameraOffsets(landmark);
+            const target = cameraOffsets(landmark, !isWide);
 
             const realmTl = gsap.timeline({
                 scrollTrigger: {
@@ -236,7 +236,7 @@ export default function WorldTreeStage() {
             });
             realmTl
                 .fromTo(
-                    ".plate-world",
+                    ".world-camera",
                     prevCamera,
                     { ...target, ease: "power2.inOut", duration: 1, immediateRender: false },
                     0,
@@ -272,7 +272,7 @@ export default function WorldTreeStage() {
             });
             liftTl
                 .fromTo(
-                    ".plate-world",
+                    ".world-camera",
                     prevCamera,
                     { ...WORLD_OTHER, ease: "power2.inOut", duration: 1, immediateRender: false },
                     0,
@@ -303,7 +303,7 @@ export default function WorldTreeStage() {
         });
         revealTl
             .fromTo(
-                ".plate-world",
+                ".world-camera",
                 prevCamera,
                 { ...WORLD_HORIZON, ease: "power2.out", duration: 1, immediateRender: false },
                 0,
@@ -319,41 +319,43 @@ export default function WorldTreeStage() {
         let activeJumpTl: gsap.core.Timeline | null = null;
         const onWorldJump = (event: Event) => {
             const detail = (event as CustomEvent<WorldJumpDetail>).detail;
-            const worldEl = stageRef.current?.querySelector<HTMLElement>(".plate-world");
-            const trunkEl = stageRef.current?.querySelector<HTMLElement>(".trunk-cutout");
+            const cameraEl = stageRef.current?.querySelector<HTMLElement>(".world-camera");
+            const groundEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground");
+            const shadowEl = stageRef.current?.querySelector<HTMLElement>(".tree-shadow");
+            const skyEl = stageRef.current?.querySelector<HTMLElement>(".plate-sky");
             const abyssEl = stageRef.current?.querySelector<HTMLElement>(".abyss-veil");
-            if (!worldEl || !trunkEl || !abyssEl) return;
+            if (!cameraEl || !groundEl || !shadowEl || !skyEl || !abyssEl) return;
 
             activeJumpTl?.kill();
 
-            const fromWorld = {
-                xPercent: Number(gsap.getProperty(worldEl, "xPercent")),
-                yPercent: Number(gsap.getProperty(worldEl, "yPercent")),
-                scale: Number(gsap.getProperty(worldEl, "scale")),
+            const fromCamera = {
+                xPercent: Number(gsap.getProperty(cameraEl, "xPercent")),
+                yPercent: Number(gsap.getProperty(cameraEl, "yPercent")),
+                scale: Number(gsap.getProperty(cameraEl, "scale")),
             };
-            const fromTrunk = {
-                opacity: Number(gsap.getProperty(trunkEl, "opacity")),
-                scale: Number(gsap.getProperty(trunkEl, "scale")),
-                xPercent: Number(gsap.getProperty(trunkEl, "xPercent")),
-                yPercent: Number(gsap.getProperty(trunkEl, "yPercent")),
-            };
+            const fromGround = Number(gsap.getProperty(groundEl, "opacity"));
+            const fromShadow = Number(gsap.getProperty(shadowEl, "opacity"));
+            const fromSky = Number(gsap.getProperty(skyEl, "opacity"));
             const fromAbyss = Number(gsap.getProperty(abyssEl, "opacity"));
 
             const targetEl = document.getElementById(detail.targetId);
             const realmId = targetEl?.dataset.realm;
             const landmark = REALM_LANDMARKS.find((item) => item.id === realmId);
 
-            let toWorld = WORLD_HORIZON;
+            let toCamera = WORLD_HORIZON;
             let toAbyss = 0.14;
             let toAbyssParticles = 0;
 
             if (landmark) {
-                toWorld = cameraOffsets(landmark);
+                toCamera = cameraOffsets(landmark, !isWide);
                 toAbyss = landmark.abyssOpacity;
                 toAbyssParticles = landmark.id === "homelab" ? 1 : 0;
             } else if (detail.targetId === "work-other") {
-                toWorld = WORLD_OTHER;
+                toCamera = WORLD_OTHER;
                 toAbyss = 0.28;
+            } else if (detail.targetId === "work-intro") {
+                toCamera = worldBase;
+                toAbyss = 0.14;
             }
 
             // Microtask runs right after HomePage's immediate scroll + ScrollTrigger sync, before paint.
@@ -365,22 +367,30 @@ export default function WorldTreeStage() {
                     },
                 });
                 tl.fromTo(
-                    worldEl,
-                    fromWorld,
-                    { ...toWorld, duration: 0.82, ease: "power3.inOut", overwrite: false },
+                    cameraEl,
+                    fromCamera,
+                    { ...toCamera, duration: 0.82, ease: "power3.inOut", overwrite: false },
                     0,
                 );
-                if (fromTrunk.opacity > 0.01) {
+                if (fromGround < 0.99) {
                     tl.fromTo(
-                        trunkEl,
-                        fromTrunk,
-                        {
-                            ...TRUNK_MERGED,
-                            opacity: 0,
-                            duration: 0.62,
-                            ease: "power2.inOut",
-                            overwrite: false,
-                        },
+                        groundEl,
+                        { opacity: fromGround },
+                        { opacity: 1, duration: 0.55, ease: "power2.out", overwrite: false },
+                        0,
+                    );
+                    tl.fromTo(
+                        shadowEl,
+                        { opacity: fromShadow },
+                        { opacity: 0.52, duration: 0.55, ease: "power2.out", overwrite: false },
+                        0,
+                    );
+                }
+                if (fromSky > 0.01) {
+                    tl.fromTo(
+                        skyEl,
+                        { opacity: fromSky },
+                        { opacity: 0, duration: 0.5, ease: "power2.out", overwrite: false },
                         0,
                     );
                 }
@@ -506,7 +516,7 @@ export default function WorldTreeStage() {
             className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-sky-deep"
             aria-hidden="true"
         >
-            {/* Background multiplane rig */}
+            {/* Background multiplane rig: sky backdrop + 16:9-locked single World Tree over treeless continent */}
             <div className="parallax-back absolute -inset-4">
                 <img
                     src={skyBackdropImg}
@@ -514,20 +524,25 @@ export default function WorldTreeStage() {
                     fetchPriority="high"
                     className="plate-sky absolute inset-0 h-full w-full object-cover"
                 />
-                <img
-                    src={worldPanoramaImg}
-                    alt=""
-                    className="plate-world absolute inset-0 h-full w-full object-cover opacity-0"
-                />
+                <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
+                    <div className="world-camera relative opacity-0">
+                        <img
+                            src={worldGroundImg}
+                            alt=""
+                            className="plate-ground absolute inset-0 h-full w-full opacity-0"
+                        />
+                        <div className="tree-shadow pointer-events-none absolute top-[55%] left-[31%] h-[13%] w-[38%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.48)_0%,rgba(12,34,42,0.18)_52%,transparent_100%)] opacity-0 blur-md" />
+                        <img
+                            src={worldTreeImg}
+                            alt=""
+                            className="plate-tree absolute top-[1.9841%] left-[27.0089%] h-[65.0794%] w-[45.0149%]"
+                        />
+                    </div>
+                </div>
             </div>
 
-            {/* Foreground multiplane rig */}
+            {/* Foreground multiplane rig: Act 1 canopy crown & 2-layer dive clouds */}
             <div className="parallax-front absolute -inset-6">
-                <img
-                    src={trunkCutoutImg}
-                    alt=""
-                    className="trunk-cutout absolute inset-0 h-full w-full object-cover opacity-0"
-                />
                 <img
                     src={canopyCutoutImg}
                     alt=""

@@ -59,7 +59,7 @@ export default function SceneRail() {
                     >
                         <span
                             className={`hero-text-shadow transition-colors duration-200 ${
-                                active ? "text-white" : "text-white/55 group-hover:text-white/95"
+                                active ? "text-white" : "text-white/75 group-hover:text-white"
                             }`}
                         >
                             {act.label}

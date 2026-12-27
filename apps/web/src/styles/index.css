@@ -37,6 +37,7 @@
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
         scroll-padding-top: 5rem;
+        overscroll-behavior-y: none;
     }
 
     body {
@@ -73,8 +74,19 @@
 
 .hero-text-shadow {
     text-shadow:
-        0 4px 22px rgba(6, 20, 34, 0.32),
-        0 1px 4px rgba(4, 14, 24, 0.24);
+        0 4px 22px rgba(6, 20, 34, 0.36),
+        0 1px 4px rgba(4, 14, 24, 0.45);
+}
+
+/* Locks the 16:9 ground continent and standalone World Tree cutout together pixel-for-pixel across every aspect ratio. */
+.world-frame {
+    container-type: size;
+}
+
+.world-camera {
+    width: max(100cqw, calc(100cqh * 16 / 9));
+    aspect-ratio: 16 / 9;
+    flex-shrink: 0;
 }
 
 @keyframes signal-pulse {

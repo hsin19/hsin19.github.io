@@ -3,7 +3,7 @@ import type { ProjectVisualId } from "@hsin19/content";
 export interface RealmLandmark {
     id: ProjectVisualId;
     cardSide: "left" | "right";
-    /** Normalized landmark position on world-panorama.jpg (0..1). */
+    /** Normalized landmark position on world-ground.webp (0..1). */
     fx: number;
     fy: number;
     /** Target viewport position for the landmark so the card sits on the opposite side. */
@@ -14,7 +14,7 @@ export interface RealmLandmark {
 }
 
 /**
- * Geographic camera route across world-panorama.jpg:
+ * Geographic camera route across world-ground.webp:
  * lower-left river bridge -> center-left ivory citadel -> mid-right silver spire -> center-bottom cyan root chasm.
  */
 export const REALM_LANDMARKS: readonly RealmLandmark[] = [
@@ -61,13 +61,17 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
 ];
 
 /** Computes clamped xPercent/yPercent for transform-origin 50% 50% so scaled edges never expose gaps. */
-export function cameraOffsets(landmark: RealmLandmark): {
+export function cameraOffsets(
+    landmark: RealmLandmark,
+    centered = false,
+): {
     xPercent: number;
     yPercent: number;
     scale: number;
 } {
+    const targetX = centered ? 0.5 : landmark.sx;
     const maxOffset = ((landmark.scale - 1) / 2) * 100;
-    const rawX = (landmark.sx - 0.5 - (landmark.fx - 0.5) * landmark.scale) * 100;
+    const rawX = (targetX - 0.5 - (landmark.fx - 0.5) * landmark.scale) * 100;
     const rawY = (landmark.sy - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
     return {
         xPercent: Math.max(-maxOffset, Math.min(maxOffset, rawX)),
