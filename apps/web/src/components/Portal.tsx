@@ -53,6 +53,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const onAdminPage = location.pathname.startsWith("/admin");
 
     const scrollToSection = (id: string) => {
+        document.documentElement.style.overflow = "";
         onClose();
         if (onAdminPage) {
             void navigate({ to: "/" }).then(() => {
@@ -203,8 +204,13 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const safeIndex = filtered.length === 0 ? 0 : Math.min(activeIndex, filtered.length - 1);
 
     useEffect(() => {
+        const prevOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = "hidden";
         const frame = requestAnimationFrame(() => inputRef.current?.focus());
-        return () => cancelAnimationFrame(frame);
+        return () => {
+            document.documentElement.style.overflow = prevOverflow;
+            cancelAnimationFrame(frame);
+        };
     }, []);
 
     useEffect(() => {
@@ -236,7 +242,8 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/72 px-4 pt-[12svh] backdrop-blur-md"
+            data-lenis-prevent
+            className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-black/72 px-4 pt-[12svh] backdrop-blur-md"
             role="dialog"
             aria-modal="true"
             aria-label="Portal"
@@ -269,7 +276,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                     </button>
                 </div>
 
-                <div className="max-h-[58svh] overflow-y-auto py-2">
+                <div className="max-h-[58svh] overflow-y-auto overscroll-contain py-2">
                     {filtered.length === 0 ? (
                         <div className="px-4 py-10 text-center font-mono text-xs text-ink-3">
                             No matches for &ldquo;{query}&rdquo;

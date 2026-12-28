@@ -2,15 +2,8 @@ import { profile } from "@hsin19/content";
 import { Command } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchSession } from "../../services/admin-api.ts";
-import LiveClock from "../LiveClock.tsx";
+import CrestMark from "../CrestMark.tsx";
 import { usePortal } from "../portal-context.tsx";
-import SealMark from "../SealMark.tsx";
-
-const NAV_ITEMS = [
-    { href: "#path", label: "Path" },
-    { href: "#work", label: "Work" },
-    { href: "#contact", label: "Contact" },
-];
 
 export default function TopBar() {
     const { openPortal } = usePortal();
@@ -27,52 +20,28 @@ export default function TopBar() {
     }, []);
 
     return (
-        <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-void/75 backdrop-blur-md">
-            <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
                 <a
                     href="#top"
-                    className="group inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.14em] text-ink uppercase"
+                    className="world-glass-soft pointer-events-auto group inline-flex items-center gap-2.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs font-medium tracking-[0.16em] text-white uppercase transition-colors hover:border-white/45"
                 >
-                    <SealMark
-                        className="h-4 w-4 transition-transform duration-300 group-hover:rotate-6"
+                    <CrestMark
+                        variant="white"
+                        className="h-4 w-4 transition-transform duration-300 group-hover:scale-105"
                         decorative
                     />
                     <span>{profile.handle}</span>
                 </a>
 
-                <div className="hidden items-center gap-2 font-mono text-[11px] tracking-[0.08em] text-ink-3 lg:flex">
-                    <span>{profile.coordinates}</span>
-                    <span className="text-white/20">/</span>
-                    <span>TPE</span>
-                    <span className="text-white/20">/</span>
-                    <LiveClock timezone={profile.timezone} className="text-ink-2" />
-                </div>
-
-                <div className="flex items-center gap-1 sm:gap-2">
-                    <nav aria-label="Sections" className="hidden items-center gap-1 sm:flex">
-                        {NAV_ITEMS.map((item) => (
-                            <a
-                                key={item.href}
-                                href={item.href}
-                                className="px-2.5 py-1.5 font-mono text-[11px] tracking-[0.1em] text-ink-2 uppercase transition-colors hover:text-ink"
-                            >
-                                {item.label}
-                            </a>
-                        ))}
-                    </nav>
-
-                    <span
-                        className="mx-1 hidden h-3.5 w-px bg-white/12 sm:block"
-                        aria-hidden="true"
-                    />
-
+                <div className="pointer-events-auto flex items-center gap-2">
                     <button
                         type="button"
                         onClick={openPortal}
                         aria-label="Open portal"
-                        className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/25 hover:text-ink"
+                        className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-[11px] text-white/90 transition-colors hover:border-white/45 hover:text-white"
                     >
-                        <Command className="h-3 w-3 text-signal" />
+                        <Command className="h-3 w-3 text-aether" />
                         <span>K</span>
                     </button>
 
@@ -81,7 +50,7 @@ export default function TopBar() {
                         // Full navigation lets Cloudflare Access renew a session that expired while this page was open.
                         <a
                             href="/admin"
-                            className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-signal/50 hover:text-ink"
+                            className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-[11px] tracking-[0.08em] text-white/90 uppercase transition-colors hover:border-aether/60 hover:text-white"
                         >
                             <span
                                 className="h-1.5 w-1.5 rounded-full bg-signal"
