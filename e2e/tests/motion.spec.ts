@@ -315,5 +315,112 @@ test.describe("motion", () => {
             await poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
             await poll(() => straight(385)).toBe(true);
         });
+
+        test("jumping straight from the cover to #contact reveals the full World Tree panorama", async ({
+            page,
+        }) => {
+            await page.goto("/");
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.locator('.hero-stagger[style*="opacity"]')).toHaveCount(0);
+            await page.evaluate(() => document.fonts.ready);
+            await page.waitForTimeout(300);
+
+            await page.evaluate(() => {
+                location.hash = "#contact";
+            });
+            await expect(page.locator("#contact")).toBeInViewport();
+            // Wait past the longest scrub duration (0.5s) so a slower upstream timeline cannot overwrite the camera later.
+            await page.waitForTimeout(800);
+
+            const tree = await page.locator(".plate-tree").boundingBox();
+            const viewport = page.viewportSize()!;
+            expect(tree, "the World Tree should be rendered").not.toBeNull();
+            expect(
+                tree!.y,
+                "the tree crown should stay inside the viewport",
+            ).toBeGreaterThanOrEqual(0);
+            expect(
+                tree!.y + tree!.height,
+                "the tree roots should stay inside the viewport",
+            ).toBeLessThanOrEqual(viewport.height);
+        });
+
+        test("leaving the home page releases its WebGL contexts and returning restores them", async ({
+            page,
+        }) => {
+            await page.route("**/api/session", (route) =>
+                route.fulfill({
+                    status: 401,
+                    contentType: "application/json",
+                    body: JSON.stringify({ error: "Access sign-in required" }),
+                }),
+            );
+            await page.addInitScript(() => {
+                const contexts: WebGLRenderingContext[] = [];
+                Object.assign(window, { __glContexts: contexts });
+                const original = Reflect.get(HTMLCanvasElement.prototype, "getContext") as (
+                    this: HTMLCanvasElement,
+                    type: string,
+                    ...rest: unknown[]
+                ) => RenderingContext | null;
+                Reflect.set(
+                    HTMLCanvasElement.prototype,
+                    "getContext",
+                    function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+                        const ctx = original.apply(this, [type, ...rest]);
+                        if (type === "webgl" && ctx) contexts.push(ctx as WebGLRenderingContext);
+                        return ctx;
+                    },
+                );
+            });
+
+            // Enter `/` via SPA navigation from `/admin` so browser Back unmounts HomePage in the same document.
+            await page.goto("/admin");
+            await page.getByRole("link", { name: "Home", exact: true }).click();
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+            await expect
+                .poll(() =>
+                    page.evaluate(
+                        () =>
+                            (window as unknown as { __glContexts: WebGLRenderingContext[] })
+                                .__glContexts.length,
+                    ),
+                )
+                .toBeGreaterThan(0);
+
+            const firstBatch = await page.evaluate(
+                () =>
+                    (window as unknown as { __glContexts: WebGLRenderingContext[] }).__glContexts
+                        .length,
+            );
+
+            await page.goBack();
+            await expect(page).toHaveURL(/\/admin$/);
+
+            await expect
+                .poll(() =>
+                    page.evaluate((count) => {
+                        const list = (
+                            window as unknown as { __glContexts: WebGLRenderingContext[] }
+                        ).__glContexts.slice(0, count);
+                        return list.length === count && list.every((gl) => gl.isContextLost());
+                    }, firstBatch),
+                )
+                .toBe(true);
+
+            await page.goForward();
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await expect
+                .poll(() =>
+                    page.evaluate((count) => {
+                        const list = (
+                            window as unknown as { __glContexts: WebGLRenderingContext[] }
+                        ).__glContexts.slice(count);
+                        return list.length > 0 && list.every((gl) => !gl.isContextLost());
+                    }, firstBatch),
+                )
+                .toBe(true);
+        });
     });
 });

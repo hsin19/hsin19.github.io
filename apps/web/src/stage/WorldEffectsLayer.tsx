@@ -223,7 +223,18 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
     };
 }
 
-function drawBoat(ctx: CanvasRenderingContext2D, time: number, boatImg: HTMLImageElement) {
+let cachedBoatImg: HTMLImageElement | null = null;
+
+function getBoatImage(): HTMLImageElement {
+    if (!cachedBoatImg) {
+        cachedBoatImg = new Image();
+        cachedBoatImg.src = harborBoatImg;
+    }
+    return cachedBoatImg;
+}
+
+function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
+    const boatImg = getBoatImage();
     if (!boatImg.complete || boatImg.naturalWidth === 0) return;
     const voyage = resolveBoatVoyage(time);
     if (!voyage) return;
@@ -469,7 +480,7 @@ interface EffectScene {
     bounds: { x: number; y: number; w: number; h: number };
     /** Canvas pixels per stage unit. The camera zooms past 2x, so outlined shapes need more than soft light does. */
     density: number;
-    draw: (ctx: CanvasRenderingContext2D, time: number, boatImg: HTMLImageElement) => void;
+    draw: (ctx: CanvasRenderingContext2D, time: number) => void;
 }
 
 const SCENES: readonly EffectScene[] = [
@@ -518,12 +529,10 @@ function SceneCanvas({ scene }: { scene: EffectScene }) {
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext("2d");
         if (!canvas || !ctx) return;
-        const boatImg = new Image();
-        boatImg.src = harborBoatImg;
         ctx.setTransform(density, 0, 0, density, -x * density, -y * density);
         return runEffectLoop(canvas, (time) => {
             ctx.clearRect(x, y, w, h);
-            draw(ctx, time, boatImg);
+            draw(ctx, time);
         });
     }, [density, draw, x, y, w, h]);
 

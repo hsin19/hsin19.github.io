@@ -162,7 +162,8 @@ export default function WorldTreeStage() {
                 trigger: pathEl,
                 start: "top top",
                 end: "bottom bottom",
-                scrub: 0.5,
+                scrub: 0.45,
+                preventOverlaps: "world-camera",
             },
         });
         trunkScrollTl.fromTo(
@@ -179,6 +180,7 @@ export default function WorldTreeStage() {
                 start: "top bottom",
                 end: "top top",
                 scrub: 0.45,
+                preventOverlaps: "world-camera",
             },
         });
         rackFocusTl
@@ -227,6 +229,7 @@ export default function WorldTreeStage() {
                     start: "top bottom",
                     end: "top top",
                     scrub: 0.45,
+                    preventOverlaps: "world-camera",
                 },
             });
             landTl
@@ -263,6 +266,7 @@ export default function WorldTreeStage() {
                     start: "top bottom",
                     end: "top top",
                     scrub: 0.45,
+                    preventOverlaps: "world-camera",
                     onUpdate: (self) => {
                         if (landmark.id === "homelab") {
                             abyssRef.current = self.progress;
@@ -301,6 +305,7 @@ export default function WorldTreeStage() {
                     start: "top bottom",
                     end: "top top",
                     scrub: 0.45,
+                    preventOverlaps: "world-camera",
                     onUpdate: (self) => {
                         abyssRef.current = Math.max(0, 1 - self.progress * 1.3);
                     },
@@ -330,6 +335,7 @@ export default function WorldTreeStage() {
                 start: "top bottom",
                 end: "top top",
                 scrub: 0.45,
+                preventOverlaps: "world-camera",
                 onUpdate: (self) => {
                     if (!workOtherEl) {
                         abyssRef.current = Math.max(0, 1 - self.progress * 1.4);
@@ -559,10 +565,20 @@ export default function WorldTreeStage() {
             }
             rafId = requestAnimationFrame(frame);
         };
-        rafId = requestAnimationFrame(frame);
+        const onVisibilityChange = () => {
+            if (document.hidden) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            } else if (rafId === 0) {
+                rafId = requestAnimationFrame(frame);
+            }
+        };
+        if (!document.hidden) rafId = requestAnimationFrame(frame);
+        document.addEventListener("visibilitychange", onVisibilityChange);
 
         return () => {
             cancelAnimationFrame(rafId);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
             window.removeEventListener("resize", resize);
         };
     }, []);
