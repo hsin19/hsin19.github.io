@@ -163,111 +163,82 @@ test.describe("motion", () => {
             await poll(() => straight(385)).toBe(true);
         });
 
-        test("jumping straight from the cover to #contact reveals the full World Tree panorama", async ({
-            page,
-        }) => {
-            await page.goto("/");
-            await expect(page.locator("html")).toHaveClass(/lenis/);
-            await expect(page.locator('.hero-stagger[style*="opacity"]')).toHaveCount(0);
-            await page.evaluate(() => document.fonts.ready);
-            await page.waitForTimeout(300);
+        test.describe("on a phone", () => {
+            // Where a jump used to leave the camera behind most often.
+            test.use({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
 
-            await page.evaluate(() => {
-                location.hash = "#contact";
+            test("the camera ends up where the page does, however quickly it gets there", async ({
+                page,
+            }) => {
+                await page.goto("/");
+                await expect(page.locator("html")).toHaveClass(/lenis/);
+                await expect(page.locator('.hero-stagger[style*="opacity"]')).toHaveCount(0);
+                await page.evaluate(() => document.fonts.ready);
+
+                const jump = (hash: string) =>
+                    page.evaluate((to) => {
+                        location.hash = to;
+                    }, hash);
+                /** How much of the screen's height the World Tree takes up, once the camera has come to rest. */
+                const readTree = async () => {
+                    // Longer than the slowest camera move, because a late one used to take over at the end.
+                    await page.waitForTimeout(900);
+                    const { height } = (await page.locator(".plate-tree").boundingBox())!;
+                    return height / page.viewportSize()!.height;
+                };
+
+                await jump("#contact");
+                expect(await readTree(), "all of the tree").toBeLessThan(1);
+                await jump("#path");
+                expect(await readTree(), "a close-up of its trunk").toBeGreaterThan(1.5);
+
+                await jump("#contact");
+                await page.waitForTimeout(200);
+                await jump("#path");
+                expect(await readTree(), "the close-up again").toBeGreaterThan(1.5);
             });
-            await expect(page.locator("#contact")).toBeInViewport();
-            // Wait past the longest scrub duration (0.5s) so a slower upstream timeline cannot overwrite the camera later.
-            await page.waitForTimeout(800);
-
-            const tree = await page.locator(".plate-tree").boundingBox();
-            const viewport = page.viewportSize()!;
-            expect(tree, "the World Tree should be rendered").not.toBeNull();
-            expect(
-                tree!.y,
-                "the tree crown should stay inside the viewport",
-            ).toBeGreaterThanOrEqual(0);
-            expect(
-                tree!.y + tree!.height,
-                "the tree roots should stay inside the viewport",
-            ).toBeLessThanOrEqual(viewport.height);
         });
 
-        test("leaving the home page releases its WebGL contexts and returning restores them", async ({
+        test("leaving the home page gives its WebGL contexts back, and returning gets new ones", async ({
             page,
         }) => {
-            await page.route("**/api/session", (route) =>
-                route.fulfill({
-                    status: 401,
-                    contentType: "application/json",
-                    body: JSON.stringify({ error: "Access sign-in required" }),
-                }),
-            );
+            // Phones allow only a few, and drop the oldest without a word.
+            const CONTEXTS = 6;
             await page.addInitScript(() => {
-                const contexts: WebGLRenderingContext[] = [];
-                Object.assign(window, { __glContexts: contexts });
+                const contexts = new Set<WebGLRenderingContext>();
+                Object.assign(window, { contexts });
                 const original = Reflect.get(HTMLCanvasElement.prototype, "getContext") as (
-                    this: HTMLCanvasElement,
-                    type: string,
-                    ...rest: unknown[]
+                    ...args: unknown[]
                 ) => RenderingContext | null;
                 Reflect.set(
                     HTMLCanvasElement.prototype,
                     "getContext",
-                    function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-                        const ctx = original.apply(this, [type, ...rest]);
-                        if (type === "webgl" && ctx) contexts.push(ctx as WebGLRenderingContext);
-                        return ctx;
+                    function (this: HTMLCanvasElement, ...args: unknown[]) {
+                        const context = original.apply(this, args);
+                        if (context instanceof WebGLRenderingContext) contexts.add(context);
+                        return context;
                     },
                 );
             });
+            const countAlive = () =>
+                page.evaluate(() => {
+                    const { contexts } = window as unknown as {
+                        contexts: Set<WebGLRenderingContext>;
+                    };
+                    return [...contexts].filter((context) => !context.isContextLost()).length;
+                });
+            // The water's come last, once the 4K ground is decoded.
+            const expectAlive = (count: number) =>
+                expect.poll(countAlive, { timeout: 15_000 }).toBe(count);
 
-            // Enter `/` via SPA navigation from `/admin` so browser Back unmounts HomePage in the same document.
+            // From /admin, so that going back leaves the home page without loading a new document.
             await page.goto("/admin");
             await page.getByRole("link", { name: "Home", exact: true }).click();
-            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
-            await expect
-                .poll(() =>
-                    page.evaluate(
-                        () =>
-                            (window as unknown as { __glContexts: WebGLRenderingContext[] })
-                                .__glContexts.length,
-                    ),
-                )
-                .toBeGreaterThan(0);
-
-            const firstBatch = await page.evaluate(
-                () =>
-                    (window as unknown as { __glContexts: WebGLRenderingContext[] }).__glContexts
-                        .length,
-            );
-
+            await expectAlive(CONTEXTS);
             await page.goBack();
-            await expect(page).toHaveURL(/\/admin$/);
-
-            await expect
-                .poll(() =>
-                    page.evaluate((count) => {
-                        const list = (
-                            window as unknown as { __glContexts: WebGLRenderingContext[] }
-                        ).__glContexts.slice(0, count);
-                        return list.length === count && list.every((gl) => gl.isContextLost());
-                    }, firstBatch),
-                )
-                .toBe(true);
-
+            await expectAlive(0);
             await page.goForward();
-            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-            await expect
-                .poll(() =>
-                    page.evaluate((count) => {
-                        const list = (
-                            window as unknown as { __glContexts: WebGLRenderingContext[] }
-                        ).__glContexts.slice(count);
-                        return list.length > 0 && list.every((gl) => !gl.isContextLost());
-                    }, firstBatch),
-                )
-                .toBe(true);
+            await expectAlive(CONTEXTS);
         });
     });
 });

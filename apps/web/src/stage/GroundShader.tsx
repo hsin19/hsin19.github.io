@@ -221,10 +221,9 @@ export default function GroundShader({
             dispose?.();
             canvas.removeEventListener("webglcontextlost", onLost);
             canvas.removeEventListener("webglcontextrestored", run);
-            // Release the GPU slot eagerly so SPA round-trips never exhaust tight browser WebGL context caps.
-            if (gl && !gl.isContextLost()) {
-                gl.getExtension("WEBGL_lose_context")?.loseContext();
-            }
+            // Browsers allow only a few contexts, and phones very few, so give it back at once when the page is left. Not
+            // when the effect only runs again, as after a hot reload: the canvas would get the same, lost context back.
+            if (gl && !canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext();
         };
     }, [id, region, fragment, textures, setup]);
 
