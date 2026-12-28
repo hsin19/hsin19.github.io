@@ -58,5 +58,5 @@ Create a breathtaking 16:9 widescreen hand-painted Makoto Shinkai / Studio Ghibl
 
 - **Flow-map water shader**: Keep riverbanks and waterfalls continuous and well-defined rather than broken up by stray foreground foliage or mist.
 - **Extractable sprites (boats, airships)**: Surround the moving object with clean uniform water or sky so local inpainting never smears adjacent piers, bridges, or rocks.
-- **Interactive shader beams**: End the spire prongs cleanly against open blue sky so the shader draws the beam independently without warping clouds or moons behind it.
+- **Interactive shader beams**: Paint the spire unlit, its prongs ending cleanly against open blue sky, because the shader draws all of the light.
 - **Foreground wildlife (birds, motes)**: Leave clear mid-tone or sunlit sky behind flight paths so small outlined silhouettes remain legible at both `1x` horizon and `2.25x` landmark zoom.

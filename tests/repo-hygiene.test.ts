@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
@@ -31,7 +31,10 @@ const read = (path: string) => readFileSync(resolve(repoRoot, path), "utf8");
 
 const repoFiles = git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
     .split("\0")
-    .filter((path) => path && existsSync(resolve(repoRoot, path)));
+    // Deleted files are still listed until the commit, and what a symlink points to is listed by itself.
+    .filter(
+        (path) => path && lstatSync(resolve(repoRoot, path), { throwIfNoEntry: false })?.isFile(),
+    );
 
 const textFiles = repoFiles
     .filter((path) => path !== "pnpm-lock.yaml")

@@ -1,82 +1,77 @@
 ---
 name: layered-art
-description: "Create and update 4K hand-painted Ghibli/Shinkai/Etrian Odyssey layered stage assets (master concept art, structural object erasure, unified 4x upscaling, fine-edge matting, flow maps, and sprite cutouts). Use when regenerating, extending, or replacing illustrations in apps/web/src/assets/ or building matching multi-layer scenes."
+description: Change the painted World Tree stage in apps/web/src/assets - remove, add or clean up something in the picture, redo or restyle a plate, or fix leftovers, halos and water that flows in the wrong place. Use whenever a picture on the stage has to change.
 ---
 
-# Layered Art Pipeline
+# Changing the World Tree art
 
-Produces cohesive 4K multi-layer hand-painted web stage plates that stay pixel-locked across desktop, ultrawide, and mobile viewports without sticker-like cutouts or style drift.
+The stage is a painting taken apart into layers, with code moving on top of it. The loop: change the picture in a scratch folder outside the repo, compare it with the old one, put it in `apps/web/src/assets/`, look at it on the site, and let the owner judge it.
 
-## Core Rule: Paint One Master First, Then Separate
+What has to hold is the list of plates, the order of the steps and the traps below. The models named here are what worked in December 2026: if you have a better one for a step, use it. `scripts/separate.py` is an example to copy and adapt, not a tool to maintain. Only finished plates go into the repo; scripts, masks and previews made for one job stay out.
 
-Whenever a foreground subject must sit naturally inside a background landscape (for example, the central World Tree over the continent, or a moving sailboat over the harbor bay), **do not generate the foreground and background separately**. Separate generations almost always diverge in lighting angle, color grading, and line weight.
+## Small change or new painting
 
-Instead:
+- **Something to remove, clean up or fix**: change that part and keep the rest of the plate as it is. Ask the owner for the original painting (1344x756, not in the repo). Without it, work from a shrunken copy of the current plate.
+- **A new landmark, another layout or another style**: paint one complete new scene with everything in it, then take it apart. Layers generated one by one never agree on light, colour and line weight. `references/style-prompts.md` has the prompts. Show the owner the painting before separating it.
 
-1. Generate one complete `16:9` master scene and confirm the composition visually before processing.
-2. Structurally erase the subject from the master to produce a clean background plate.
-3. Upscale both the erased background and the subject crop with the **same 4x anime super-resolution pass** so brush weight and sharpness match.
-4. Mat the subject with fine-edge alpha extraction, remove sky/water color spill, feather the contact boundary, and add a soft foreground mist overlay where the subject meets terrain.
+## Order of the steps
 
-Only generate a plate standalone when it has no terrain seam (for example, the Act 1 summit canopy crown), and generate it over a **flat, uniform sky-blue background** so edge matting stays razor-clean.
+1. **Erase at the painting's own small size**, everything in one go: whatever moves, stands in front, or is drawn by code.
+2. **Upscale 4x** with a model made for drawings. Use the same one, once, for the ground and for what is cut out of it.
+3. **Cut out** what stands in front, from the untouched painting.
+4. **Blend** anything soft, such as light that fades, after the upscale.
+5. **For a small change, paste only that area** onto the current plate, with a soft edge. A fresh run fills the space behind the tree differently each time, and then rivers no longer match the water map.
+6. **Save each plate once.** Every save as WebP costs detail, so open the current one, make all changes, then save.
+7. **Redo what hangs on it** (see the table), then compare old and new at full size. Have a script list the areas that changed by more than about 20 of 255 (less is noise from saving): there should be none you didn't mean to change.
 
-## Workflow
+The example does steps 1 to 3, with Big-LaMa to erase, RealESRGAN x4plus anime 6B to upscale and BiRefNet to cut out.
 
-### 1. Plan Composition and Animation Hooks
+## Where to run it
 
-Before generating art, lock down:
+The owner uses Google Colab through its CLI, already signed in. A T4 needs about two minutes:
 
-- **Layer contract**: check which files in `apps/web/src/assets/` are changing (see `Stage Asset Contract` below).
-- **Spatial layout**: place landmarks opposite their UI cards and leave clean margins around anything that will animate later (open water ahead of boats, clean sky above light beams, unobstructed riverbanks for flow shaders, open air above landmarks for birds/particles).
-- **Close-up proportions**: if an act zooms tightly onto part of a subject (such as Act 2 locking onto the World Tree mid-trunk), make sure that portion is tall enough to fill the zoomed frame without exposing roots or edges.
+```sh
+colab new --gpu T4 -s art
+colab install -s art spandrel transformers timm kornia safetensors einops opencv-python-headless
+colab upload -s art master.jpg /content/master.jpg
+colab exec -s art --timeout 600 -f separate.py
+colab download -s art /content/out/world-ground.png world-ground.png
+colab stop -s art && colab sessions
+```
 
-### 2. Generate Concept Masters and Review
+Always stop the machine, also when a step fails: it uses up the owner's compute units until then. On an Apple Silicon Mac `uv run separate.py` does the same in about a minute.
 
-Use any available image-generation model (built-in generator, external studio, or hand-painted art) with the fixed style templates in `references/style-prompts.md`.
+## Plates
 
-Inspect the concept image before running GPU separation:
+| File in `apps/web/src/assets/` | Size                | What it is, and what to redo with it                                                                                                                                                     |
+| ------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `world-ground.webp`            | 3840x2160           | The continent without its tree and boat, and with the spire unlit: `SpireBeam.tsx` draws all of its light. Everything below hangs on it. Saved at quality 90.                            |
+| `world-ground-blur.webp`       | 2560x1440           | The ground made smaller and blurred by 1.4px. Always redo it. Saved at quality 86. The career list shows it 3.65x larger, so more blur turns into haze.                                  |
+| `world-water-map.webp`         | 1920x1080, lossless | Where `WorldWater.tsx` finds water (red) and which way it runs (green and blue, `(v * 127 + 128) / 255`). Change it where water, or something standing in water, changed; keep the rest. |
+| `world-tree.webp`              | 2208x1828           | The tree, placed by percentages in `WorldTreeStage.tsx`. It has to come from the same painting as the ground.                                                                            |
+| `root-mist-fg.webp`            | 1280x460            | Mist over the seam between tree and ground.                                                                                                                                              |
+| `harbor-boat.webp`             | small               | The boat that sails; its route is in `WorldEffectsLayer.tsx`.                                                                                                                            |
+| `canopy-cutout.webp`           | 2880 wide           | The treetop on the cover. Paint it on flat sky blue, so that it cuts out cleanly.                                                                                                        |
+| `clouds-bank.webp`             | 2560 wide           | The clouds between the cover and the career list.                                                                                                                                        |
+| `sky-backdrop.webp`            | 3840x2160           | The sky on the cover.                                                                                                                                                                    |
 
-- Verify landmark placement, silhouette balance, and clean boundaries around animated elements.
-- Confirm the concept with the requester before spending GPU time.
+When a landmark moves, so do its numbers in `world-landmarks.ts`, `WorldWater.tsx`, `SpireBeam.tsx` and `WorldEffectsLayer.tsx`. They are in fractions or pixels of the ground.
 
-### 3. Run the 4K Separation Pipeline
+## Traps
 
-The reference pipeline in `references/separation-pipeline.md` uses three open-source PyTorch models:
+- **An object is more than its outline.** Take its shadow, its reflection, its wake and the foam around it too. A shadow without its boat is worse than the boat.
+- **Erasing on the 4K plate leaves flat patches** without brush strokes. Erase small, then upscale.
+- **The model that fills a hole copies what lies next to it.** Light, foam or a bright edge at the border gets smeared inwards. The hole has to cover the object's whole rim, or its colour gets smeared through, but must not touch what stays: 4px of margin in open water, 1px next to a pier.
+- **Light in front of plain sky needs no model.** A fill model left debris where the spire's light was. Taking the sky's colour from both sides at every height and drawing that in between was clean.
+- **Erasers that take a text prompt invent a new object** where the old one was. Use one that only continues the surroundings.
+- **The upscale turns soft edges into hard ones.** That is why step 4 comes after it. It can also draw a line around a filled hole; soften that when pasting.
+- **Sky shows blue between leaves and along edges** after cutting out. Remove it by colour, and check the cut-out on both a light and a dark background.
+- **The water map decides what flows.** A rock, a pier or a treetop marked as water gets dragged along. Look at the map laid over the ground.
+- **Old model files stop loading.** torch 2.16 can no longer open Big-LaMa's.
 
-- **Structural erasure**: `Big-LaMa` (`big-lama.pt`) — pure structural inpainting that extends surrounding terrain without hallucinating a replacement tree or boat (avoid text-conditioned SDXL inpainting for erasure).
-- **Unified 4x upscaling**: `RealESRGAN_x4plus_anime_6B` — run once at the same scale factor on both the erased ground and the subject crop; never double-upscale the subject alone.
-- **Fine-edge matting**: `ZhengPeng7/BiRefNet` — extracts leafy/fine silhouettes, followed by sky/water chroma despill and subtle edge/bottom feathering.
+## Before showing it
 
-Run the script wherever a GPU (or CPU) is convenient:
+`pnpm run check` passes with a wrong picture, so look for yourself: every page at desktop and phone size, and the changed spot at the closest zoom (2.25x). Then show the owner before and after next to each other.
 
-- **Local GPU / Apple Silicon**: run directly with `uv` on CUDA or MPS.
-- **Google Colab**: run via `google-colab-cli` (T4 GPU takes ~1–2 minutes) or paste into a Colab notebook; always shut down cloud runtimes immediately after downloading outputs.
-- **Any cloud GPU or GUI tool**: Kaggle, Modal, RunPod, ComfyUI, or manual Photoshop/Affinity/Krita painting are equally valid as long as the exported assets match the layer contract below.
-
-### 4. Inspect Previews Before Integrating
-
-Always inspect every separated preview (`preview-ground.jpg`, `preview-subject.png`, `preview-composite.jpg`, `preview-canopy.png`) visually before replacing production assets:
-
-- Check for sky/water halo fringes, trapped gaps between leaves or rigging, residual ghosting on the erased ground, and hard bottom seams.
-- If the ground art moves rivers, waterfalls, or the harbor, redraw `world-water-map.webp` to match (`R` = water mask, `G/B` = flow vector encoded as `(v * 127 + 128) / 255`), and remove any painted spire beam above the prong tips so `SpireBeam.tsx` bends over clean sky.
-- Calibrate `world-ground-blur.webp` for the Act 2 camera zoom: divide the desired on-screen bokeh radius by the zoom scale (for example, `1.4px` blur on `2560x1440` becomes a clean telephoto depth-of-field at `3.65x` zoom; heavy pre-blur turns into flat gray haze).
-
-### 5. Wire Coordinates and Verify
-
-- Update the subject and mist placement percentages in `apps/web/src/stage/WorldTreeStage.tsx` from the pipeline's `layer-meta.json` (kept inside `.world-camera`, which locks a `16:9` frame via `container-type: size`).
-- Update landmark focus points in `apps/web/src/stage/world-landmarks.ts` and shader/sprite regions in `apps/web/src/stage/WorldWater.tsx`, `SpireBeam.tsx`, and `WorldEffectsLayer.tsx` if any landmark moved.
-- Run `pnpm run check` (including Playwright E2E) and visually inspect desktop and mobile viewports.
-
-## Stage Asset Contract (`apps/web/src/assets/`)
-
-| File                     | Resolution / Format | Role                                                           |
-| ------------------------ | ------------------- | -------------------------------------------------------------- |
-| `sky-backdrop.webp`      | `3840x2160` RGB     | Act 1 sunlit sky backdrop                                      |
-| `canopy-cutout.webp`     | `2880px` wide RGBA  | Act 1 domed summit canopy foreground                           |
-| `clouds-bank.webp`       | `2560px` wide RGBA  | Act 1 -> Act 2 two-layer dive clouds                           |
-| `world-ground.webp`      | `3840x2160` RGB     | Treeless continent (no static boat, spire beam ends at prongs) |
-| `world-ground-blur.webp` | `2560x1440` RGB     | Zoom-calibrated out-of-focus horizon for Act 2 rack focus      |
-| `world-water-map.webp`   | `1920x1080` RGB     | Half-res flow map for `WorldWater.tsx` (`R`: mask, `GB`: flow) |
-| `world-tree.webp`        | Native 4x RGBA      | Standalone World Tree locked 1:1 to `world-ground.webp`        |
-| `root-mist-fg.webp`      | `1280x460` RGBA     | Soft foreground ridge mist embedding the lower roots           |
-| `harbor-boat.webp`       | Cropped RGBA        | Hand-painted sailboat sprite animated along harbor routes      |
+- `pnpm dev` uses port 6476 and stops if that is taken, usually by the owner's own. In `apps/web`, `pnpm exec vp dev --port <other>` starts a second one.
+- For a screenshot of one place, open its address afresh, such as `/#realm-show-me-way`. Jumping there by script leaves the camera behind.
