@@ -9,6 +9,7 @@ import worldTreeImg from "../assets/world-tree.webp";
 import { useMotion } from "../lib/use-motion.ts";
 import { WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
+import WorldEffectsLayer from "./WorldEffectsLayer.tsx";
 
 interface Particle {
     x: number;
@@ -86,6 +87,7 @@ export default function WorldTreeStage() {
         gsap.set(".world-camera", { opacity: 0, ...trunkStart });
         gsap.set(".plate-ground-blur", { opacity: 1 });
         gsap.set(".plate-ground", { opacity: 0 });
+        gsap.set(".world-effects-layer", { opacity: 0 });
         gsap.set(".tree-shadow", { opacity: 0 });
         gsap.set(".root-mist-fg", { opacity: 0 });
         gsap.set(".abyss-veil", { opacity: 0.14 });
@@ -188,6 +190,12 @@ export default function WorldTreeStage() {
                 { opacity: 0 },
                 { opacity: 1, ease: "power2.inOut", duration: 0.85, immediateRender: false },
                 0.05,
+            )
+            .fromTo(
+                ".world-effects-layer",
+                { opacity: 0 },
+                { opacity: 1, ease: "power2.inOut", duration: 0.8, immediateRender: false },
+                0.2,
             )
             .fromTo(
                 ".plate-ground-blur",
@@ -346,6 +354,8 @@ export default function WorldTreeStage() {
             const detail = (event as CustomEvent<WorldJumpDetail>).detail;
             const cameraEl = stageRef.current?.querySelector<HTMLElement>(".world-camera");
             const groundEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground");
+            const effectsEls =
+                stageRef.current?.querySelectorAll<HTMLElement>(".world-effects-layer");
             const blurEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground-blur");
             const shadowEl = stageRef.current?.querySelector<HTMLElement>(".tree-shadow");
             const mistEl = stageRef.current?.querySelector<HTMLElement>(".root-mist-fg");
@@ -406,6 +416,13 @@ export default function WorldTreeStage() {
                         { opacity: 1, duration: 0.55, ease: "power2.out", overwrite: false },
                         0,
                     );
+                    if (effectsEls && effectsEls.length > 0) {
+                        tl.to(
+                            effectsEls,
+                            { opacity: 1, duration: 0.55, ease: "power2.out", overwrite: false },
+                            0,
+                        );
+                    }
                 }
                 if (fromBlur > 0.01) {
                     tl.fromTo(
@@ -575,11 +592,13 @@ export default function WorldTreeStage() {
                             alt=""
                             className="plate-ground absolute inset-0 h-full w-full opacity-0"
                         />
-                        {/* Reserved 16:9 world-aligned slot for future animated ground effects (flowing river shader, departing harbor boat, beacon beam, crystal glow). */}
+                        {/* 16:9 world-aligned ground effects (rivers, waterfalls, departing sailboat, beacon beam, crystal core). */}
                         <div
                             data-world-effects="ground"
-                            className="pointer-events-none absolute inset-0"
-                        />
+                            className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
+                        >
+                            <WorldEffectsLayer layer="ground" className="h-full w-full" />
+                        </div>
                         {/* Grounding contact shadow directly beneath the World Tree roots */}
                         <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
                         {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
@@ -594,11 +613,13 @@ export default function WorldTreeStage() {
                             alt=""
                             className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0"
                         />
-                        {/* Reserved 16:9 world-aligned slot for future foreground wildlife (flying finches over the Treasury Vault). */}
+                        {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
                         <div
                             data-world-effects="foreground"
-                            className="pointer-events-none absolute inset-0"
-                        />
+                            className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
+                        >
+                            <WorldEffectsLayer layer="foreground" className="h-full w-full" />
+                        </div>
                     </div>
                 </div>
             </div>
