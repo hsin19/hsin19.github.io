@@ -10,7 +10,7 @@ const REGION: GroundRegion = { x: 2637, y: 0, w: 800, h: 700 };
 const BEAM_X = 3037;
 /** The beam leaves the spire at the tips of the prongs. */
 const ROOT_Y = 545;
-/** Where the beam has faded into the sky. world-ground-blur.webp has the same beam painted in, fading at this height. */
+/** Where the beam has faded into the sky. */
 const TIP_Y = 290;
 
 /** The crystal ball around the pointer: art pixels, but never smaller than this on screen. */
