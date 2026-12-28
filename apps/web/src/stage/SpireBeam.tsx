@@ -8,7 +8,8 @@ import GroundShader, {
 /** The beam and the room its light needs to fan out, in world-ground.webp pixels. */
 const REGION: GroundRegion = { x: 2637, y: 0, w: 800, h: 700 };
 const BEAM_X = 3037;
-/** The beam leaves the spire at the tips of the prongs. */
+/** The light starts in a glowing core between the prongs and comes into the open at their tips. */
+const CORE_Y = 612;
 const ROOT_Y = 545;
 /** Where the beam has faded into the sky. */
 const TIP_Y = 290;
@@ -52,7 +53,7 @@ uniform vec4 rays[${N * 4}];
 uniform vec4 inside[${N}]; // from the bottom of the ball to where the green light leaves it
 
 const float BEAM_X = ${(BEAM_X - REGION.x).toFixed(1)};
-const float CROWN_Y = 674.0;
+const float CORE_Y = ${CORE_Y.toFixed(1)};
 const float ROOT_Y = ${ROOT_Y.toFixed(1)};
 const float TIP_Y = ${TIP_Y.toFixed(1)};
 const float REACH = ${REACH.toFixed(1)};
@@ -76,12 +77,15 @@ float ray(vec2 p, vec4 light, float thick) {
 vec4 beam(vec2 p, vec2 q) {
     float d = p.x - BEAM_X;
 
-    // Thick and nearly white at the crown, where it hands over to the glow painted between the prongs, so these colours
-    // follow the painting. Higher up the glow goes first, and what is left is a needle that melts into the sky.
+    // Thick and nearly white where it comes out of the spire. Higher up the glow goes first, and what is left is a needle
+    // that melts into the sky.
     float life = clamp((p.y - TIP_Y) / (ROOT_Y - TIP_Y), 0.0, 1.0);
     float needle = smoothstep(0.0, 0.7, life);
     float low = smoothstep(380.0, 560.0, p.y);
-    float halo = (1.0 - smoothstep(4.0, mix(16.0, 48.0, life), abs(d))) * life;
+    // The prongs stand in front of the glow, and the metal under the core ends it.
+    float between = smoothstep(ROOT_Y - 10.0, ROOT_Y + 50.0, p.y);
+    float foot = 1.0 - smoothstep(CORE_Y + 16.0, CORE_Y + 52.0, p.y);
+    float halo = (1.0 - smoothstep(4.0, mix(mix(16.0, 48.0, life), 27.0, between), abs(d))) * life * foot;
     float width = mix(1.0, 5.3, life);
     float core = exp(-d * d / (2.0 * width * width));
 
@@ -93,17 +97,19 @@ vec4 beam(vec2 p, vec2 q) {
 
     vec4 light = vec4(0.0);
     light = over(light, mix(vec3(0.43, 0.92, 1.0), vec3(0.56, 0.93, 1.0), low), halo * (0.2 + p.y * 0.0004 + low * 0.5));
-    light = over(light, mix(vec3(0.5, 1.0, 1.0), vec3(0.84, 1.0, 0.99), low), core * 0.94 * needle);
-    // The painted light fades in over the same stretch; together they cover as much as either does alone.
-    float painted = smoothstep(505.0, 545.0, p.y);
-    light *= (1.0 - painted) / max(1.0 - painted * light.a, 0.001);
+    light = over(light, mix(vec3(0.5, 1.0, 1.0), vec3(0.84, 1.0, 0.99), low), core * 0.94 * needle * foot);
+    // The core breathes.
+    vec2 c = vec2(d, p.y - CORE_Y) / vec2(9.0, 21.0);
+    float breath = 0.5 + 0.5 * sin(time * 2.6);
+    light = over(light, vec3(0.45, 0.92, 1.0), exp(-dot(c, c) * 0.22) * (0.3 + 0.25 * breath) * (1.0 - smoothstep(20.0, 34.0, abs(d))));
+    light = over(light, vec3(0.92, 1.0, 1.0), exp(-dot(c, c) * 1.1) * (0.85 + 0.15 * breath));
 
     // Pulses climbing the beam.
     for (int i = 0; i < 7; i++) {
         float n = float(i);
         float rise = fract(time * 0.62 + n / 7.0);
         float len = 76.0 + mod(n, 3.0) * 52.0;
-        float along = (mix(CROWN_Y, TIP_Y, rise) - p.y) / len;
+        float along = (mix(CORE_Y, TIP_Y, rise) - p.y) / len;
         float body = smoothstep(0.0, 0.5, along) * (1.0 - smoothstep(0.5, 1.0, along));
         float across = (d - (mod(n * 29.0, 7.0) - 3.0) * 1.2) / mix(2.6, 5.0, mod(n + 1.0, 2.0));
         light = over(light, vec3(0.88, 1.0, 1.0),
@@ -193,7 +199,7 @@ const refractAtPointer: ShaderSetup = (canvas, region) => {
             wanted =
                 (1 - smoothstep(1.3, 2.6, aside)) *
                 smoothstep(TIP_Y - ball.radius, TIP_Y + ball.radius, ball.y) *
-                // Between the prongs the light is part of the painting and can't be caught.
+                // Between the prongs there is no room for the ball.
                 (1 - smoothstep(ROOT_Y - 60, ROOT_Y - 15, ball.y));
         }
         glass += (wanted - glass) * (1 - Math.exp(-elapsed / APPEAR_S));
@@ -258,8 +264,8 @@ const refractAtPointer: ShaderSetup = (canvas, region) => {
 
 /**
  * The beam above the Teams Gateway spire: pulses climb it until it fades into the sky, and near it the pointer becomes
- * a crystal ball that refracts it. It is drawn here and not in world-ground.webp, so the light can leave its place
- * without leaving a painted copy behind. New ground art should end its beam at the tips of the prongs too.
+ * a crystal ball that refracts it. None of its light is in world-ground.webp, where it would stay behind when the beam
+ * goes elsewhere; new ground art should show the spire unlit too.
  */
 export default function SpireBeam() {
     return (

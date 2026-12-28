@@ -295,18 +295,6 @@ function drawSpireCrown(ctx: CanvasRenderingContext2D, time: number) {
     const sx = 0.7915 * STAGE_W;
     const crownY = 0.312 * STAGE_H;
 
-    // Breathing glowing core inside the spire prongs.
-    const pulse = 0.55 + 0.45 * Math.sin(time * 2.6);
-    const coreRadius = 26 + pulse * 14;
-    const coreGrad = ctx.createRadialGradient(sx, crownY, 2, sx, crownY, coreRadius);
-    coreGrad.addColorStop(0, `rgba(225, 253, 255, ${(0.52 + pulse * 0.22).toFixed(3)})`);
-    coreGrad.addColorStop(0.45, `rgba(98, 229, 255, ${(0.24 + pulse * 0.14).toFixed(3)})`);
-    coreGrad.addColorStop(1, "rgba(98, 229, 255, 0)");
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(sx, crownY, coreRadius, 0, Math.PI * 2);
-    ctx.fill();
-
     // Faint ascending energy rings radiating out of the spire crown.
     for (let r = 0; r < 2; r += 1) {
         const rp = (time * 0.36 + r * 0.5) % 1;
