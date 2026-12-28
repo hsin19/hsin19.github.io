@@ -81,23 +81,31 @@ test.describe("home page", () => {
         expect(errors).toEqual([]);
     });
 
-    test("browser finds every tab icon the page names", async ({ page }) => {
+    test("browser finds the icons the page names for its tab and the iOS home screen", async ({
+        page,
+    }) => {
         await page.goto("/");
         const icons = await page
-            .locator('link[rel="icon"]')
+            .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
             .evaluateAll((links: HTMLLinkElement[]) =>
                 Promise.all(
-                    links.map(async ({ href, type }) => {
+                    links.map(async (link) => {
                         const image = new Image();
-                        image.src = href;
+                        image.src = link.href;
                         await image.decode();
-                        return { type, square: image.naturalWidth === image.naturalHeight };
+                        const size = `${image.naturalWidth}x${image.naturalHeight}`;
+                        const promised = link.getAttribute("sizes");
+                        return {
+                            rel: link.rel,
+                            asPromised: promised === "any" || promised === size,
+                        };
                     }),
                 ),
             );
         expect(icons).toEqual([
-            { type: "image/png", square: true },
-            { type: "image/svg+xml", square: true },
+            { rel: "icon", asPromised: true },
+            { rel: "icon", asPromised: true },
+            { rel: "apple-touch-icon", asPromised: true },
         ]);
     });
 

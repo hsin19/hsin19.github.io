@@ -21,7 +21,7 @@
   "include": [
     "cloudflare.config.ts",
     "vite.config.ts",
-    "vite-plugin-favicon.ts",
+    "vite-plugin-icons.ts",
     "vite-plugin-resume.ts"
   ]
 }
