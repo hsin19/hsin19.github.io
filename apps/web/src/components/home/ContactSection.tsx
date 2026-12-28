@@ -119,7 +119,7 @@ export default function ContactSection() {
             <div className="border-t border-white/12 bg-sky-deep/35 backdrop-blur-sm">
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 font-mono text-[11px] text-white/70 sm:px-8">
                     <div className="flex items-center gap-2.5">
-                        <CrestMark variant="white" className="h-4 w-4" decorative />
+                        <CrestMark className="h-4 w-4 text-white" decorative />
                         <span>
                             © {CURRENT_YEAR} {profile.name} ·{" "}
                             <span lang="zh-Hant-TW">{profile.nativeName}</span>
