@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import canopyCutoutImg from "../assets/canopy-cutout.webp";
 import cloudsBankImg from "../assets/clouds-bank.webp";
+import rootMistFgImg from "../assets/root-mist-fg.webp";
 import skyBackdropImg from "../assets/sky-backdrop.webp";
+import worldGroundBlurImg from "../assets/world-ground-blur.webp";
 import worldGroundImg from "../assets/world-ground.webp";
 import worldTreeImg from "../assets/world-tree.webp";
 import { useMotion } from "../lib/use-motion.ts";
@@ -25,11 +27,12 @@ const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
 
 /**
  * Single-tree four-act World Tree stage:
- * - Act 1 (#top): Luminous 4K sky + independent emerald canopy crown + 2-layer cloud dive.
- * - Act 2 (#path): Standalone 4K World Tree zoomed onto its braided trunk against clean sky.
- * - Act 2 -> Act 3 (#work-intro): Zero-cloud continuous descent; the same World Tree scales down
- *   and anchors pixel-accurately onto the 4K treeless continent.
- * - Act 3 -> Act 4 (#work -> #contact): Camera glides across each landmark and pulls back to the full horizon.
+ * - Act 1 (#top): 4K azure sky + domed emerald summit canopy + 2-layer cloud dive.
+ * - Act 2 (#path): Colossal standalone trunk locked in close-up over a softly out-of-focus
+ *   horizon (world-ground-blur.webp) — roots remain below frame while scrolling the experience list.
+ * - Act 2 -> Act 3 (#work-intro): Zero-cloud optical Rack Focus + Pull-Back; the blurred horizon
+ *   snaps to 4K clarity while the exact same tree scales down and plants into foreground root mist.
+ * - Act 3 -> Act 4 (#work -> #contact): Camera glides across all four landmarks to the full horizon.
  */
 export default function WorldTreeStage() {
     const stageRef = useRef<HTMLDivElement>(null);
@@ -45,9 +48,22 @@ export default function WorldTreeStage() {
         if (!topEl || !pathEl || !workIntroEl || !contactEl) return;
 
         const isWide = window.innerWidth >= 1024;
-        const trunkStart = { scale: 2.3, xPercent: isWide ? 16 : 0, yPercent: 18 };
-        const trunkMid = { scale: 2.08, xPercent: isWide ? 14 : 0, yPercent: -2 };
-        const worldBase = { scale: 1.56, xPercent: isWide ? 13 : 0, yPercent: -5 };
+        // Act 2 stays locked on the upper/mid braided trunk so roots never float into view during long timeline scrolling.
+        const trunkStart = {
+            scale: isWide ? 3.65 : 3.1,
+            xPercent: isWide ? 18 : 0,
+            yPercent: isWide ? 36 : 32,
+        };
+        const trunkHold = {
+            scale: isWide ? 3.55 : 3.02,
+            xPercent: isWide ? 17.5 : 0,
+            yPercent: isWide ? 32 : 29,
+        };
+        const worldBase = {
+            scale: 1.56,
+            xPercent: isWide ? 12 : 0,
+            yPercent: -2,
+        };
 
         const [firstLandmark, ...nextLandmarks] = REALM_LANDMARKS;
         if (!firstLandmark) return;
@@ -63,8 +79,10 @@ export default function WorldTreeStage() {
         gsap.set(".cloud-dive-front", { opacity: 0, yPercent: 112, scale: 1.24, scaleX: -1.24 });
         gsap.set(".cloud-mist-dive", { opacity: 0 });
         gsap.set(".world-camera", { opacity: 0, ...trunkStart });
+        gsap.set(".plate-ground-blur", { opacity: 1 });
         gsap.set(".plate-ground", { opacity: 0 });
         gsap.set(".tree-shadow", { opacity: 0 });
+        gsap.set(".root-mist-fg", { opacity: 0 });
         gsap.set(".abyss-veil", { opacity: 0.14 });
 
         // Subtle two-depth pointer parallax (foreground canopy shifts slightly more than world/sky).
@@ -90,7 +108,7 @@ export default function WorldTreeStage() {
               })()
             : null;
 
-        // Act 1 -> Act 2: Canopy rises overhead -> billowing clouds sweep across -> standalone World Tree unveiled over clean sky.
+        // Act 1 -> Act 2: Domed canopy rises overhead -> clouds sweep across -> colossal trunk unveiled over softly blurred horizon.
         const diveTl = gsap.timeline({
             scrollTrigger: {
                 trigger: topEl,
@@ -100,7 +118,7 @@ export default function WorldTreeStage() {
             },
         });
         diveTl
-            .to(".plate-sky", { yPercent: -5, scale: 1.12, ease: "none", duration: 0.85 }, 0)
+            .to(".plate-sky", { yPercent: -5, scale: 1.12, ease: "none", duration: 0.55 }, 0)
             .to(
                 ".canopy-cutout",
                 { yPercent: -102, scale: 1.28, ease: "power1.in", duration: 0.54 },
@@ -123,9 +141,10 @@ export default function WorldTreeStage() {
             .to(".cloud-dive-front", { opacity: 0, ease: "power1.in", duration: 0.22 }, 0.68)
             .to(".cloud-mist-dive", { opacity: 0.52, ease: "power1.inOut", duration: 0.16 }, 0.36)
             .to(".cloud-mist-dive", { opacity: 0, ease: "power1.out", duration: 0.2 }, 0.54)
+            .to(".plate-sky", { opacity: 0, ease: "none", duration: 0.12 }, 0.46)
             .to(".world-camera", { opacity: 1, ease: "none", duration: 0.14 }, 0.46);
 
-        // Act 2: Descend along the standalone World Tree trunk against the calm azure sky.
+        // Act 2: Trunk remains practically anchored (only subtle breath) while scrolling through the career timeline.
         const trunkScrollTl = gsap.timeline({
             scrollTrigger: {
                 trigger: pathEl,
@@ -134,22 +153,15 @@ export default function WorldTreeStage() {
                 scrub: 0.5,
             },
         });
-        trunkScrollTl
-            .fromTo(
-                ".world-camera",
-                trunkStart,
-                { ...trunkMid, ease: "none", immediateRender: false },
-                0,
-            )
-            .fromTo(
-                ".plate-sky",
-                { yPercent: -5, scale: 1.12 },
-                { yPercent: -9, scale: 1.15, ease: "none", immediateRender: false },
-                0,
-            );
+        trunkScrollTl.fromTo(
+            ".world-camera",
+            trunkStart,
+            { ...trunkHold, ease: "none", immediateRender: false },
+            0,
+        );
 
-        // Act 2 -> Projects Intro (#work-intro): Continuous zero-cloud descent as the continent materializes beneath the roots.
-        const trunkBaseTl = gsap.timeline({
+        // Act 2 -> Projects Intro (#work-intro): Zero-cloud optical Rack Focus + Pull-Back into the 4K continent.
+        const rackFocusTl = gsap.timeline({
             scrollTrigger: {
                 trigger: workIntroEl,
                 start: "top bottom",
@@ -157,33 +169,39 @@ export default function WorldTreeStage() {
                 scrub: 0.45,
             },
         });
-        trunkBaseTl
+        rackFocusTl
             .fromTo(
                 ".world-camera",
-                trunkMid,
+                trunkHold,
                 { ...worldBase, ease: "power2.inOut", duration: 1, immediateRender: false },
                 0,
             )
             .fromTo(
                 ".plate-ground",
                 { opacity: 0 },
-                { opacity: 1, ease: "power2.inOut", duration: 0.9, immediateRender: false },
-                0,
+                { opacity: 1, ease: "power2.inOut", duration: 0.85, immediateRender: false },
+                0.05,
+            )
+            .fromTo(
+                ".plate-ground-blur",
+                { opacity: 1 },
+                { opacity: 0, ease: "power2.inOut", duration: 0.85, immediateRender: false },
+                0.15,
             )
             .fromTo(
                 ".tree-shadow",
                 { opacity: 0 },
-                { opacity: 0.52, ease: "power2.inOut", duration: 0.9, immediateRender: false },
-                0,
+                { opacity: 0.44, ease: "power2.inOut", duration: 0.8, immediateRender: false },
+                0.18,
             )
             .fromTo(
-                ".plate-sky",
-                { opacity: 1 },
-                { opacity: 0, ease: "power1.inOut", duration: 0.72, immediateRender: false },
+                ".root-mist-fg",
+                { opacity: 0 },
+                { opacity: 0.62, ease: "power2.inOut", duration: 0.78, immediateRender: false },
                 0.22,
             );
 
-        // Projects Intro -> First ground project: Pan seamlessly from the trunk base to the coastal bridge.
+        // Projects Intro -> First ground project: Pan smoothly from the trunk base to the coastal harbor & sailboat.
         if (firstRealmEl) {
             const landTl = gsap.timeline({
                 scrollTrigger: {
@@ -321,10 +339,11 @@ export default function WorldTreeStage() {
             const detail = (event as CustomEvent<WorldJumpDetail>).detail;
             const cameraEl = stageRef.current?.querySelector<HTMLElement>(".world-camera");
             const groundEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground");
+            const blurEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground-blur");
             const shadowEl = stageRef.current?.querySelector<HTMLElement>(".tree-shadow");
-            const skyEl = stageRef.current?.querySelector<HTMLElement>(".plate-sky");
+            const mistEl = stageRef.current?.querySelector<HTMLElement>(".root-mist-fg");
             const abyssEl = stageRef.current?.querySelector<HTMLElement>(".abyss-veil");
-            if (!cameraEl || !groundEl || !shadowEl || !skyEl || !abyssEl) return;
+            if (!cameraEl || !groundEl || !blurEl || !shadowEl || !mistEl || !abyssEl) return;
 
             activeJumpTl?.kill();
 
@@ -334,8 +353,9 @@ export default function WorldTreeStage() {
                 scale: Number(gsap.getProperty(cameraEl, "scale")),
             };
             const fromGround = Number(gsap.getProperty(groundEl, "opacity"));
+            const fromBlur = Number(gsap.getProperty(blurEl, "opacity"));
             const fromShadow = Number(gsap.getProperty(shadowEl, "opacity"));
-            const fromSky = Number(gsap.getProperty(skyEl, "opacity"));
+            const fromMist = Number(gsap.getProperty(mistEl, "opacity"));
             const fromAbyss = Number(gsap.getProperty(abyssEl, "opacity"));
 
             const targetEl = document.getElementById(detail.targetId);
@@ -379,18 +399,28 @@ export default function WorldTreeStage() {
                         { opacity: 1, duration: 0.55, ease: "power2.out", overwrite: false },
                         0,
                     );
+                }
+                if (fromBlur > 0.01) {
                     tl.fromTo(
-                        shadowEl,
-                        { opacity: fromShadow },
-                        { opacity: 0.52, duration: 0.55, ease: "power2.out", overwrite: false },
+                        blurEl,
+                        { opacity: fromBlur },
+                        { opacity: 0, duration: 0.55, ease: "power2.out", overwrite: false },
                         0,
                     );
                 }
-                if (fromSky > 0.01) {
+                if (fromShadow < 0.43) {
                     tl.fromTo(
-                        skyEl,
-                        { opacity: fromSky },
-                        { opacity: 0, duration: 0.5, ease: "power2.out", overwrite: false },
+                        shadowEl,
+                        { opacity: fromShadow },
+                        { opacity: 0.44, duration: 0.55, ease: "power2.out", overwrite: false },
+                        0,
+                    );
+                }
+                if (fromMist < 0.61) {
+                    tl.fromTo(
+                        mistEl,
+                        { opacity: fromMist },
+                        { opacity: 0.62, duration: 0.55, ease: "power2.out", overwrite: false },
                         0,
                     );
                 }
@@ -516,7 +546,7 @@ export default function WorldTreeStage() {
             className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-sky-deep"
             aria-hidden="true"
         >
-            {/* Background multiplane rig: sky backdrop + 16:9-locked single World Tree over treeless continent */}
+            {/* Background multiplane rig: Act 1 sky + 16:9-locked single World Tree over Rack-Focus continent */}
             <div className="parallax-back absolute -inset-4">
                 <img
                     src={skyBackdropImg}
@@ -526,28 +556,53 @@ export default function WorldTreeStage() {
                 />
                 <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
                     <div className="world-camera relative opacity-0">
+                        {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
+                        <img
+                            src={worldGroundBlurImg}
+                            alt=""
+                            className="plate-ground-blur absolute inset-0 h-full w-full"
+                        />
+                        {/* Act 3 & Act 4 sharp 4K treeless continent */}
                         <img
                             src={worldGroundImg}
                             alt=""
                             className="plate-ground absolute inset-0 h-full w-full opacity-0"
                         />
-                        <div className="tree-shadow pointer-events-none absolute top-[55%] left-[31%] h-[13%] w-[38%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.48)_0%,rgba(12,34,42,0.18)_52%,transparent_100%)] opacity-0 blur-md" />
+                        {/* Reserved 16:9 world-aligned slot for future animated ground effects (flowing river shader, departing harbor boat, beacon beam, crystal glow). */}
+                        <div
+                            data-world-effects="ground"
+                            className="pointer-events-none absolute inset-0"
+                        />
+                        {/* Grounding contact shadow directly beneath the World Tree roots */}
+                        <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
+                        {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
                         <img
                             src={worldTreeImg}
                             alt=""
-                            className="plate-tree absolute top-[1.9841%] left-[27.0089%] h-[65.0794%] w-[45.0149%]"
+                            className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]"
+                        />
+                        {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
+                        <img
+                            src={rootMistFgImg}
+                            alt=""
+                            className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0"
+                        />
+                        {/* Reserved 16:9 world-aligned slot for future foreground wildlife (flying finches over the Treasury Vault). */}
+                        <div
+                            data-world-effects="foreground"
+                            className="pointer-events-none absolute inset-0"
                         />
                     </div>
                 </div>
             </div>
 
-            {/* Foreground multiplane rig: Act 1 canopy crown & 2-layer dive clouds */}
+            {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
             <div className="parallax-front absolute -inset-6">
                 <img
                     src={canopyCutoutImg}
                     alt=""
                     fetchPriority="high"
-                    className="canopy-cutout absolute inset-x-0 -bottom-10 h-[58vh] min-h-[320px] w-full object-cover object-top sm:h-[62vh]"
+                    className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full object-cover object-top sm:h-[56vh]"
                 />
                 <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
                 <img
