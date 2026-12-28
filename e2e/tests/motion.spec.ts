@@ -103,11 +103,11 @@ test.describe("motion", () => {
             const beam = page.locator('[data-scene="beam"]');
             await expect(beam).toBeInViewport();
 
-            /** Where the beam is, halfway up, and how far that is from where it was painted. */
+            /** Where the beam is, a little above the prongs, and how far that is from straight. */
             const measure = async () => {
                 const box = (await beam.boundingBox())!;
                 const straightX = box.x + box.width / 2;
-                const y = box.y + box.height * 0.47;
+                const y = box.y + box.height * 0.6;
                 const clip = { x: straightX - 40, y: y - 10, width: 80, height: 20 };
                 const shot = (await page.screenshot({ clip })).toString("base64");
                 const lean = await page.evaluate(async (base64) => {

@@ -10,6 +10,8 @@ const BEAM_X = 3037;
 /** The beam is rooted at the tips of the prongs and swings freely from some way above them. */
 const ROOT_Y = 545;
 const FREE_Y = 420;
+/** Where the beam has faded into the sky. world-ground-blur.webp has the same beam painted in, fading at this height. */
+const TIP_Y = 290;
 /** The pointer pushes the beam when it gets this close: art pixels, but never less than this much on screen. */
 const TOUCH_PX = 28;
 const TOUCH_SCREEN_PX = 18;
@@ -34,6 +36,7 @@ const float BEAM_X = 200.0;
 const float CROWN_Y = 674.0;
 const float FREE_Y = ${FREE_Y.toFixed(1)};
 const float ROOT_Y = ${ROOT_Y.toFixed(1)};
+const float TIP_Y = ${TIP_Y.toFixed(1)};
 
 vec4 over(vec4 below, vec3 color, float amount) {
     return below * (1.0 - amount) + vec4(color, 1.0) * amount;
@@ -47,17 +50,19 @@ void main() {
     float reach = (p.y - pushY) / 230.0;
     float d = p.x - BEAM_X - push * free * exp(-reach * reach);
 
-    // Thin and faint at the top, thicker and nearly white towards the crown. Hands over to the glow painted between
-    // the prongs, so these colours follow the painting.
+    // Thick and nearly white at the crown, where it hands over to the glow painted between the prongs, so these colours
+    // follow the painting. Higher up the glow goes first, and what is left is a needle that melts into the sky.
+    float life = clamp((p.y - TIP_Y) / (ROOT_Y - TIP_Y), 0.0, 1.0);
+    float needle = smoothstep(0.0, 0.7, life);
     float low = smoothstep(380.0, 560.0, p.y);
     float strain = min(abs(push) / 40.0, 1.0) * free;
-    float halo = 1.0 - smoothstep(4.0, 48.0, abs(d));
-    float width = mix(2.1, 5.3, smoothstep(260.0, 540.0, p.y));
+    float halo = (1.0 - smoothstep(4.0, mix(16.0, 48.0, life), abs(d))) * life;
+    float width = mix(1.0, 5.3, life);
     float core = exp(-d * d / (2.0 * width * width));
     vec4 light = vec4(0.0);
     light = over(light, mix(vec3(0.43, 0.92, 1.0), vec3(0.56, 0.93, 1.0), low),
         halo * (0.2 + p.y * 0.0004 + low * 0.5 + strain * 0.15));
-    light = over(light, mix(vec3(0.5, 1.0, 1.0), vec3(0.84, 1.0, 0.99), low), core * mix(0.72, 0.94, smoothstep(0.0, 260.0, p.y)));
+    light = over(light, mix(vec3(0.5, 1.0, 1.0), vec3(0.84, 1.0, 0.99), low), core * 0.94 * needle);
     // The painted light fades in over the same stretch; together they cover as much as either does alone.
     float painted = smoothstep(505.0, 545.0, p.y);
     light *= (1.0 - painted) / max(1.0 - painted * light.a, 0.001);
@@ -67,10 +72,10 @@ void main() {
         float n = float(i);
         float rise = fract(time * 0.62 + n / 7.0);
         float len = 76.0 + mod(n, 3.0) * 52.0;
-        float along = (CROWN_Y * (1.0 - rise) - p.y) / len;
+        float along = (mix(CROWN_Y, TIP_Y, rise) - p.y) / len;
         float body = smoothstep(0.0, 0.5, along) * (1.0 - smoothstep(0.5, 1.0, along));
         float across = (d - (mod(n * 29.0, 7.0) - 3.0) * 1.2) / mix(2.6, 5.0, mod(n + 1.0, 2.0));
-        light = over(light, vec3(0.88, 1.0, 1.0), body * exp(-across * across) * sin(rise * 3.14159) * 0.6);
+        light = over(light, vec3(0.88, 1.0, 1.0), body * exp(-across * across) * sin(rise * 3.14159) * needle * 0.6);
     }
     gl_FragColor = light;
 }`;
@@ -105,7 +110,7 @@ const yieldToPointer: ShaderSetup = (canvas, region) => {
         const artPerScreen = region.w / rect.width;
         const away = region.x + (pointer.x - rect.left) * artPerScreen - BEAM_X;
         const y = region.y + (pointer.y - rect.top) * artPerScreen;
-        if (y > ROOT_Y) {
+        if (y > ROOT_Y || y < TIP_Y) {
             side = Math.sign(away);
             return 0;
         }
