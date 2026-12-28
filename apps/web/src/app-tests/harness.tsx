@@ -1,5 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, configure, render } from "@testing-library/react";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { afterEach, vi } from "vite-plus/test";
 
@@ -9,6 +9,14 @@ import { afterEach, vi } from "vite-plus/test";
 // Compiled while the test files are still being collected, because the first time takes longer than a test may wait.
 await import("../router.tsx");
 await import("../pages/AdminPage.tsx");
+
+// One second, the default, is short for a page load on a busy CI machine.
+configure({ asyncUtilTimeout: 5000 });
+
+/** The real one, also while a test fakes timers. */
+const { setTimeout: delay } = globalThis;
+/** Replies take this long, so a test that doesn't wait for one fails here and not only on a slower machine. */
+const REPLY_MS = 20;
 
 type Reply = (request: Request) => Response | Promise<Response>;
 
@@ -44,6 +52,9 @@ export function createApp(): App {
         replies.get(path) ?? (() => json({ error: "Access sign-in required" }, 401));
     vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
         const request = new Request(new URL(input, window.location.href), init);
+        await new Promise((done) => {
+            delay(done, REPLY_MS);
+        });
         return replyTo(new URL(request.url).pathname)(request);
     });
 

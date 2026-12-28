@@ -15,6 +15,8 @@ const addLink = async ({ user }: App, label: string, href: string) => {
     await user.click(screen.getByRole("button", { name: "Save Bookmark" }));
 };
 const link = (name: RegExp) => screen.queryByRole("link", { name });
+/** One of the bookmarks everyone starts with: once it shows, the others would too. */
+const defaultLink = () => screen.findByRole("link", { name: /Cloudflare Dashboard/ });
 const scratchpad = () => screen.findByRole<HTMLTextAreaElement>("textbox");
 
 function workspace(overrides: Partial<WorkspaceResponse> = {}): WorkspaceResponse {
@@ -41,17 +43,19 @@ describe("admin workspace kept in the browser", () => {
         expect(screen.getByText("Provide both a label and a valid URL.")).toBeTruthy();
 
         await openWorkspace(app);
+        await defaultLink();
         await addLink(app, "Grafana", "grafana.example.com");
         expect(link(/Grafana/)).toBeTruthy();
         fireEvent.change(await scratchpad(), { target: { value: "Verify alerts after deploy" } });
 
         await openWorkspace(app);
-        expect(link(/Grafana/)).toBeTruthy();
+        await defaultLink();
         expect((await scratchpad()).value).toBe("Verify alerts after deploy");
-
         await app.user.click(screen.getByRole("button", { name: "Remove Grafana" }));
         expect(link(/Grafana/)).toBeNull();
+
         await openWorkspace(app);
+        await defaultLink();
         expect(link(/Grafana/)).toBeNull();
     });
 
@@ -62,7 +66,7 @@ describe("admin workspace kept in the browser", () => {
         app.api("/api/session", () => Promise.reject(new TypeError("offline")));
         await openWorkspace(app);
 
-        expect(link(/Cloudflare Dashboard/)).toBeTruthy();
+        await defaultLink();
         expect((await scratchpad()).value).toContain("Scratchpad");
     });
 });
@@ -107,11 +111,13 @@ describe("admin workspace kept on the server", () => {
 
     it("saves a note once typing pauses, offers a retry, and does not lose it on leaving", async () => {
         const app = createAdminApp({ workspace: true });
-        app.api("/api/workspace", () => json(workspace()));
+        app.api("/api/workspace", () =>
+            json(workspace({ note: { content: "Synced", updatedAt: FETCHED_AT } })),
+        );
         const saveNote = vi.fn(() => json({ error: "Too many writes" }, 429));
         app.api("/api/workspace/note", saveNote);
         await openWorkspace(app);
-        const note = await scratchpad();
+        const note = await screen.findByDisplayValue("Synced");
         const type = (value: string) => fireEvent.change(note, { target: { value } });
 
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

@@ -9,6 +9,7 @@ export default defineConfig({
         name: "app",
         include: ["src/app-tests/**/*.test.ts"],
         environment: "happy-dom",
+        testTimeout: 20_000,
         environmentOptions: {
             happyDOM: {
                 url: "http://localhost:6477/",

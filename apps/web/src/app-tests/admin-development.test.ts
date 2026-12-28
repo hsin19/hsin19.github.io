@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import type { GitHubOverviewResponse } from "../contracts/admin.ts";
 import {
@@ -145,7 +145,7 @@ describe("admin development tab", () => {
         );
         await openDevelopment(app);
         expect(screen.getByText(/Loading GitHub repositories/)).toBeTruthy();
-        expect(serviceTile("Finchie").textContent).toContain("ONLINE");
+        await waitFor(() => expect(serviceTile("Finchie").textContent).toContain("ONLINE"));
 
         release();
         expect(await screen.findByText("GitHub Request Failed")).toBeTruthy();
@@ -162,7 +162,7 @@ describe("admin service strip", () => {
     it("says where each service runs when their status is unknown, and never links away", async () => {
         await createAdminApp().open("/admin");
         await screen.findByRole("region", { name: "Services" });
-        expect(serviceTile("Hop").textContent).toContain("CF EDGE");
+        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("CF EDGE"));
         expect(serviceTile("Finchie").textContent).toContain("HOMELAB · TUNNEL");
         expect(services().queryAllByRole("link")).toHaveLength(0);
     });
