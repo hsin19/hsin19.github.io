@@ -7,4 +7,7 @@ Run `pnpm run check:slim` after every change. `pnpm run check`, for before a pul
 - **Public repo hygiene**: Never include internal company codenames or colleague/vendor names anywhere: files, screenshots, commits, or pull requests.
 - **Content**: Site copy belongs in `packages/content/data/*.json` even when it is too short for the lint rule to notice, such as a heading. Keep it friendly to the PDF resume (`apps/resume`) and future API consumers.
 - **Stage**: Hero ambient visuals go in `apps/web/src/stage/`, CSS-only ones included. Follow the `layered-art` skill in `.agents/skills/layered-art/` when regenerating or extending the 4K World Tree stage plates.
-- **Tests**: Organize tests by behavior/user scenario rather than 1-to-1 by source file; prefer high-level sociable tests (`e2e/` against the built app, real-data checks in `tests/`).
+- **Tests**: Name them after a behavior or user scenario, not after a source file. Where a new one goes:
+  - `apps/web/src/app-tests/` by default: the whole app in happy-dom over a fake network, in milliseconds.
+  - `e2e/` only for a main scenario that also needs a real browser (layout, scrolling, WebGL, the built files). Say in the file why. Details that only look wrong when broken don't belong here.
+  - A unit test only for logic with many cases, such as `lib/page-scroll.ts`.
