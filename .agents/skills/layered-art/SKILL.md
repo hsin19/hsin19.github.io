@@ -11,12 +11,13 @@ What has to hold is the list of plates, the order of the steps and the traps bel
 
 ## Small change or new painting
 
-- **Something to remove, clean up or fix**: change that part and keep the rest of the plate as it is. Ask the owner for the original painting (1344x756, not in the repo). Without it, work from a shrunken copy of the current plate.
+- **Something to remove, clean up or fix**: change that part and keep the rest of the plate as it is. Work from a copy of the current plate shrunk to 1344x756; nothing else is needed.
+- **The same scene through a better upscaler, or the tree cut out anew**: ask the owner whether they still have the original 1344x756 painting. The current plates work too, but the old upscaler's lines are already in them.
 - **A new landmark, another layout or another style**: paint one complete new scene with everything in it, then take it apart. Layers generated one by one never agree on light, colour and line weight. `references/style-prompts.md` has the prompts. Show the owner the painting before separating it.
 
 ## Order of the steps
 
-1. **Erase at the painting's own small size**, everything in one go: whatever moves, stands in front, or is drawn by code.
+1. **Erase at the small size** (1344x756), everything in one go: whatever moves, stands in front, or is drawn by code.
 2. **Upscale 4x** with a model made for drawings. Use the same one, once, for the ground and for what is cut out of it.
 3. **Cut out** what stands in front, from the untouched painting.
 4. **Blend** anything soft, such as light that fades, after the upscale.
