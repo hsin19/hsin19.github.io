@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /** What is moving right after the page loads. */
 async function readMotion(page: Page) {
@@ -85,8 +85,9 @@ test.describe("motion", () => {
                 });
 
             await page.goto("/#realm-show-me-way");
+            // The water starts once the 4K ground is decoded, which takes a while with other tests running.
             await expect
-                .poll(readDrawn)
+                .poll(readDrawn, { timeout: 15_000 })
                 .toEqual(expect.arrayContaining(["harbor", "water-harbor"]));
             expect(await readDrawn(), "the spire is far outside this view").not.toContain("spire");
 
@@ -94,33 +95,50 @@ test.describe("motion", () => {
             await expect.poll(readDrawn, { timeout: 10_000 }).toEqual(["sun-cover"]);
         });
 
-        test("clouds drift behind the cover without a gap, and the moon stays put", async ({
+        test("clouds drift over the cover and the continent without a gap, and the cover's moon stays put", async ({
             page,
         }) => {
-            await page.goto("/");
-            const clouds = page.locator(".cloud-drift");
-            const moon = page.locator('img[src*="sky-moon"]');
-            const readMoon = async () => Math.round((await moon.boundingBox())!.x);
-            const moonAt = await readMoon();
-
-            /** The clouds' left and right end, at some point of their way. */
-            const endsAt = (share: number) =>
+            /** Moves the clouds to some point of their way. How far they reach past both sides of their frame there. */
+            const readMargins = (clouds: Locator, share: number) =>
                 clouds.evaluate((track, at) => {
                     const [drift] = track.getAnimations();
                     if (!drift) throw new Error("the clouds stand still");
                     drift.currentTime = Number(drift.effect!.getComputedTiming().duration) * at;
-                    const { left, right } = track.getBoundingClientRect();
-                    return { left, right };
+                    const inner = track.getBoundingClientRect();
+                    const frame = track.parentElement!.getBoundingClientRect();
+                    return { left: frame.left - inner.left, right: inner.right - frame.right };
                 }, share);
-            const { width } = page.viewportSize()!;
-            const start = await endsAt(0);
-            for (const share of [0, 0.5, 0.999]) {
-                const { left, right } = await endsAt(share);
-                expect(left).toBeLessThanOrEqual(0);
-                expect(right).toBeGreaterThanOrEqual(width);
-            }
-            expect((await endsAt(0.5)).left).toBeGreaterThan(start.left + 100);
+            const expectDrift = async (clouds: Locator) => {
+                await expect(clouds).toBeAttached();
+                for (const share of [0, 0.5, 0.999]) {
+                    const { left, right } = await readMargins(clouds, share);
+                    expect(left).toBeGreaterThanOrEqual(-1);
+                    expect(right).toBeGreaterThanOrEqual(-1);
+                }
+                const [start, half] = [
+                    await readMargins(clouds, 0),
+                    await readMargins(clouds, 0.5),
+                ];
+                expect(start.left - half.left, "they move to the right").toBeGreaterThan(100);
+
+                // After one round every copy is where the next one was, so starting over can't be seen.
+                const step = await clouds.evaluate((track) => {
+                    const [first, second] = [...track.children].map(
+                        (copy) => copy.getBoundingClientRect().left,
+                    );
+                    return second! - first!;
+                });
+                expect(2 * (start.left - half.left)).toBeCloseTo(step, 0);
+            };
+
+            await page.goto("/");
+            const moon = page.locator('img[src*="sky-moon"]');
+            const readMoon = async () => Math.round((await moon.boundingBox())!.x);
+            const moonAt = await readMoon();
+            await expectDrift(page.locator(".plate-sky .cloud-drift"));
             expect(await readMoon()).toBe(moonAt);
+
+            await expectDrift(page.locator(".world-effects-layer .cloud-drift"));
         });
 
         test("sunlight fills the cover's sky from the top and keeps moving", async ({ page }) => {

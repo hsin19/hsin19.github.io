@@ -3,6 +3,7 @@ import harborBoatImg from "../assets/harbor-boat.webp";
 import { runEffectLoop } from "./effect-loop.ts";
 import SpireBeam from "./SpireBeam.tsx";
 import SunRays from "./SunRays.tsx";
+import WorldClouds from "./WorldClouds.tsx";
 import WorldWater from "./WorldWater.tsx";
 
 /** Logical 16:9 resolution matching `.world-camera` so all coordinates scale pixel-perfectly. */
@@ -545,7 +546,7 @@ function SceneCanvas({ scene }: { scene: EffectScene }) {
 
 /**
  * Everything that moves inside `.world-camera`, locked to the ground art:
- * - `layer="ground"`: flowing water, sailboat, waterfall mist, crystal cavern glow, the spire and its beam.
+ * - `layer="ground"`: drifting clouds, flowing water, sailboat, waterfall mist, crystal cavern glow, the spire and its beam.
  * - `layer="foreground"`: golden finches over Finchie's Treasury Vault, in front of the World Tree.
  */
 export default function WorldEffectsLayer({ layer }: { layer: EffectScene["layer"] }) {
@@ -553,6 +554,7 @@ export default function WorldEffectsLayer({ layer }: { layer: EffectScene["layer
         <>
             {layer === "ground" && (
                 <>
+                    <WorldClouds />
                     <WorldWater />
                     <SpireBeam />
                 </>

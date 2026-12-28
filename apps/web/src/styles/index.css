@@ -89,15 +89,17 @@
     flex-shrink: 0;
 }
 
-/* The clouds behind the cover, blown the same way as its leaves. Each picture covers the frame by itself. */
+/*
+ * Copies of a picture whose ends meet, drifting on forever, the same way as the leaves are blown. They move by one copy,
+ * so the others have to cover the frame by themselves.
+ */
 .cloud-drift {
-    animation: cloud-drift 240s linear infinite;
+    display: flex;
+    animation: cloud-drift var(--round, 240s) linear infinite;
 }
 
 .cloud-drift > img {
-    width: max(100cqw, calc(100cqh * 3480 / 2160));
     max-width: none;
-    aspect-ratio: 3480 / 2160;
 }
 
 /* Side by side, a hairline of background shows between them. */
@@ -107,11 +109,17 @@
 
 @keyframes cloud-drift {
     from {
-        transform: translate(calc(-50% + 0.5px), -50%);
+        translate: calc((1px - 100%) / var(--copies, 2));
     }
     to {
-        transform: translate(0, -50%);
+        translate: 0;
     }
+}
+
+/* Each copy covers the frame by itself. */
+.cover-clouds > img {
+    width: max(100cqw, calc(100cqh * 3480 / 2160));
+    aspect-ratio: 3480 / 2160;
 }
 
 @keyframes signal-pulse {

@@ -9,7 +9,8 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : "80%",
+    // The headless browser draws the moving stage without a graphics card, so more of them at once starve each other.
+    workers: process.env.CI ? 1 : "50%",
     reporter: [["html", { outputFolder: "./e2e/playwright-report", open: "never" }], ["list"]],
     use: {
         baseURL: BASE_URL,

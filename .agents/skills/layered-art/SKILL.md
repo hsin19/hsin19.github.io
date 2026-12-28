@@ -46,8 +46,10 @@ Always stop the machine, also when a step fails: it uses up the owner's compute 
 
 | File in `apps/web/src/assets/` | Size                | What it is, and what to redo with it                                                                                                                                                     |
 | ------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `world-ground.webp`            | 3840x2160           | The continent without its tree and boat, and with the spire unlit: `SpireBeam.tsx` draws all of its light. Everything below hangs on it. Saved at quality 90.                            |
-| `world-ground-blur.webp`       | 2560x1440           | The ground made smaller and blurred by 1.4px. Always redo it. Saved at quality 86. The career list shows it 3.65x larger, so more blur turns into haze.                                  |
+| `world-ground.webp`            | 3840x2160           | The continent without its tree, boat and clouds, and with the spire unlit: `SpireBeam.tsx` draws all of its light. Everything below hangs on it. Saved at quality 90.                    |
+| `world-ground-blur.webp`       | 2560x1440           | The ground with its clouds laid over it, made smaller and blurred by 1.4px. Always redo it. Saved at quality 86. The career list shows it 3.65x larger, so more blur turns into haze.    |
+| `world-clouds.webp`            | 3420x640            | The clouds over the continent, for rows 220 to 860 of the ground. They drift by, so the left and right ends have to meet. What the spire used to hide is filled in.                      |
+| `world-sky-mask.webp`          | 3840x640            | Where those clouds may show: above the horizon and not in front of the spire. Redo it when either changes.                                                                               |
 | `world-water-map.webp`         | 1920x1080, lossless | Where `WorldWater.tsx` finds water (red) and which way it runs (green and blue, `(v * 127 + 128) / 255`). Change it where water, or something standing in water, changed; keep the rest. |
 | `world-tree.webp`              | 2208x1828           | The tree, placed by percentages in `WorldTreeStage.tsx`. It has to come from the same painting as the ground.                                                                            |
 | `root-mist-fg.webp`            | 1280x460            | Mist over the seam between tree and ground.                                                                                                                                              |
@@ -70,6 +72,7 @@ When a landmark moves, so do its numbers in `world-landmarks.ts`, `WorldWater.ts
 - **Sky shows blue between leaves and along edges** after cutting out. Remove it by colour, and check the cut-out on both a light and a dark background.
 - **The water map decides what flows.** A rock, a pier or a treetop marked as water gets dragged along. Look at the map laid over the ground.
 - **A picture that repeats needs two things**: a cut between its ends along the path where they differ least, and plain sky of one colour at each height from end to end. Look at the ends next to each other.
+- **A cloud is see-through at its edge and solid inside**, but its grey shadows have the colour of the sky. Trace the solid part by hand; telling it by colour leaves holes that show once the cloud moves.
 - **Old model files stop loading.** torch 2.16 can no longer open Big-LaMa's.
 
 ## Before showing it

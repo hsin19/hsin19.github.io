@@ -577,7 +577,7 @@ export default function WorldTreeStage() {
             <div className="parallax-back absolute -inset-4">
                 <div className="plate-sky world-frame absolute inset-0 overflow-hidden">
                     {/* Its left and right ends meet, so two of them side by side drift on forever. */}
-                    <div className="cloud-drift absolute top-1/2 left-0 flex">
+                    <div className="cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)]">
                         <img src={skyBackdropImg} alt="" fetchPriority="high" />
                         <img src={skyBackdropImg} alt="" />
                     </div>
