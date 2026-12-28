@@ -144,14 +144,24 @@ const WATERFALLS: readonly WaterfallSpec[] = [
     },
 ];
 
-// Monotonic down-left departure path: leaves the inner pier channel and glides straight out to open sea.
-const BOAT_PATH: readonly Point[] = [
-    [0.205, 0.822],
-    [0.19, 0.872],
-    [0.156, 0.922],
-    [0.102, 0.96],
-    [0.036, 0.986],
+// Round-trip harbor routes: outbound glides down-left to open sea; inbound sails back up-right into the pier.
+const BOAT_OUTBOUND_PATH: readonly Point[] = [
+    [0.198, 0.835],
+    [0.184, 0.88],
+    [0.15, 0.925],
+    [0.098, 0.962],
+    [0.026, 0.988],
 ];
+
+const BOAT_INBOUND_PATH: readonly Point[] = [
+    [0.028, 0.958],
+    [0.118, 0.934],
+    [0.196, 0.896],
+    [0.214, 0.858],
+    [0.198, 0.835],
+];
+
+const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
 
 const BAY_SHIMMERS: readonly { x: number; y: number; w: number; phase: number }[] = [
     { x: 0.145, y: 0.805, w: 18, phase: 0.4 },
@@ -373,6 +383,68 @@ function drawWaterfalls(ctx: CanvasRenderingContext2D, time: number) {
     ctx.restore();
 }
 
+interface BoatVoyageState {
+    path: readonly Point[];
+    progress: number;
+    alpha: number;
+    wakeStrength: number;
+    /** 0 = facing outward (down-left), 1 = facing inward (up-right). Cross-fades smoothly while moored. */
+    inwardMix: number;
+    depthScale: number;
+}
+
+/** 44-second round-trip voyage: depart pier -> open sea -> return to bay -> brief moored rest at pier. */
+function resolveBoatVoyage(time: number, reducedMotion: boolean): BoatVoyageState | null {
+    if (reducedMotion) {
+        return {
+            path: BOAT_INBOUND_PATH,
+            progress: 0.55,
+            alpha: 1,
+            wakeStrength: 0,
+            inwardMix: 1,
+            depthScale: 0.96,
+        };
+    }
+
+    const cycle = (time / 44) % 1;
+    if (cycle < 0.4) {
+        const u = cycle / 0.4;
+        const progress = easeInOutSine(u);
+        return {
+            path: BOAT_OUTBOUND_PATH,
+            progress,
+            alpha: u > 0.86 ? Math.max(0, (1 - u) / 0.14) : 1,
+            wakeStrength: Math.sin(u * Math.PI),
+            inwardMix: 0,
+            depthScale: 0.85 + progress * 0.24,
+        };
+    }
+    if (cycle < 0.45) {
+        return null;
+    }
+    if (cycle < 0.86) {
+        const u = (cycle - 0.45) / 0.41;
+        const progress = easeInOutSine(u);
+        return {
+            path: BOAT_INBOUND_PATH,
+            progress,
+            alpha: u < 0.14 ? Math.min(1, u / 0.14) : 1,
+            wakeStrength: Math.sin(u * Math.PI),
+            inwardMix: 1,
+            depthScale: 1.08 - progress * 0.23,
+        };
+    }
+    const u = (cycle - 0.86) / 0.14;
+    return {
+        path: BOAT_OUTBOUND_PATH,
+        progress: 0,
+        alpha: 1,
+        wakeStrength: 0,
+        inwardMix: u < 0.35 ? 1 : u > 0.72 ? 0 : 1 - (u - 0.35) / 0.37,
+        depthScale: 0.85,
+    };
+}
+
 function drawHarborBayAndBoat(
     ctx: CanvasRenderingContext2D,
     time: number,
@@ -404,28 +476,26 @@ function drawHarborBayAndBoat(
         return;
     }
 
-    // 28-second calm voyage departing the wooden pier and gliding out toward open turquoise sea.
-    const progress = reducedMotion ? 0.34 : (time / 28) % 1;
-    const pose = samplePolyline(BOAT_PATH, progress);
+    const voyage = resolveBoatVoyage(time, reducedMotion);
+    if (!voyage) {
+        ctx.restore();
+        return;
+    }
 
-    // Smooth entry/exit fade near harbor start and far open-sea edge so looping is effortless.
-    const fadeIn = Math.min(1, progress / 0.1);
-    const fadeOut = Math.min(1, (1 - progress) / 0.12);
-    const boatAlpha = reducedMotion ? 1 : Math.max(0, Math.min(fadeIn, fadeOut));
-
+    const { path, progress, alpha: boatAlpha, wakeStrength, inwardMix, depthScale } = voyage;
+    const pose = samplePolyline(path, progress);
     const bobY = reducedMotion ? 0 : Math.sin(time * 2.1) * 2.1;
-    const rockRad = reducedMotion ? 0 : Math.sin(time * 1.45 + 0.6) * 0.036;
-    const depthScale = 0.84 + progress * 0.24;
+    const rockRad = reducedMotion ? 0 : Math.sin(time * 1.45 + 0.6) * 0.034;
     const drawW = 84 * depthScale;
     const drawH = drawW * (boatImg.naturalHeight / boatImg.naturalWidth);
 
-    // Animated V-shaped white foam wake trailing behind the stern as the boat sails out.
-    if (!reducedMotion && boatAlpha > 0.05) {
+    // Animated V-shaped white foam wake trailing behind the stern while under sail.
+    if (!reducedMotion && boatAlpha > 0.05 && wakeStrength > 0.06) {
         for (let k = 1; k <= 6; k += 1) {
             const backT = Math.max(0, progress - k * 0.017);
-            const wp = samplePolyline(BOAT_PATH, backT);
+            const wp = samplePolyline(path, backT);
             const spread = k * 3.8 * depthScale;
-            const wakeAlpha = boatAlpha * (1 - k / 7) * 0.42;
+            const wakeAlpha = boatAlpha * wakeStrength * (1 - k / 7) * 0.44;
             const nx = -wp.ty;
             const ny = wp.tx;
             ctx.globalAlpha = wakeAlpha;
@@ -454,14 +524,19 @@ function drawHarborBayAndBoat(
     ctx.fill();
     ctx.restore();
 
-    // Draw the exact hand-painted sailboat sprite tilted gently so its bowsprit points forward out to sea.
-    ctx.save();
-    ctx.translate(pose.x, pose.y + bobY);
-    ctx.rotate(-0.34 + rockRad);
-    ctx.scale(-1, 1);
-    ctx.globalAlpha = boatAlpha;
-    ctx.drawImage(boatImg, -drawW * 0.5, -drawH * 0.88, drawW, drawH);
-    ctx.restore();
+    const drawSprite = (facingInward: boolean, alpha: number) => {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.translate(pose.x, pose.y + bobY);
+        ctx.rotate((facingInward ? 0.06 : -0.34) + rockRad);
+        if (!facingInward) ctx.scale(-1, 1);
+        ctx.globalAlpha = boatAlpha * alpha;
+        ctx.drawImage(boatImg, -drawW * 0.5, -drawH * 0.88, drawW, drawH);
+        ctx.restore();
+    };
+
+    drawSprite(false, 1 - inwardMix);
+    drawSprite(true, inwardMix);
 
     ctx.restore();
 }
