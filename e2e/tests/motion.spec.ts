@@ -185,7 +185,10 @@ test.describe("motion", () => {
                 .toBeGreaterThan(20);
         });
 
-        test("sunlight stays put when the pointer sways the camera", async ({ page, isMobile }) => {
+        test("the pointer sways the treetop on the cover, but not the moon or the sunlight", async ({
+            page,
+            isMobile,
+        }) => {
             test.skip(isMobile, "phones have no pointer to sway it with");
             /** Light along a line near the top of the window, every 4px. Up there the sun's own sweep hardly shows. */
             const readLine = (sun: Locator) =>
@@ -220,23 +223,25 @@ test.describe("motion", () => {
 
             await page.goto("/");
             const sun = page.locator('[data-scene="sun-cover"]');
-            const sky = page.locator(".plate-sky");
-            const readSky = async () => (await sky.boundingBox())!.x;
+            const leftOf = async (picture: Locator) => (await picture.boundingBox())!.x;
+            const treetop = page.locator(".canopy-cutout");
+            const moon = page.locator('img[src*="sky-moon"]');
             await expect.poll(async () => Math.max(...(await readLine(sun)))).toBeGreaterThan(60);
-            const center = await readSky();
-            /** Holds the pointer at one side until the camera has swayed all the way, which shows in the sky. */
+            const center = await leftOf(treetop);
+            /** Holds the pointer at one side until the treetop has swayed all the way. */
             const swayTo = async (x: number) => {
                 await expect
                     .poll(async () => {
                         await page.mouse.move(x, 450);
-                        return ((await readSky()) - center) * (x < 720 ? 1 : -1);
+                        return ((await leftOf(treetop)) - center) * (x < 720 ? 1 : -1);
                     })
-                    .toBeGreaterThan(8.5);
+                    .toBeGreaterThan(17);
                 await page.waitForTimeout(300);
             };
             await swayTo(5);
-            const light = await readLine(sun);
+            const [light, moonAt] = [await readLine(sun), await leftOf(moon)];
             await swayTo(1435);
+            expect(await leftOf(moon)).toBeCloseTo(moonAt, 1);
             // The sun's own sweep takes a few pixels meanwhile; swaying along took 48.
             expect(Math.abs(shiftBetween(light, await readLine(sun)))).toBeLessThanOrEqual(20);
         });

@@ -95,7 +95,7 @@ export default function WorldTreeStage() {
         gsap.set(".root-mist-fg", { opacity: 0 });
         gsap.set(".abyss-veil", { opacity: 0.14 });
 
-        // Subtle two-depth pointer parallax (foreground canopy shifts slightly more than world/sky).
+        // Subtle two-depth pointer parallax: the canopy shifts more than the continent, and the sky behind it not at all.
         const onPointerMove = window.matchMedia("(pointer: fine)").matches
             ? (() => {
                   const bgRig = stageRef.current?.querySelector<HTMLElement>(".parallax-back");
@@ -573,23 +573,24 @@ export default function WorldTreeStage() {
             className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-sky-deep"
             aria-hidden="true"
         >
-            {/* Background multiplane rig: Act 1 sky + 16:9-locked single World Tree over Rack-Focus continent */}
-            <div className="parallax-back absolute -inset-4">
-                <div className="plate-sky world-frame absolute inset-0 overflow-hidden">
-                    {/* Its left and right ends meet, so two of them side by side drift on forever. */}
-                    <div className="cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)]">
-                        <img src={skyBackdropImg} alt="" fetchPriority="high" />
-                        <img src={skyBackdropImg} alt="" />
-                    </div>
-                    {/* The moon stays where it is while the clouds go by. */}
-                    <div className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2">
-                        <img
-                            src={skyMoonImg}
-                            alt=""
-                            className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
-                        />
-                    </div>
+            {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}
+            <div className="plate-sky world-frame absolute inset-0 overflow-hidden">
+                {/* Its left and right ends meet, so two of them side by side drift on forever. */}
+                <div className="cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)]">
+                    <img src={skyBackdropImg} alt="" fetchPriority="high" />
+                    <img src={skyBackdropImg} alt="" />
                 </div>
+                {/* The moon stays where it is while the clouds go by. */}
+                <div className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2">
+                    <img
+                        src={skyMoonImg}
+                        alt=""
+                        className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
+                    />
+                </div>
+            </div>
+            {/* Background multiplane rig: 16:9-locked single World Tree over Rack-Focus continent */}
+            <div className="parallax-back absolute -inset-4">
                 <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
                     <div className="world-camera relative opacity-0">
                         {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
