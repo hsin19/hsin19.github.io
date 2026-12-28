@@ -17,10 +17,9 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface PageStop {
     id: string;
+    /** Scroll positions at which this page fills the screen. They differ when it is taller than the screen. */
     start: number;
     end: number;
-    /** Whether free scrolling is allowed between start and end (used only for the trunk timeline). */
-    freeInside: boolean;
 }
 
 interface FlipPlan {
@@ -28,15 +27,35 @@ interface FlipPlan {
     duration: number;
 }
 
-/** Cumulative wheel distance (px) required to break open a page flip. */
-const HERO_BREAKAWAY_PX = 360;
-const PAGE_BREAKAWAY_PX = 160;
-const HERO_TOUCH_BREAKAWAY_PX = 100;
+type Move =
+    /** The page has more to show in this direction. */
+    | { kind: "scroll"; min: number; max: number }
+    /** Between the cover and the career list, where the canopy follows the visitor's hand. */
+    | { kind: "cover"; min: number; max: number; plan: FlipPlan }
+    | { kind: "flip"; plan: FlipPlan };
+
+/** How far the cover has to be pushed before it opens by itself; anything less settles back. */
+const COVER_BREAKAWAY_PX = 320;
+const COVER_TOUCH_BREAKAWAY_PX = 150;
+/** How long a wheel has to rest before the cover settles back. Longer than the gap between slow notches. */
+const COVER_SETTLE_MS = 700;
+const COVER_RETURN_S = 0.9;
+/** Enough to ignore a finger resting on a trackpad, while any deliberate scroll turns the page. */
+const PAGE_BREAKAWAY_PX = 12;
+const PAGE_CHARGE_MS = 400;
 const PAGE_TOUCH_BREAKAWAY_PX = 56;
 /** Silence window (ms) after arrival before decaying trackpad inertia is considered finished. */
 const INERTIA_SILENCE_MS = 150;
+const EDGE_EPS = 14;
+const ARROW_KEY_PX = 80;
+
+const clamp = (min: number, max: number, value: number) => Math.max(min, Math.min(max, value));
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+/** Eases to a stop from a given starting speed, so taking over from the visitor's hand shows no hitch. */
+const easeFromSpeed = (speed: number) => (t: number) =>
+    speed * (t ** 3 - 2 * t ** 2 + t) + t * t * (3 - 2 * t);
 
 function normalizeWheelPx(event: WheelEvent): number {
     if (event.deltaMode === 1) return event.deltaY * 32;
@@ -47,129 +66,123 @@ function normalizeWheelPx(event: WheelEvent): number {
 /** Collects every ordered full-page stop from Canopy -> Trunk -> Projects Intro -> Realms -> Contact. */
 function collectPageStops(): PageStop[] {
     const vh = window.innerHeight;
-    const currentY = window.scrollY;
     const maxY = Math.max(0, document.documentElement.scrollHeight - vh);
-    const clampY = (y: number) => Math.max(0, Math.min(maxY, Math.round(y)));
-    const absTop = (el: HTMLElement) => el.getBoundingClientRect().top + currentY;
+    const clampY = (y: number) => clamp(0, maxY, Math.round(y));
+    const toStop = (id: string, el: HTMLElement): PageStop => {
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        return { id, start: clampY(top), end: clampY(Math.max(top, top + el.offsetHeight - vh)) };
+    };
 
+    const cover = document.querySelector<HTMLElement>(".cover-pin");
     const pathEl = document.getElementById("path");
-    if (!pathEl) return [];
+    if (!cover || !pathEl) return [];
 
-    const pathTop = clampY(absTop(pathEl));
-    const pathBottom = absTop(pathEl) + pathEl.offsetHeight;
-    const pathFreeEnd = clampY(Math.max(pathTop, pathBottom - vh));
-
-    const discreteStops = [...document.querySelectorAll<HTMLElement>("[data-page-stop]")].map(
-        (el) => {
-            const y = clampY(absTop(el));
-            return { id: el.id || "stop", start: y, end: y, freeInside: false };
-        },
-    );
+    // A pinned cover never shows more by scrolling; one on a screen too short to pin it does.
+    const pinned = getComputedStyle(cover).position === "sticky";
+    const coverEnd = pinned ? 0 : clampY(cover.offsetHeight - vh);
 
     return [
-        { id: "top", start: 0, end: 0, freeInside: false },
-        { id: "path", start: pathTop, end: pathFreeEnd, freeInside: pathFreeEnd > pathTop + 40 },
-        ...discreteStops,
+        { id: "top", start: 0, end: coverEnd },
+        toStop("path", pathEl),
+        ...[...document.querySelectorAll<HTMLElement>("[data-page-stop]")].map((el) =>
+            toStop(el.id || "stop", el),
+        ),
     ];
 }
 
 function transitionDuration(from: PageStop, to: PageStop): number {
-    if ((from.id === "top" && to.id === "path") || (from.id === "path" && to.id === "top")) {
-        return 1.55;
-    }
-    if (to.id === "contact" || from.id === "contact") {
-        return 1.15;
-    }
+    if (from.id === "top" || to.id === "top") return 1.55;
+    if (to.id === "contact" || from.id === "contact") return 1.15;
     return 0.95;
 }
 
-/**
- * Resolves a gated page flip when the visitor is parked on a full-page stop (or at the top/bottom
- * edge of the trunk timeline). Returns null while freely scrolling inside the trunk timeline.
- */
-function resolveGatedFlip(
-    stops: readonly PageStop[],
-    currentY: number,
-    direction: number,
-): { plan: FlipPlan; threshold: number } | null {
-    const EDGE_EPS = 14;
-    for (let i = 0; i < stops.length; i += 1) {
-        const stop = stops[i];
-        if (!stop) continue;
-
-        // Inside the multi-entry trunk timeline: allow free scrolling until reaching its top/bottom edge.
-        if (stop.freeInside) {
-            if (currentY > stop.start + EDGE_EPS && currentY < stop.end - EDGE_EPS) {
-                return null;
-            }
-            if (Math.abs(currentY - stop.start) <= EDGE_EPS && direction < 0) {
-                const prev = stops[i - 1];
-                if (!prev) return null;
-                return {
-                    plan: { y: prev.end, duration: transitionDuration(stop, prev) },
-                    threshold: HERO_BREAKAWAY_PX,
-                };
-            }
-            if (Math.abs(currentY - stop.end) <= EDGE_EPS && direction > 0) {
-                const next = stops[i + 1];
-                if (!next) return null;
-                return {
-                    plan: { y: next.start, duration: transitionDuration(stop, next) },
-                    threshold: PAGE_BREAKAWAY_PX,
-                };
-            }
-            continue;
-        }
-
-        // Parked on any discrete full-page stop (#top, #work-intro, project realms, #contact).
-        if (Math.abs(currentY - stop.start) <= EDGE_EPS) {
-            const targetStop = direction > 0 ? stops[i + 1] : stops[i - 1];
-            if (!targetStop) return null;
-            const targetY = direction > 0 ? targetStop.start : targetStop.end;
-            const threshold =
-                stop.id === "top" || (stop.id === "path" && targetStop.id === "top")
-                    ? HERO_BREAKAWAY_PX
-                    : PAGE_BREAKAWAY_PX;
-            return {
-                plan: { y: targetY, duration: transitionDuration(stop, targetStop) },
-                threshold,
-            };
-        }
+/** What scrolling in this direction should do from `y`, or null at the very top and bottom of the page. */
+function resolveMove(stops: readonly PageStop[], y: number, direction: number): Move | null {
+    const index = stops.findIndex((stop) => y >= stop.start - EDGE_EPS && y <= stop.end + EDGE_EPS);
+    const current = stops[index];
+    if (current) {
+        const room = direction > 0 ? current.end - y : y - current.start;
+        if (room > EDGE_EPS) return { kind: "scroll", min: current.start, max: current.end };
     }
-    return null;
+
+    const next = current
+        ? stops[index + direction]
+        : direction > 0
+          ? stops.find((stop) => stop.start > y)
+          : stops.findLast((stop) => stop.end < y);
+    if (!next) return null;
+    const from = current ?? next;
+    const plan = {
+        y: direction > 0 ? next.start : next.end,
+        duration: transitionDuration(from, next),
+    };
+
+    const [cover, path] = stops;
+    if (cover && path && y >= cover.end - EDGE_EPS && y <= path.start + EDGE_EPS) {
+        const crossing = { y: plan.y, duration: transitionDuration(cover, path) };
+        return { kind: "cover", min: cover.end, max: path.start, plan: crossing };
+    }
+    return { kind: "flip", plan };
 }
 
-/** Fallback settle for scrollbar drags or mid-gap pauses: never leaves any page stuck halfway. */
-function findNearestSnap(
-    stops: readonly PageStop[],
-    currentY: number,
+/** Where the cover comes to rest once the visitor lets go of it at `y`. */
+function resolveCoverRelease(
+    move: Extract<Move, { kind: "cover" }>,
+    y: number,
     direction: number,
-): FlipPlan | null {
-    for (let i = 0; i < stops.length; i += 1) {
-        const stop = stops[i];
-        if (!stop) continue;
-        if (stop.freeInside && currentY > stop.start + 12 && currentY < stop.end - 12) {
-            return null;
+    breakaway: number,
+): { opens: boolean; plan: FlipPlan } {
+    const pushed = direction > 0 ? y - move.min : move.max - y;
+    const span = Math.max(1, move.max - move.min);
+    const remaining = Math.abs(move.plan.y - y);
+    if (pushed >= breakaway) {
+        // Reversing after a short nudge only has a short way back, so stay unlocked and settle quickly.
+        if (remaining < breakaway) {
+            const duration = clamp(0.35, COVER_RETURN_S, (remaining / breakaway) * COVER_RETURN_S);
+            return { opens: false, plan: { y: move.plan.y, duration } };
         }
+        const duration = clamp(0.45, move.plan.duration, (remaining / span) * move.plan.duration);
+        return { opens: true, plan: { y: move.plan.y, duration } };
     }
+    const origin = direction > 0 ? move.min : move.max;
+    return { opens: false, plan: { y: origin, duration: COVER_RETURN_S } };
+}
 
-    for (let i = 0; i < stops.length - 1; i += 1) {
-        const prev = stops[i];
-        const next = stops[i + 1];
-        if (!prev || !next) continue;
-        if (currentY >= prev.end && currentY <= next.start) {
-            const span = next.start - prev.end;
-            if (span < 12) return null;
-            const ratio = (currentY - prev.end) / span;
-            const downThreshold = i === 0 ? 0.34 : 0.18;
-            const upThreshold = i === 0 ? 0.66 : 0.82;
-            const goingNext = direction > 0 ? ratio > downThreshold : ratio >= upThreshold;
-            const targetY = goingNext ? next.start : prev.end;
-            if (Math.abs(targetY - currentY) <= 6) return null;
-            return { y: targetY, duration: transitionDuration(prev, next) };
-        }
+const coverBreakaway = () => Math.min(COVER_BREAKAWAY_PX, window.innerHeight * 0.36);
+
+/** Distance a key press scrolls, signed by direction, or null when the key does not scroll here. */
+function keyScrollPx(event: KeyboardEvent): number | null {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return null;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, textarea, select, [contenteditable]")) return null;
+    const screen = window.innerHeight * 0.85;
+    switch (event.key) {
+        case "ArrowDown":
+            return ARROW_KEY_PX;
+        case "ArrowUp":
+            return -ARROW_KEY_PX;
+        case "PageDown":
+            return screen;
+        case "PageUp":
+            return -screen;
+        case " ":
+            // Space presses a focused button.
+            if (target?.closest("button, summary")) return null;
+            return event.shiftKey ? -screen : screen;
+        default:
+            return null;
     }
-    return null;
+}
+
+interface TouchGesture {
+    startY: number;
+    startScroll: number;
+    lastY: number;
+    lastTime: number;
+    /** Finger speed in px/s, positive while the page moves down. */
+    speed: number;
+    move: Move | "native" | null;
+    direction: number;
 }
 
 export default function HomePage() {
@@ -181,15 +194,15 @@ export default function HomePage() {
         let chargeDecayTimer: number | null = null;
         let inertiaTimer: number | null = null;
         let jumpUnlockTimer: number | null = null;
-        let isAutoSnapping = false;
         let isLockedGlide = false;
         let awaitingGestureEnd = false;
         let lastInertiaMag = 0;
-        let userScrolled = false;
-        let lastDirection = 1;
+        let lastWheelDirection = 0;
+        /** The wheel is moving the cover, so letting go of it has to open it or settle it back. */
+        let holdsCover = false;
         let gateCharge = 0;
         let gateDirection = 0;
-        let touchStartY: number | null = null;
+        let touch: TouchGesture | null = null;
 
         const clearSettle = () => {
             if (settleTimer !== null) {
@@ -228,22 +241,26 @@ export default function HomePage() {
             }, INERTIA_SILENCE_MS);
         };
 
-        const launchLockedGlide = (plan: FlipPlan) => {
+        /** `speed` is how fast the page is already moving, in px/s. */
+        const launchLockedGlide = (plan: FlipPlan, speed = 0) => {
             gateCharge = 0;
             gateDirection = 0;
             clearChargeDecay();
             clearSettle();
             clearInertiaTimer();
-            userScrolled = false;
-            isAutoSnapping = true;
+            holdsCover = false;
             isLockedGlide = true;
             awaitingGestureEnd = false;
+            // Otherwise Lenis skips the glide when the visitor's own scroll was already heading to the same place.
+            lenis.reset();
+            const distance = plan.y - lenis.animatedScroll;
+            const relativeSpeed =
+                distance === 0 ? 0 : clamp(0, 3, (speed * plan.duration) / distance);
             lenis.scrollTo(plan.y, {
                 duration: plan.duration,
-                easing: easeInOutCubic,
+                easing: relativeSpeed > 0 ? easeFromSpeed(relativeSpeed) : easeInOutCubic,
                 lock: true,
                 onComplete: () => {
-                    isAutoSnapping = false;
                     isLockedGlide = false;
                     awaitingGestureEnd = true;
                     scheduleInertiaRelease();
@@ -251,11 +268,19 @@ export default function HomePage() {
             });
         };
 
-        const armUserScroll = (directionHint?: number) => {
-            if (directionHint && directionHint !== 0) lastDirection = Math.sign(directionHint);
-            isAutoSnapping = false;
-            userScrolled = true;
+        /** Stays unlocked, so pushing again on the way back opens the cover after all. */
+        const settleCover = (plan: FlipPlan) => {
             clearSettle();
+            holdsCover = false;
+            lenis.reset();
+            lenis.scrollTo(plan.y, { duration: plan.duration, easing: easeInOutCubic });
+        };
+
+        /** Scrolls inside a page taller than the screen. Leaving it takes another gesture, so its end is never skipped. */
+        const scrollWithin = (move: { min: number; max: number }, delta: number) => {
+            const target = clamp(move.min, move.max, lenis.targetScroll + delta);
+            lenis.scrollTo(target, { programmatic: false, lerp: lenis.options.lerp });
+            return target === (delta > 0 ? move.max : move.min);
         };
 
         const onWheel = (event: WheelEvent) => {
@@ -265,6 +290,8 @@ export default function HomePage() {
             if (deltaPx === 0) return;
             const dir = Math.sign(deltaPx);
             const mag = Math.abs(deltaPx);
+            const turnedAround = dir !== lastWheelDirection;
+            lastWheelDirection = dir;
 
             if (isLockedGlide) {
                 event.preventDefault();
@@ -274,7 +301,7 @@ export default function HomePage() {
             }
 
             if (awaitingGestureEnd) {
-                const isFreshSwipe = mag > 18 && mag > lastInertiaMag * 1.45;
+                const isFreshSwipe = turnedAround || (mag > 18 && mag > lastInertiaMag * 1.45);
                 if (!isFreshSwipe) {
                     event.preventDefault();
                     event.stopImmediatePropagation();
@@ -286,105 +313,190 @@ export default function HomePage() {
                 clearInertiaTimer();
             }
 
-            const stops = collectPageStops();
-            const gated = resolveGatedFlip(stops, window.scrollY, dir);
-            if (gated) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                if (gateDirection !== dir) {
-                    gateDirection = dir;
-                    gateCharge = 0;
-                }
-                gateCharge += mag;
-                lastInertiaMag = mag;
-                clearChargeDecay();
-                if (gateCharge >= gated.threshold) {
-                    launchLockedGlide(gated.plan);
-                } else {
-                    chargeDecayTimer = window.setTimeout(() => {
-                        gateCharge = 0;
-                        gateDirection = 0;
-                    }, 180);
+            const move = resolveMove(collectPageStops(), window.scrollY, dir);
+            if (!move) return;
+            if (move.kind === "cover") {
+                // Lenis scrolls it; the scroll listener below decides when it opens.
+                holdsCover = true;
+                clearSettle();
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            lastInertiaMag = mag;
+
+            if (move.kind === "scroll") {
+                if (scrollWithin(move, deltaPx)) {
+                    awaitingGestureEnd = true;
+                    scheduleInertiaRelease();
                 }
                 return;
             }
 
-            gateCharge = 0;
-            gateDirection = 0;
-            armUserScroll(deltaPx);
+            if (gateDirection !== dir) {
+                gateDirection = dir;
+                gateCharge = 0;
+            }
+            gateCharge += mag;
+            clearChargeDecay();
+            if (gateCharge >= PAGE_BREAKAWAY_PX) {
+                launchLockedGlide(move.plan);
+            } else {
+                chargeDecayTimer = window.setTimeout(() => {
+                    gateCharge = 0;
+                    gateDirection = 0;
+                }, PAGE_CHARGE_MS);
+            }
         };
 
         const onTouchStart = (event: TouchEvent) => {
+            touch = null;
             if (document.querySelector('[role="dialog"]')) return;
             awaitingGestureEnd = false;
             clearInertiaTimer();
-            touchStartY = event.touches[0]?.clientY ?? null;
+            const finger = event.touches[0];
+            if (!finger || event.touches.length > 1 || isLockedGlide) return;
+            // A finger on the glass stops a page that is still coasting.
+            lenis.reset();
+            touch = {
+                startY: finger.clientY,
+                startScroll: window.scrollY,
+                lastY: finger.clientY,
+                lastTime: event.timeStamp,
+                speed: 0,
+                move: null,
+                direction: 0,
+            };
         };
 
+        // Browsers coast on after a swipe and cannot be stopped at the end of a page, so the page follows the finger here.
         const onTouchMove = (event: TouchEvent) => {
             if (document.querySelector('[role="dialog"]')) return;
             if (isLockedGlide) {
-                event.preventDefault();
+                if (event.cancelable) event.preventDefault();
                 event.stopImmediatePropagation();
                 return;
             }
-            if (touchStartY !== null) {
-                const currentTouchY = event.touches[0]?.clientY ?? touchStartY;
-                const swipeDelta = touchStartY - currentTouchY;
-                if (Math.abs(swipeDelta) > 4) {
-                    const dir = Math.sign(swipeDelta);
-                    const stops = collectPageStops();
-                    const gated = resolveGatedFlip(stops, window.scrollY, dir);
-                    if (gated) {
-                        event.preventDefault();
-                        event.stopImmediatePropagation();
-                        const touchThreshold =
-                            gated.threshold === HERO_BREAKAWAY_PX
-                                ? HERO_TOUCH_BREAKAWAY_PX
-                                : PAGE_TOUCH_BREAKAWAY_PX;
-                        if (Math.abs(swipeDelta) >= touchThreshold) {
-                            touchStartY = null;
-                            launchLockedGlide(gated.plan);
-                        }
-                        return;
-                    }
-                }
+            const finger = event.touches[0];
+            if (!touch || !finger || touch.move === "native") return;
+
+            const swiped = touch.startY - finger.clientY;
+            if (touch.move === null) {
+                if (Math.abs(swiped) <= 4) return;
+                touch.direction = Math.sign(swiped);
+                touch.move =
+                    event.touches.length > 1
+                        ? "native"
+                        : (resolveMove(collectPageStops(), touch.startScroll, touch.direction) ??
+                          "native");
+                if (touch.move === "native") return;
             }
-            armUserScroll();
+
+            if (event.cancelable) event.preventDefault();
+            event.stopImmediatePropagation();
+
+            const { move } = touch;
+            if (move.kind === "flip") {
+                if (swiped * touch.direction >= PAGE_TOUCH_BREAKAWAY_PX) {
+                    touch = null;
+                    launchLockedGlide(move.plan);
+                }
+                return;
+            }
+
+            const elapsed = event.timeStamp - touch.lastTime;
+            if (elapsed > 0) {
+                touch.speed = ((touch.lastY - finger.clientY) / elapsed) * 1000;
+                touch.lastY = finger.clientY;
+                touch.lastTime = event.timeStamp;
+            }
+            lenis.scrollTo(clamp(move.min, move.max, touch.startScroll + swiped), {
+                immediate: true,
+            });
+        };
+
+        const onTouchEnd = (event: TouchEvent) => {
+            const released = touch;
+            touch = null;
+            if (!released || released.move === null || released.move === "native") return;
+            // A finger that stopped before lifting is not a flick.
+            const speed = event.timeStamp - released.lastTime > 60 ? 0 : released.speed;
+
+            const { move } = released;
+            if (move.kind === "scroll") {
+                lenis.scrollTo(clamp(move.min, move.max, window.scrollY + speed * 0.3), {
+                    programmatic: false,
+                    duration: 0.9,
+                    easing: easeOutCubic,
+                });
+            } else if (move.kind === "cover") {
+                const { opens, plan } = resolveCoverRelease(
+                    move,
+                    window.scrollY + speed * 0.16,
+                    released.direction,
+                    COVER_TOUCH_BREAKAWAY_PX,
+                );
+                if (opens) launchLockedGlide(plan, speed);
+                else settleCover(plan);
+            }
         };
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (document.querySelector('[role="dialog"]')) return;
+            const px = keyScrollPx(event);
+            if (px === null) return;
+            const move = resolveMove(collectPageStops(), window.scrollY, Math.sign(px));
+            if (!move) return;
+            event.preventDefault();
+            if (isLockedGlide) return;
             awaitingGestureEnd = false;
             clearInertiaTimer();
-            if (event.key === "PageDown" || event.key === " " || event.key === "PageUp") {
-                const dir = event.key === "PageUp" ? -1 : 1;
-                const gated = resolveGatedFlip(collectPageStops(), window.scrollY, dir);
-                if (gated) {
-                    event.preventDefault();
-                    launchLockedGlide(gated.plan);
-                    return;
-                }
-                armUserScroll(dir);
-            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                armUserScroll(event.key === "ArrowDown" ? 1 : -1);
+            if (move.kind === "scroll") {
+                scrollWithin(move, px);
+            } else if (!event.repeat) {
+                // Holding a key down scrolls to the end of a page, but does not race through the pages after it.
+                launchLockedGlide(move.plan);
+            }
+        };
+
+        // Lenis would hold the page against the native scroll of a link clicked while the wheel is still easing out.
+        const onClick = () => {
+            if (holdsCover) lenis.reset();
+        };
+
+        // Tabbing back to the cover scrolls to wherever its button happens to be, where the cover has already faded out.
+        const onFocusIn = (event: FocusEvent) => {
+            const { target } = event;
+            if (!(target instanceof HTMLElement) || !target.matches("#top :focus-visible")) return;
+            const [cover] = collectPageStops();
+            if (cover && window.scrollY > cover.end + EDGE_EPS) {
+                launchLockedGlide({ y: cover.start, duration: COVER_RETURN_S });
             }
         };
 
         lenis.on("scroll", (instance) => {
             ScrollTrigger.update();
-            if (instance.direction !== 0) lastDirection = instance.direction;
-            if (isAutoSnapping || !userScrolled) return;
+            if (!holdsCover) return;
 
             clearSettle();
+            const y = window.scrollY;
+            const move = resolveMove(collectPageStops(), y, lastWheelDirection);
+            // A native scroll is a link or the browser moving the page, not the wheel.
+            if (move?.kind !== "cover" || instance.isScrolling === "native") {
+                holdsCover = false;
+                return;
+            }
+            const release = resolveCoverRelease(move, y, lastWheelDirection, coverBreakaway());
+            if (release.opens) {
+                const pxPerSecond = (instance.velocity * 60) / gsap.ticker.deltaRatio();
+                launchLockedGlide(release.plan, pxPerSecond);
+                return;
+            }
             settleTimer = window.setTimeout(() => {
                 settleTimer = null;
-                userScrolled = false;
-                if (document.querySelector('[role="dialog"]')) return;
-                const target = findNearestSnap(collectPageStops(), window.scrollY, lastDirection);
-                if (target === null) return;
-                launchLockedGlide(target);
-            }, 85);
+                settleCover(release.plan);
+            }, COVER_SETTLE_MS);
         });
 
         // Direct camera jump: teleport scroll position immediately so intermediate pages never flash by.
@@ -403,8 +515,7 @@ export default function HomePage() {
             clearSettle();
             clearInertiaTimer();
             clearJumpUnlock();
-            userScrolled = false;
-            isAutoSnapping = false;
+            holdsCover = false;
             isLockedGlide = true;
             awaitingGestureEnd = false;
 
@@ -446,7 +557,11 @@ export default function HomePage() {
         window.addEventListener("wheel", onWheel, { passive: false, capture: true });
         window.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
         window.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
+        window.addEventListener("touchend", onTouchEnd, { capture: true });
+        window.addEventListener("touchcancel", onTouchEnd, { capture: true });
         window.addEventListener("keydown", onKeyDown, { passive: false });
+        window.addEventListener("focusin", onFocusIn);
+        window.addEventListener("click", onClick, { capture: true });
         window.addEventListener(WORLD_JUMP_EVENT, onWorldJump);
         window.addEventListener(WORLD_DIVE_EVENT, onWorldDive);
 
@@ -467,7 +582,11 @@ export default function HomePage() {
             window.removeEventListener("wheel", onWheel, { capture: true });
             window.removeEventListener("touchstart", onTouchStart, { capture: true });
             window.removeEventListener("touchmove", onTouchMove, { capture: true });
+            window.removeEventListener("touchend", onTouchEnd, { capture: true });
+            window.removeEventListener("touchcancel", onTouchEnd, { capture: true });
             window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener("focusin", onFocusIn);
+            window.removeEventListener("click", onClick, { capture: true });
             window.removeEventListener(WORLD_JUMP_EVENT, onWorldJump);
             window.removeEventListener(WORLD_DIVE_EVENT, onWorldDive);
             gsap.ticker.remove(raf);

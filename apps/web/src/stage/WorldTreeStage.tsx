@@ -74,7 +74,12 @@ export default function WorldTreeStage() {
 
         // Initial Act 1 multiplane staging.
         gsap.set(".plate-sky", { opacity: 1, scale: 1.08, yPercent: 0 });
-        gsap.set(".canopy-cutout", { opacity: 1, yPercent: 0, scale: 1.04 });
+        gsap.set(".canopy-cutout", {
+            opacity: 1,
+            yPercent: 0,
+            scale: 1.04,
+            transformOrigin: "50% 100%",
+        });
         gsap.set(".cloud-dive-back", { opacity: 0, yPercent: 95, scale: 1.15 });
         gsap.set(".cloud-dive-front", { opacity: 0, yPercent: 112, scale: 1.24, scaleX: -1.24 });
         gsap.set(".cloud-mist-dive", { opacity: 0 });
@@ -119,10 +124,12 @@ export default function WorldTreeStage() {
         });
         diveTl
             .to(".plate-sky", { yPercent: -5, scale: 1.12, ease: "none", duration: 0.55 }, 0)
+            // Grows from the bottom edge first, because visitors can stop here and lifting it would show where the art ends.
+            .to(".canopy-cutout", { scale: 1.45, ease: "none", duration: 0.24 }, 0)
             .to(
                 ".canopy-cutout",
-                { yPercent: -102, scale: 1.28, ease: "power1.in", duration: 0.54 },
-                0,
+                { yPercent: -102, scale: 1.7, ease: "power1.in", duration: 0.32 },
+                0.24,
             )
             .to(".canopy-cutout", { opacity: 0, ease: "none", duration: 0.14 }, 0.42)
             .to(

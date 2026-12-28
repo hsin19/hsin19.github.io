@@ -125,6 +125,31 @@
     transform-origin: top;
 }
 
+/* These fill the screen, so a link to one lands on its very top instead of leaving room for the top bar. */
+#path,
+#work,
+#contact {
+    scroll-margin-top: -5rem;
+}
+
+/* The home page cover holds still for the first part of the way down. Screens too short to show all of it scroll it instead. */
+@media (min-height: 600px) {
+    .cover-pin {
+        min-height: 106svh;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .cover-track {
+            height: 160svh;
+        }
+
+        .cover-pin {
+            position: sticky;
+            top: 0;
+        }
+    }
+}
+
 /* Covers every animation and transition on the site, so none needs its own motion-safe: or motion-reduce: variant. */
 @media (prefers-reduced-motion: reduce) {
     *,
