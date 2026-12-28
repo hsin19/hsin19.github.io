@@ -94,7 +94,7 @@ test.describe("motion", () => {
             await expect.poll(readDrawn, { timeout: 10_000 }).toEqual([]);
         });
 
-        test("the spire's beam gives way to a pointer on either side and straightens when it leaves", async ({
+        test("the spire's beam bends through a crystal ball at the pointer and is whole again when it leaves", async ({
             page,
             isMobile,
         }) => {
@@ -103,35 +103,30 @@ test.describe("motion", () => {
             const beam = page.locator('[data-scene="beam"]');
             await expect(beam).toBeInViewport();
 
-            /** Where the beam is, a little above the prongs, and how far that is from straight. */
-            const measure = async () => {
-                const box = (await beam.boundingBox())!;
-                const straightX = box.x + box.width / 2;
-                const y = box.y + box.height * 0.6;
-                const clip = { x: straightX - 40, y: y - 10, width: 80, height: 20 };
-                const shot = (await page.screenshot({ clip })).toString("base64");
-                const lean = await page.evaluate(async (base64) => {
-                    const image = new Image();
-                    image.src = `data:image/png;base64,${base64}`;
-                    await image.decode();
-                    const canvas = document.createElement("canvas");
-                    canvas.width = image.width;
-                    canvas.height = image.height;
-                    const context = canvas.getContext("2d")!;
-                    context.drawImage(image, 0, 0);
-                    const { data } = context.getImageData(0, 0, image.width, image.height);
-                    // The beam is the brightest column against the sky.
-                    const columns = Array.from({ length: image.width }, (_, x) => {
-                        let sum = 0;
-                        for (let row = 0; row < image.height; row += 1) {
-                            sum += data[(row * image.width + x) * 4 + 1]!;
-                        }
-                        return sum;
-                    });
-                    return columns.indexOf(Math.max(...columns)) - image.width / 2;
-                }, shot);
-                return { straightX, y, lean };
-            };
+            /** Where to hold the ball, and how far the light has moved aside just above it. */
+            const measure = () =>
+                beam.evaluate(async (canvas: HTMLCanvasElement) => {
+                    // The canvas can only be read in the frame that drew it.
+                    await new Promise(requestAnimationFrame);
+                    const box = canvas.getBoundingClientRect();
+                    const y = box.y + box.height * 0.65;
+                    const row = Math.round((y - 30 - box.y) * (canvas.height / box.height));
+                    const copy = document.createElement("canvas");
+                    copy.width = canvas.width;
+                    copy.height = 1;
+                    const context = copy.getContext("2d")!;
+                    context.drawImage(canvas, 0, -row);
+                    const { data } = context.getImageData(0, 0, copy.width, 1);
+                    let light = 0;
+                    let moment = 0;
+                    for (let x = 0; x < copy.width; x += 1) {
+                        const amount = data[x * 4 + 3]!;
+                        light += amount;
+                        moment += amount * (x + 0.5 - copy.width / 2);
+                    }
+                    const lean = (moment / light) * (box.width / canvas.width);
+                    return { straightX: box.x + box.width / 2, y, lean };
+                });
             const lean = async () => (await measure()).lean;
             const straight = async () => Math.abs(await lean()) <= 3;
 
@@ -143,12 +138,12 @@ test.describe("motion", () => {
             };
 
             await expect.poll(straight).toBe(true);
-            await leanWithPointerAt(-200);
-            await expect.poll(() => leanWithPointerAt(-6)).toBeGreaterThan(8);
-            await leanWithPointerAt(200);
-            await expect.poll(straight).toBe(true);
-            await expect.poll(() => leanWithPointerAt(6)).toBeLessThan(-8);
-            await leanWithPointerAt(200);
+            // Like any glass ball it turns the light towards its own middle, whichever side it is on.
+            await expect.poll(() => leanWithPointerAt(12)).toBeGreaterThan(8);
+            await expect.poll(() => leanWithPointerAt(-12)).toBeLessThan(-8);
+            await expect.poll(async () => Math.abs(await leanWithPointerAt(0))).toBeLessThan(4);
+            await leanWithPointerAt(-12);
+            await page.mouse.move(200, 600);
             await expect.poll(straight).toBe(true);
         });
     });

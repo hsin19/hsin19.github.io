@@ -19,6 +19,7 @@ export interface ShaderTexture {
     repeat?: boolean;
 }
 
+/** Sets a float or vector uniform, or an array of them from one flat list. */
 type SetUniform = (name: string, ...values: number[]) => void;
 
 /** Runs once per canvas; `frame` sets this frame's uniforms and `dispose` undoes what the setup did. */
@@ -102,14 +103,21 @@ function createDraw(
     gl.uniform2f(gl.getUniformLocation(program, "size"), region.w, region.h);
     gl.enable(gl.SCISSOR_TEST);
 
-    const locations = new Map<string, WebGLUniformLocation | null>();
-    const set: SetUniform = (name, ...values) => {
-        if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
-        const location = locations.get(name) ?? null;
-        if (values.length === 1) gl.uniform1fv(location, values);
-        else if (values.length === 2) gl.uniform2fv(location, values);
-        else gl.uniform3fv(location, values);
-    };
+    const setters = new Map<string, (values: number[]) => void>();
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i += 1) {
+        const uniform = gl.getActiveUniform(program, i);
+        if (!uniform) continue;
+        const location = gl.getUniformLocation(program, uniform.name);
+        const setter = {
+            [gl.FLOAT]: (values: number[]) => gl.uniform1fv(location, values),
+            [gl.FLOAT_VEC2]: (values: number[]) => gl.uniform2fv(location, values),
+            [gl.FLOAT_VEC3]: (values: number[]) => gl.uniform3fv(location, values),
+            [gl.FLOAT_VEC4]: (values: number[]) => gl.uniform4fv(location, values),
+        }[uniform.type];
+        // Arrays are listed as `name[0]`.
+        if (setter) setters.set(uniform.name.replace("[0]", ""), setter);
+    }
+    const set: SetUniform = (name, ...values) => setters.get(name)?.(values);
 
     return (frame) => {
         // Only the part inside the window: up close, most of a region is off screen.
