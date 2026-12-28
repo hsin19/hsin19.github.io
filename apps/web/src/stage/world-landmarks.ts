@@ -44,7 +44,7 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         fx: 0.79,
         fy: 0.42,
         sx: 0.7,
-        sy: 0.52,
+        sy: 0.62,
         scale: 2.15,
         abyssOpacity: 0.2,
     },

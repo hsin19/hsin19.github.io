@@ -1,0 +1,22 @@
+import worldCloudsImg from "../assets/world-clouds.webp";
+import worldSkyMaskImg from "../assets/world-sky-mask.webp";
+
+/**
+ * The clouds over the continent. They are not in world-ground.webp, which has plain sky there. The mask lets them pass
+ * behind the spire and sink below the horizon. Both pictures cover rows 220 to 860 of the ground's 2160.
+ */
+export default function WorldClouds() {
+    return (
+        <div
+            className="absolute top-[10.1852%] left-0 h-[29.6296%] w-full overflow-hidden"
+            style={{ mask: `url(${worldSkyMaskImg}) 0 0 / 100% 100% no-repeat` }}
+        >
+            {/* Three, because one is a little narrower than the ground. They overlap by a pixel each. */}
+            <div className="cloud-drift absolute inset-y-0 left-0 w-[267.1875%] [--copies:3] [--round:320s]">
+                <img src={worldCloudsImg} alt="" className="h-full w-[calc((100%+2px)/3)]" />
+                <img src={worldCloudsImg} alt="" className="h-full w-[calc((100%+2px)/3)]" />
+                <img src={worldCloudsImg} alt="" className="h-full w-[calc((100%+2px)/3)]" />
+            </div>
+        </div>
+    );
+}
