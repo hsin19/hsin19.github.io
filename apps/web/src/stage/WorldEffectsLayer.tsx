@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import harborBoatImg from "../assets/harbor-boat.webp";
 import { runEffectLoop } from "./effect-loop.ts";
 import SpireBeam from "./SpireBeam.tsx";
+import SunRays from "./SunRays.tsx";
 import WorldWater from "./WorldWater.tsx";
 
 /** Logical 16:9 resolution matching `.world-camera` so all coordinates scale pixel-perfectly. */
@@ -559,6 +560,7 @@ export default function WorldEffectsLayer({ layer }: { layer: EffectScene["layer
             {SCENES.filter((scene) => scene.layer === layer).map((scene) => (
                 <SceneCanvas key={scene.id} scene={scene} />
             ))}
+            {layer === "foreground" && <SunRays over="continent" />}
         </>
     );
 }

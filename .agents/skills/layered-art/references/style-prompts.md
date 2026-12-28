@@ -51,7 +51,7 @@ CRITICAL SILHOUETTE & SHAPE:
 ## Template 3: Clean Sky Backdrop (`16:9`)
 
 ```text
-Create a breathtaking 16:9 widescreen hand-painted Makoto Shinkai / Studio Ghibli anime sky backdrop with a clear luminous azure gradient, warm diagonal sunbeams entering from upper-left, one soft translucent pale daytime moon in the upper-right sky, and soft sunlit cumulus clouds resting low along the bottom horizon. Keep the upper and center sky open and calm for typography. NO ground, NO trees, NO buildings, NO characters, NO text, NO watermarks.
+Create a breathtaking 16:9 widescreen hand-painted Makoto Shinkai / Studio Ghibli anime sky backdrop with a clear luminous azure gradient, warm light from the upper left but NO visible sunbeams, one soft translucent pale daytime moon in the upper-right sky, and soft sunlit cumulus clouds resting low along the bottom horizon. Keep the upper and center sky open and calm for typography. NO ground, NO trees, NO buildings, NO characters, NO text, NO watermarks.
 ```
 
 ## Animation-Ready Composition Checklist

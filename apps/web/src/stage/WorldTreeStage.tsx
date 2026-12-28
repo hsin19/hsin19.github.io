@@ -3,11 +3,13 @@ import canopyCutoutImg from "../assets/canopy-cutout.webp";
 import cloudsBankImg from "../assets/clouds-bank.webp";
 import rootMistFgImg from "../assets/root-mist-fg.webp";
 import skyBackdropImg from "../assets/sky-backdrop.webp";
+import skyMoonImg from "../assets/sky-moon.webp";
 import worldGroundBlurImg from "../assets/world-ground-blur.webp";
 import worldGroundImg from "../assets/world-ground.webp";
 import worldTreeImg from "../assets/world-tree.webp";
 import { useMotion } from "../lib/use-motion.ts";
 import { WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
+import SunRays from "./SunRays.tsx";
 import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
 import WorldEffectsLayer from "./WorldEffectsLayer.tsx";
 
@@ -75,6 +77,7 @@ export default function WorldTreeStage() {
 
         // Initial Act 1 multiplane staging.
         gsap.set(".plate-sky", { opacity: 1, scale: 1.08, yPercent: 0 });
+        gsap.set(".cover-sun", { opacity: 1 });
         gsap.set(".canopy-cutout", {
             opacity: 1,
             yPercent: 0,
@@ -150,7 +153,7 @@ export default function WorldTreeStage() {
             .to(".cloud-dive-front", { opacity: 0, ease: "power1.in", duration: 0.22 }, 0.68)
             .to(".cloud-mist-dive", { opacity: 0.52, ease: "power1.inOut", duration: 0.16 }, 0.36)
             .to(".cloud-mist-dive", { opacity: 0, ease: "power1.out", duration: 0.2 }, 0.54)
-            .to(".plate-sky", { opacity: 0, ease: "none", duration: 0.12 }, 0.46)
+            .to([".plate-sky", ".cover-sun"], { opacity: 0, ease: "none", duration: 0.12 }, 0.46)
             .to(".world-camera", { opacity: 1, ease: "none", duration: 0.14 }, 0.46);
 
         // Act 2: Trunk remains practically anchored (only subtle breath) while scrolling through the career timeline.
@@ -572,12 +575,21 @@ export default function WorldTreeStage() {
         >
             {/* Background multiplane rig: Act 1 sky + 16:9-locked single World Tree over Rack-Focus continent */}
             <div className="parallax-back absolute -inset-4">
-                <img
-                    src={skyBackdropImg}
-                    alt=""
-                    fetchPriority="high"
-                    className="plate-sky absolute inset-0 h-full w-full object-cover"
-                />
+                <div className="plate-sky world-frame absolute inset-0 overflow-hidden">
+                    {/* Its left and right ends meet, so two of them side by side drift on forever. */}
+                    <div className="cloud-drift absolute top-1/2 left-0 flex">
+                        <img src={skyBackdropImg} alt="" fetchPriority="high" />
+                        <img src={skyBackdropImg} alt="" />
+                    </div>
+                    {/* The moon stays where it is while the clouds go by. */}
+                    <div className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2">
+                        <img
+                            src={skyMoonImg}
+                            alt=""
+                            className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
+                        />
+                    </div>
+                </div>
                 <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
                     <div className="world-camera relative opacity-0">
                         {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
@@ -632,6 +644,10 @@ export default function WorldTreeStage() {
                     fetchPriority="high"
                     className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full object-cover object-top sm:h-[56vh]"
                 />
+                {/* Over the treetop too, so that it lights up where the rays land. */}
+                <div className="cover-sun absolute inset-0">
+                    <SunRays over="cover" />
+                </div>
                 <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
                 <img
                     src={cloudsBankImg}

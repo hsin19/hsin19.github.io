@@ -122,11 +122,13 @@ function createDraw(
     return (frame) => {
         // Only the part inside the window: up close, most of a region is off screen.
         const rect = canvas.getBoundingClientRect();
+        // Two scales, because the cover stretches its canvas to the shape of the window.
         const scale = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
         const left = Math.max(0, Math.floor(-rect.left * scale));
         const right = Math.min(canvas.width, Math.ceil((window.innerWidth - rect.left) * scale));
-        const top = Math.max(0, Math.floor(-rect.top * scale));
-        const bottom = Math.min(canvas.height, Math.ceil((window.innerHeight - rect.top) * scale));
+        const top = Math.max(0, Math.floor(-rect.top * scaleY));
+        const bottom = Math.min(canvas.height, Math.ceil((window.innerHeight - rect.top) * scaleY));
         gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
         frame(set);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -141,12 +143,15 @@ function createDraw(
 export default function GroundShader({
     id,
     region,
+    resolution = 1,
     fragment,
     textures,
     setup,
 }: {
     id: string;
     region: GroundRegion;
+    /** Pixels of the canvas for each pixel of the region. */
+    resolution?: number;
     fragment: string;
     textures: readonly ShaderTexture[];
     setup: ShaderSetup;
@@ -197,8 +202,8 @@ export default function GroundShader({
     return (
         <canvas
             ref={canvasRef}
-            width={region.w}
-            height={region.h}
+            width={region.w * resolution}
+            height={region.h * resolution}
             data-scene={id}
             className="absolute"
             style={{

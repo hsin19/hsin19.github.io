@@ -89,6 +89,31 @@
     flex-shrink: 0;
 }
 
+/* The clouds behind the cover, blown the same way as its leaves. Each picture covers the frame by itself. */
+.cloud-drift {
+    animation: cloud-drift 240s linear infinite;
+}
+
+.cloud-drift > img {
+    width: max(100cqw, calc(100cqh * 3480 / 2160));
+    max-width: none;
+    aspect-ratio: 3480 / 2160;
+}
+
+/* Side by side, a hairline of background shows between them. */
+.cloud-drift > img + img {
+    margin-left: -1px;
+}
+
+@keyframes cloud-drift {
+    from {
+        transform: translate(calc(-50% + 0.5px), -50%);
+    }
+    to {
+        transform: translate(0, -50%);
+    }
+}
+
 @keyframes signal-pulse {
     0%,
     100% {

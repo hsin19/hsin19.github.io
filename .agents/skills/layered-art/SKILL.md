@@ -54,7 +54,8 @@ Always stop the machine, also when a step fails: it uses up the owner's compute 
 | `harbor-boat.webp`             | small               | The boat that sails; its route is in `WorldEffectsLayer.tsx`.                                                                                                                            |
 | `canopy-cutout.webp`           | 2880 wide           | The treetop on the cover. Paint it on flat sky blue, so that it cuts out cleanly.                                                                                                        |
 | `clouds-bank.webp`             | 2560 wide           | The clouds between the cover and the career list.                                                                                                                                        |
-| `sky-backdrop.webp`            | 3840x2160           | The sky on the cover.                                                                                                                                                                    |
+| `sky-backdrop.webp`            | 3480x2160           | The sky on the cover. It drifts by, so its left and right ends have to meet. No sunbeams (`SunRays.tsx` draws them) and no moon in it.                                                   |
+| `sky-moon.webp`                | 520x520             | The moon, which stays where it is while the clouds go by.                                                                                                                                |
 
 When a landmark moves, so do its numbers in `world-landmarks.ts`, `WorldWater.tsx`, `SpireBeam.tsx` and `WorldEffectsLayer.tsx`. They are in fractions or pixels of the ground.
 
@@ -68,6 +69,7 @@ When a landmark moves, so do its numbers in `world-landmarks.ts`, `WorldWater.ts
 - **The upscale turns soft edges into hard ones.** That is why step 4 comes after it. It can also draw a line around a filled hole; soften that when pasting.
 - **Sky shows blue between leaves and along edges** after cutting out. Remove it by colour, and check the cut-out on both a light and a dark background.
 - **The water map decides what flows.** A rock, a pier or a treetop marked as water gets dragged along. Look at the map laid over the ground.
+- **A picture that repeats needs two things**: a cut between its ends along the path where they differ least, and plain sky of one colour at each height from end to end. Look at the ends next to each other.
 - **Old model files stop loading.** torch 2.16 can no longer open Big-LaMa's.
 
 ## Before showing it

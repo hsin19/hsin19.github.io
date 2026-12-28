@@ -91,7 +91,80 @@ test.describe("motion", () => {
             expect(await readDrawn(), "the spire is far outside this view").not.toContain("spire");
 
             await page.locator('header a[href="#top"]').click();
-            await expect.poll(readDrawn, { timeout: 10_000 }).toEqual([]);
+            await expect.poll(readDrawn, { timeout: 10_000 }).toEqual(["sun-cover"]);
+        });
+
+        test("clouds drift behind the cover without a gap, and the moon stays put", async ({
+            page,
+        }) => {
+            await page.goto("/");
+            const clouds = page.locator(".cloud-drift");
+            const moon = page.locator('img[src*="sky-moon"]');
+            const readMoon = async () => Math.round((await moon.boundingBox())!.x);
+            const moonAt = await readMoon();
+
+            /** The clouds' left and right end, at some point of their way. */
+            const endsAt = (share: number) =>
+                clouds.evaluate((track, at) => {
+                    const [drift] = track.getAnimations();
+                    if (!drift) throw new Error("the clouds stand still");
+                    drift.currentTime = Number(drift.effect!.getComputedTiming().duration) * at;
+                    const { left, right } = track.getBoundingClientRect();
+                    return { left, right };
+                }, share);
+            const { width } = page.viewportSize()!;
+            const start = await endsAt(0);
+            for (const share of [0, 0.5, 0.999]) {
+                const { left, right } = await endsAt(share);
+                expect(left).toBeLessThanOrEqual(0);
+                expect(right).toBeGreaterThanOrEqual(width);
+            }
+            expect((await endsAt(0.5)).left).toBeGreaterThan(start.left + 100);
+            expect(await readMoon()).toBe(moonAt);
+        });
+
+        test("sunlight fills the cover's sky from the top and keeps moving", async ({ page }) => {
+            await page.goto("/");
+            /** How much light there is in cells across the upper left, where the sun is. */
+            const readLight = () =>
+                page
+                    .locator('[data-scene="sun-cover"]')
+                    .evaluate(async (canvas: HTMLCanvasElement) => {
+                        // The canvas can only be read in the frame that drew it.
+                        await new Promise(requestAnimationFrame);
+                        const box = canvas.getBoundingClientRect();
+                        const copy = document.createElement("canvas");
+                        [copy.width, copy.height] = [24, 24];
+                        const context = copy.getContext("2d")!;
+                        const [scaleX, scaleY] = [
+                            canvas.width / box.width,
+                            canvas.height / box.height,
+                        ];
+                        const [width, height] = [window.innerWidth / 2, window.innerHeight / 2];
+                        context.drawImage(
+                            canvas,
+                            -box.x * scaleX,
+                            -box.y * scaleY,
+                            width * scaleX,
+                            height * scaleY,
+                            0,
+                            0,
+                            24,
+                            24,
+                        );
+                        const { data } = context.getImageData(0, 0, 24, 24);
+                        return Array.from({ length: 24 * 24 }, (_, i) => data[i * 4 + 3]!);
+                    });
+            const topRow = async () => Math.max(...(await readLight()).slice(0, 24));
+            await expect.poll(topRow).toBeGreaterThan(60);
+
+            const before = await readLight();
+            await expect
+                .poll(async () => {
+                    const now = await readLight();
+                    return Math.max(...now.map((amount, i) => Math.abs(amount - before[i]!)));
+                })
+                .toBeGreaterThan(20);
         });
 
         test("the spire's light bends through a crystal ball at the pointer, and its core flares up", async ({
@@ -99,6 +172,9 @@ test.describe("motion", () => {
             isMobile,
         }) => {
             test.skip(isMobile, "phones have no pointer to hover with");
+            // Without a graphics card, and with other tests running, a frame can take a good part of a second.
+            test.slow();
+            const { poll } = expect.configure({ timeout: 15_000 });
             await page.goto("/#contact");
             const beam = page.locator('[data-scene="beam"]');
             await expect(beam).toBeInViewport();
@@ -143,22 +219,22 @@ test.describe("motion", () => {
             const straight = async (row: number) => Math.abs((await readRow(row)).lean) <= 4;
 
             // Like any glass ball it turns the light towards its own middle, whichever side it is on.
-            await expect.poll(() => straight(385)).toBe(true);
-            await expect.poll(() => leanAt(385, [28, 455])).toBeGreaterThan(15);
-            await expect.poll(() => leanAt(385, [-28, 455])).toBeLessThan(-15);
+            await poll(() => straight(385)).toBe(true);
+            await poll(() => leanAt(385, [28, 455])).toBeGreaterThan(15);
+            await poll(() => leanAt(385, [-28, 455])).toBeLessThan(-15);
 
             // It follows the pointer in between the prongs.
-            await expect.poll(() => leanAt(490, [9, 565])).toBeGreaterThan(5);
+            await poll(() => leanAt(490, [9, 565])).toBeGreaterThan(5);
 
             // Beside the core, outside the prongs, there is only light when it flares up.
             await page.mouse.move(200, 600);
-            await expect.poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
+            await poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
             await pointAt(-60, 640);
-            await expect.poll(async () => (await readRow(612, 55)).amount).toBeGreaterThan(40);
+            await poll(async () => (await readRow(612, 55)).amount).toBeGreaterThan(40);
 
             await page.mouse.move(200, 600);
-            await expect.poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
-            await expect.poll(() => straight(385)).toBe(true);
+            await poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
+            await poll(() => straight(385)).toBe(true);
         });
     });
 });
