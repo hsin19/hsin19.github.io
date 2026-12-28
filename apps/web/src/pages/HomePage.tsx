@@ -10,58 +10,39 @@ import SceneRail from "../components/home/SceneRail.tsx";
 import TopBar from "../components/home/TopBar.tsx";
 import WorkSection from "../components/home/WorkSection.tsx";
 import { getFonts } from "../lib/browser-apis.ts";
+import {
+    clamp,
+    COVER_RETURN_S,
+    coverBreakaway,
+    EDGE_EPS,
+    type FlipPlan,
+    keyScrollPx,
+    type Move,
+    normalizeWheelPx,
+    type PageStop,
+    resolveCoverRelease,
+    resolveMove,
+} from "../lib/page-scroll.ts";
 import { WORLD_DIVE_EVENT, WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import WorldTreeStage from "../stage/WorldTreeStage.tsx";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-interface PageStop {
-    id: string;
-    /** Scroll positions at which this page fills the screen. They differ when it is taller than the screen. */
-    start: number;
-    end: number;
-}
-
-interface FlipPlan {
-    y: number;
-    duration: number;
-}
-
-type Move =
-    /** The page has more to show in this direction. */
-    | { kind: "scroll"; min: number; max: number }
-    /** Between the cover and the career list, where the canopy follows the visitor's hand. */
-    | { kind: "cover"; min: number; max: number; plan: FlipPlan }
-    | { kind: "flip"; plan: FlipPlan };
-
-/** How far the cover has to be pushed before it opens by itself; anything less settles back. */
-const COVER_BREAKAWAY_PX = 320;
 const COVER_TOUCH_BREAKAWAY_PX = 150;
 /** How long a wheel has to rest before the cover settles back. Longer than the gap between slow notches. */
 const COVER_SETTLE_MS = 700;
-const COVER_RETURN_S = 0.9;
 /** Enough to ignore a finger resting on a trackpad, while any deliberate scroll turns the page. */
 const PAGE_BREAKAWAY_PX = 12;
 const PAGE_CHARGE_MS = 400;
 const PAGE_TOUCH_BREAKAWAY_PX = 56;
 /** Silence window (ms) after arrival before decaying trackpad inertia is considered finished. */
 const INERTIA_SILENCE_MS = 150;
-const EDGE_EPS = 14;
-const ARROW_KEY_PX = 80;
-
-const clamp = (min: number, max: number, value: number) => Math.max(min, Math.min(max, value));
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 /** Eases to a stop from a given starting speed, so taking over from the visitor's hand shows no hitch. */
 const easeFromSpeed = (speed: number) => (t: number) =>
     speed * (t ** 3 - 2 * t ** 2 + t) + t * t * (3 - 2 * t);
-
-function normalizeWheelPx(event: WheelEvent): number {
-    if (event.deltaMode === 1) return event.deltaY * 32;
-    if (event.deltaMode === 2) return event.deltaY * window.innerHeight;
-    return event.deltaY;
-}
 
 /** Collects every ordered full-page stop from Canopy -> Trunk -> Projects Intro -> Realms -> Contact. */
 function collectPageStops(): PageStop[] {
@@ -88,90 +69,6 @@ function collectPageStops(): PageStop[] {
             toStop(el.id || "stop", el),
         ),
     ];
-}
-
-function transitionDuration(from: PageStop, to: PageStop): number {
-    if (from.id === "top" || to.id === "top") return 1.55;
-    if (to.id === "contact" || from.id === "contact") return 1.15;
-    return 0.95;
-}
-
-/** What scrolling in this direction should do from `y`, or null at the very top and bottom of the page. */
-function resolveMove(stops: readonly PageStop[], y: number, direction: number): Move | null {
-    const index = stops.findIndex((stop) => y >= stop.start - EDGE_EPS && y <= stop.end + EDGE_EPS);
-    const current = stops[index];
-    if (current) {
-        const room = direction > 0 ? current.end - y : y - current.start;
-        if (room > EDGE_EPS) return { kind: "scroll", min: current.start, max: current.end };
-    }
-
-    const next = current
-        ? stops[index + direction]
-        : direction > 0
-          ? stops.find((stop) => stop.start > y)
-          : stops.findLast((stop) => stop.end < y);
-    if (!next) return null;
-    const from = current ?? next;
-    const plan = {
-        y: direction > 0 ? next.start : next.end,
-        duration: transitionDuration(from, next),
-    };
-
-    const [cover, path] = stops;
-    if (cover && path && y >= cover.end - EDGE_EPS && y <= path.start + EDGE_EPS) {
-        const crossing = { y: plan.y, duration: transitionDuration(cover, path) };
-        return { kind: "cover", min: cover.end, max: path.start, plan: crossing };
-    }
-    return { kind: "flip", plan };
-}
-
-/** Where the cover comes to rest once the visitor lets go of it at `y`. */
-function resolveCoverRelease(
-    move: Extract<Move, { kind: "cover" }>,
-    y: number,
-    direction: number,
-    breakaway: number,
-): { opens: boolean; plan: FlipPlan } {
-    const pushed = direction > 0 ? y - move.min : move.max - y;
-    const span = Math.max(1, move.max - move.min);
-    const remaining = Math.abs(move.plan.y - y);
-    if (pushed >= breakaway) {
-        // Reversing after a short nudge only has a short way back, so stay unlocked and settle quickly.
-        if (remaining < breakaway) {
-            const duration = clamp(0.35, COVER_RETURN_S, (remaining / breakaway) * COVER_RETURN_S);
-            return { opens: false, plan: { y: move.plan.y, duration } };
-        }
-        const duration = clamp(0.45, move.plan.duration, (remaining / span) * move.plan.duration);
-        return { opens: true, plan: { y: move.plan.y, duration } };
-    }
-    const origin = direction > 0 ? move.min : move.max;
-    return { opens: false, plan: { y: origin, duration: COVER_RETURN_S } };
-}
-
-const coverBreakaway = () => Math.min(COVER_BREAKAWAY_PX, window.innerHeight * 0.36);
-
-/** Distance a key press scrolls, signed by direction, or null when the key does not scroll here. */
-function keyScrollPx(event: KeyboardEvent): number | null {
-    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return null;
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest("input, textarea, select, [contenteditable]")) return null;
-    const screen = window.innerHeight * 0.85;
-    switch (event.key) {
-        case "ArrowDown":
-            return ARROW_KEY_PX;
-        case "ArrowUp":
-            return -ARROW_KEY_PX;
-        case "PageDown":
-            return screen;
-        case "PageUp":
-            return -screen;
-        case " ":
-            // Space presses a focused button.
-            if (target?.closest("button, summary")) return null;
-            return event.shiftKey ? -screen : screen;
-        default:
-            return null;
-    }
 }
 
 interface TouchGesture {

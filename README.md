@@ -4,16 +4,17 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 
 ## Workspace
 
-| Path                                                | Purpose                                                                                                                                                                                |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/content/`](packages/content/)            | `@hsin19/content` — Language-agnostic JSON data, SVG icons, and schema validator                                                                                                       |
-| [`apps/web/`](apps/web/)                            | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` home, `/admin` private admin page)                                                              |
-| [`apps/worker/`](apps/worker/)                      | `@hsin19/worker` — Cloudflare Worker (Hono) API for `/api/*`: Cloudflare Access JWT verification, GitHub dev overview, Grafana telemetry and Loki logs, and optional KV workspace sync |
-| [`apps/resume/`](apps/resume/)                      | `@hsin19/resume` — PDF resume typeset with Typst from `packages/content`, published at `/eric-yeh-resume.pdf`                                                                          |
-| [`apps/pages-redirect/`](apps/pages-redirect/)      | Static HTML redirect published to GitHub Pages (`hsin19.github.io` → `hsin19.com`)                                                                                                     |
-| [`tests/`](tests/)                                  | Behavior-oriented Vitest checks (content catalog invariants, PDF resume, Worker API & auth, repository hygiene)                                                                        |
-| [`e2e/`](e2e/)                                      | Behavior-oriented Playwright tests against the built SPA (`home`, `portal`, `admin`)                                                                                                   |
-| [`.github/workflows/`](.github/workflows/README.md) | CI checks, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                                                                               |
+| Path                                                 | Purpose                                                                                                                                                                                |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/content/`](packages/content/)             | `@hsin19/content` — Language-agnostic JSON data, SVG icons, and schema validator                                                                                                       |
+| [`apps/web/`](apps/web/)                             | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` home, `/admin` private admin page)                                                              |
+| [`apps/worker/`](apps/worker/)                       | `@hsin19/worker` — Cloudflare Worker (Hono) API for `/api/*`: Cloudflare Access JWT verification, GitHub dev overview, Grafana telemetry and Loki logs, and optional KV workspace sync |
+| [`apps/resume/`](apps/resume/)                       | `@hsin19/resume` — PDF resume typeset with Typst from `packages/content`, published at `/eric-yeh-resume.pdf`                                                                          |
+| [`apps/pages-redirect/`](apps/pages-redirect/)       | Static HTML redirect published to GitHub Pages (`hsin19.github.io` → `hsin19.com`)                                                                                                     |
+| [`tests/`](tests/)                                   | Vitest checks of what is not the page: content catalog, PDF resume, Worker API and auth, repository hygiene                                                                            |
+| [`apps/web/src/app-tests/`](apps/web/src/app-tests/) | Vitest tests of the whole app in happy-dom over a fake network: admin page, portal, home, scrolling rules                                                                              |
+| [`e2e/`](e2e/)                                       | Playwright tests of the main scenarios that need a real browser and the built site                                                                                                     |
+| [`.github/workflows/`](.github/workflows/README.md)  | CI checks, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                                                                               |
 
 ## Development
 
@@ -21,8 +22,8 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 pnpm install
 pnpm dev             # Start Vite + Cloudflare Worker on one origin (http://localhost:6476)
 pnpm resume          # Build only the PDF resume, into apps/resume/dist
-pnpm test            # Run Vitest content, resume, Worker API, and repo convention tests
-pnpm run test:e2e    # Run Playwright sociable E2E tests against the built app
+pnpm test            # Run every Vitest test: the app in happy-dom, content, resume, Worker API, and repo conventions
+pnpm run test:e2e    # Run the Playwright tests against the built site
 pnpm run fix         # Repair what the checks can repair
 pnpm run check:slim  # After every change: format, lint + typecheck, shared checks, content, tests, build, deploy dry-run; changes no file
 pnpm run check       # Before a pull request: that and E2E, which is everything CI runs
