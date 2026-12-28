@@ -185,6 +185,62 @@ test.describe("motion", () => {
                 .toBeGreaterThan(20);
         });
 
+        test("sunlight stays put when the pointer sways the camera", async ({ page, isMobile }) => {
+            test.skip(isMobile, "phones have no pointer to sway it with");
+            /** Light along a line near the top of the window, every 4px. Up there the sun's own sweep hardly shows. */
+            const readLine = (sun: Locator) =>
+                sun.evaluate(async (canvas: HTMLCanvasElement) => {
+                    // The canvas can only be read in the frame that drew it.
+                    await new Promise(requestAnimationFrame);
+                    const box = canvas.getBoundingClientRect();
+                    const copy = document.createElement("canvas");
+                    [copy.width, copy.height] = [canvas.width, canvas.height];
+                    const context = copy.getContext("2d")!;
+                    context.drawImage(canvas, 0, 0);
+                    const { data } = context.getImageData(0, 0, copy.width, copy.height);
+                    const row = Math.round(((60 - box.y) / box.height) * copy.height);
+                    return Array.from({ length: 180 }, (_, i) => {
+                        const column = Math.round(((i * 4 - box.x) / box.width) * copy.width);
+                        return data[(row * copy.width + column) * 4 + 3]!;
+                    });
+                });
+            /** How many pixels the light has moved between two readings: the shift at which they agree best. */
+            const shiftBetween = (before: number[], after: number[]) => {
+                const errorAt = (shift: number) => {
+                    let sum = 0;
+                    for (let i = 20; i < 160; i += 1) sum += (after[i + shift]! - before[i]!) ** 2;
+                    return sum;
+                };
+                const shifts = Array.from({ length: 41 }, (_, i) => i - 20);
+                return (
+                    4 *
+                    shifts.reduce((best, shift) => (errorAt(shift) < errorAt(best) ? shift : best))
+                );
+            };
+
+            await page.goto("/");
+            const sun = page.locator('[data-scene="sun-cover"]');
+            const sky = page.locator(".plate-sky");
+            const readSky = async () => (await sky.boundingBox())!.x;
+            await expect.poll(async () => Math.max(...(await readLine(sun)))).toBeGreaterThan(60);
+            const center = await readSky();
+            /** Holds the pointer at one side until the camera has swayed all the way, which shows in the sky. */
+            const swayTo = async (x: number) => {
+                await expect
+                    .poll(async () => {
+                        await page.mouse.move(x, 450);
+                        return ((await readSky()) - center) * (x < 720 ? 1 : -1);
+                    })
+                    .toBeGreaterThan(8.5);
+                await page.waitForTimeout(300);
+            };
+            await swayTo(5);
+            const light = await readLine(sun);
+            await swayTo(1435);
+            // The sun's own sweep takes a few pixels meanwhile; swaying along took 48.
+            expect(Math.abs(shiftBetween(light, await readLine(sun)))).toBeLessThanOrEqual(20);
+        });
+
         test("the spire's light bends through a crystal ball at the pointer, and its core flares up", async ({
             page,
             isMobile,

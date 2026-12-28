@@ -21,6 +21,7 @@ varying vec2 uv;
 uniform float time;
 uniform float aspect;
 uniform float strength;
+uniform vec2 sway; // how far the camera has swayed
 
 // Outside the picture, above its upper left corner. In picture heights.
 const vec2 SUN = vec2(-0.02, -0.25);
@@ -35,7 +36,7 @@ float noise(float x) {
 }
 
 void main() {
-    vec2 q = vec2(uv.x * aspect, uv.y) - SUN;
+    vec2 q = vec2(uv.x * aspect, uv.y) + sway - SUN;
     float far = length(q);
     // 0 is straight down, more is further right.
     float angle = atan(q.x, q.y);
@@ -71,6 +72,12 @@ const shine =
             set("time", timeSec);
             set("aspect", width / height);
             set("strength", strength);
+            // The pointer sways the whole rig the canvas is in, but the sun is too far away to move with it.
+            const rig = canvas.closest(".parallax-back, .parallax-front");
+            const { e: x, f: y } = new DOMMatrixReadOnly(
+                rig ? getComputedStyle(rig).transform : "",
+            );
+            set("sway", x / height, y / height);
         },
     });
 
