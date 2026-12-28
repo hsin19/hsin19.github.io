@@ -20,14 +20,18 @@ const noModuleMocks = ["mock", "doMock"].map((property) => ({
     object: "vi",
     property,
     message:
-        "Test through the real modules: pass a fake at the edge (see createApp({ fetchImpl }) in tests/worker-api.test.ts) or cover it in e2e/.",
+        "Test through the real modules: pass a fake at the edge (see createApp({ fetchImpl }) in tests/worker-api.test.ts) or mount the app over a fake network (apps/web/src/app-tests/harness.tsx).",
 }));
 
 // Formatting, linting, tests, and the pre-commit hook for the whole workspace. The site itself builds from apps/web/vite.config.ts.
 export default defineConfig({
     test: {
-        environment: "node",
-        include: ["tests/**/*.test.ts"],
+        projects: [
+            {
+                test: { name: "node", environment: "node", include: ["tests/**/*.test.ts"] },
+            },
+            "apps/web/vitest.config.ts",
+        ],
     },
     fmt: { ...fmt, ignorePatterns: ["e2e/playwright-report/**", "e2e/test-results/**"] },
     lint: {
@@ -81,7 +85,7 @@ export default defineConfig({
         overrides: [
             ...lint.overrides,
             {
-                files: ["apps/web/src/services/**", "e2e/**"],
+                files: ["apps/web/src/services/**", "apps/web/src/app-tests/**", "e2e/**"],
                 rules: {
                     "no-restricted-globals": "off",
                     "no-restricted-properties": ["error", ...noManualMemoProperty],
@@ -107,8 +111,9 @@ export default defineConfig({
                 rules: { "site/no-hardcoded-copy": "error" },
             },
             {
-                // Messages of the private admin tool describe its own state; they are not site copy.
+                // Messages of the private admin tool describe its own state; they are not site copy. Tests quote what they expect.
                 files: [
+                    "apps/web/src/app-tests/**",
                     "apps/web/src/components/admin/**",
                     "apps/web/src/pages/AdminPage.tsx",
                     "apps/web/src/services/**",

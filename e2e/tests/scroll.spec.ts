@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Scrolling only differs from the browser's own for visitors who accept motion.
+// Needs a real browser: layout and scrolling. The rules, such as how far to push and where to stop, are covered in
+// apps/web/src/app-tests/page-scroll.test.ts. Scrolling only differs from the browser's own for visitors who accept motion.
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
 const NOTCH_PX = 100;
@@ -73,72 +74,7 @@ async function dragFinger(page: Page, distance: number) {
     await session.detach();
 }
 
-test.describe("scrolling the home page with a wheel or keyboard", () => {
-    test.skip(({ isMobile }) => isMobile, "phones have neither");
-
-    test("a nudge on the cover lifts the canopy behind a still name, then settles back", async ({
-        page,
-    }) => {
-        await openHome(page);
-        const name = page.getByRole("heading", { level: 1 });
-        const canopy = page.locator(".canopy-cutout");
-        const nameBefore = (await name.boundingBox())!.y;
-        const canopyBefore = (await canopy.boundingBox())!.y;
-
-        await page.mouse.wheel(0, NOTCH_PX);
-        await expect
-            .poll(async () => canopyBefore - (await canopy.boundingBox())!.y, {
-                message: "the canopy should answer the first notch",
-            })
-            .toBeGreaterThan(25);
-        expect(Math.abs((await name.boundingBox())!.y - nameBefore)).toBeLessThan(2);
-        const nameOpacity = await name.evaluate((element) => {
-            let opacity = 1;
-            for (let node: Element | null = element; node; node = node.parentElement) {
-                opacity *= Number(getComputedStyle(node).opacity);
-            }
-            return opacity;
-        });
-        expect(nameOpacity, "the name should stay fully visible").toBe(1);
-
-        await expectParkedOn(page, "top");
-    });
-
-    test("the cover opens for a second push while it is still settling back", async ({ page }) => {
-        await openHome(page);
-        const scrollY = () => page.evaluate(() => window.scrollY);
-        await page.mouse.wheel(0, NOTCH_PX * 2);
-        await expect.poll(scrollY).toBeGreaterThan(NOTCH_PX * 1.8);
-        await expect.poll(scrollY, { intervals: [16] }).toBeLessThan(NOTCH_PX * 1.5);
-        await page.mouse.wheel(0, NOTCH_PX * 5);
-        await expectParkedOn(page, "path");
-    });
-
-    test("reversing after a short cover nudge stays unlocked", async ({ page }) => {
-        await openHome(page);
-        const scrollY = () => page.evaluate(() => window.scrollY);
-        await page.mouse.wheel(0, NOTCH_PX * 2.5);
-        await expect.poll(scrollY).toBeGreaterThan(NOTCH_PX * 2.2);
-
-        // Pull back up slightly: should NOT lock into a 1.55s glide back to 0.
-        await page.mouse.wheel(0, -NOTCH_PX);
-        await page.waitForTimeout(250);
-        // Pushing down right away should still work immediately instead of being swallowed by a locked glide.
-        await page.mouse.wheel(0, NOTCH_PX * 5);
-        await expectParkedOn(page, "path");
-    });
-
-    test("a section link still works right after a nudge on the cover", async ({ page }) => {
-        await openHome(page);
-        await page.mouse.wheel(0, NOTCH_PX);
-        await page.waitForTimeout(150);
-        await page
-            .getByRole("navigation", { name: "Sections" })
-            .getByRole("button", { name: "Contact" })
-            .click();
-        await expectParkedOn(page, "contact");
-    });
-
+test.describe("scrolling the home page with a wheel", () => {
     test("slow wheel notches open the cover and then turn one page each", async ({ page }) => {
         await openHome(page);
         await scrollSlowly(page, 5);
@@ -149,62 +85,6 @@ test.describe("scrolling the home page with a wheel or keyboard", () => {
         await expectParkedOn(page, "realm-show-me-way");
         await page.mouse.wheel(0, -NOTCH_PX);
         await expectParkedOn(page, "work-intro");
-    });
-
-    test("a hard scroll down the career list stops at its end instead of skipping it", async ({
-        page,
-    }) => {
-        await openHome(page);
-        await goTo(page, "path");
-        // Sent together, because a slow test machine would otherwise pause long enough to make it several scrolls.
-        await Promise.all(Array.from({ length: 12 }, () => page.mouse.wheel(0, NOTCH_PX * 2)));
-        const oldest = page.locator(".path-entry").last();
-        await expect(oldest).toBeInViewport({ ratio: 1 });
-        await page.waitForTimeout(1500);
-        await expect(oldest).toBeInViewport({ ratio: 1 });
-    });
-
-    test("arrow keys leave the cover, walk through the career list, and turn pages", async ({
-        page,
-    }) => {
-        await openHome(page);
-        await page.keyboard.press("ArrowDown");
-        await expectParkedOn(page, "path");
-
-        const oldest = page.locator(".path-entry").last();
-        await expect(async () => {
-            await page.keyboard.press("ArrowDown");
-            await page.waitForTimeout(250);
-            await expect(oldest).toBeInViewport({ ratio: 1, timeout: 50 });
-        }).toPass({ timeout: 10_000 });
-
-        await goTo(page, "work-intro");
-        await page.keyboard.press("ArrowDown");
-        await expectParkedOn(page, "realm-show-me-way");
-        await page.keyboard.press("ArrowUp");
-        await expectParkedOn(page, "work-intro");
-    });
-
-    test("Space presses the focused button, and pages through the career list otherwise", async ({
-        page,
-    }) => {
-        await openHome(page);
-        await goTo(page, "realm-show-me-way");
-        const inspect = page.locator("#realm-show-me-way").getByRole("button", { name: "Inspect" });
-        await inspect.focus();
-        await page.keyboard.press("Space");
-        await expect(page.getByRole("dialog", { name: "Show Me Way" })).toBeVisible();
-        await page.keyboard.press("Escape");
-        await inspect.blur();
-        await expectParkedOn(page, "realm-show-me-way");
-
-        await goTo(page, "path");
-        const oldest = page.locator(".path-entry").last();
-        await expect(async () => {
-            await page.keyboard.press("Space");
-            await page.waitForTimeout(900);
-            await expect(oldest).toBeInViewport({ ratio: 1, timeout: 50 });
-        }).toPass({ timeout: 8000 });
     });
 });
 
