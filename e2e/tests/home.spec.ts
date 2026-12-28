@@ -81,6 +81,34 @@ test.describe("home page", () => {
         expect(errors).toEqual([]);
     });
 
+    test("browser finds the icons the page names for its tab and the iOS home screen", async ({
+        page,
+    }) => {
+        await page.goto("/");
+        const icons = await page
+            .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+            .evaluateAll((links: HTMLLinkElement[]) =>
+                Promise.all(
+                    links.map(async (link) => {
+                        const image = new Image();
+                        image.src = link.href;
+                        await image.decode();
+                        const size = `${image.naturalWidth}x${image.naturalHeight}`;
+                        const promised = link.getAttribute("sizes");
+                        return {
+                            rel: link.rel,
+                            asPromised: promised === "any" || promised === size,
+                        };
+                    }),
+                ),
+            );
+        expect(icons).toEqual([
+            { rel: "icon", asPromised: true },
+            { rel: "icon", asPromised: true },
+            { rel: "apple-touch-icon", asPromised: true },
+        ]);
+    });
+
     test("visitor downloads the PDF resume from the hero and the contact section", async ({
         page,
     }) => {

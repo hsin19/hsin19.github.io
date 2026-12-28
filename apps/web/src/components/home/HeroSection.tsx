@@ -55,7 +55,7 @@ export default function HeroSection() {
                     <div className="my-auto flex flex-col items-center py-6 sm:py-8">
                         <div className="cover-title flex flex-col items-center">
                             <div className="hero-stagger mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-sky-deep/40 shadow-[0_18px_48px_rgba(4,16,28,0.42)] backdrop-blur-md sm:h-20 sm:w-20">
-                                <CrestMark variant="white" className="h-10 w-10 sm:h-12 sm:w-12" />
+                                <CrestMark className="h-10 w-10 text-white sm:h-12 sm:w-12" />
                             </div>
 
                             <div className="hero-stagger">

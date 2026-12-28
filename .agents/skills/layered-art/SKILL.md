@@ -79,5 +79,5 @@ When a landmark moves, so do its numbers in `world-landmarks.ts`, `WorldWater.ts
 
 `pnpm run check` passes with a wrong picture, so look for yourself: every page at desktop and phone size, and the changed spot at the closest zoom (2.25x). Then show the owner before and after next to each other.
 
-- `pnpm dev` uses port 6476 and stops if that is taken, usually by the owner's own. In `apps/web`, `pnpm exec vp dev --port <other>` starts a second one.
+- `pnpm dev` uses port 6476 and stops if that is taken, usually by the owner's own. In `apps/web`, `pnpm exec vp dev --port <other> --bypass-lock` starts a second one.
 - For a screenshot of one place, open its address afresh, such as `/#realm-show-me-way`. Jumping there by script leaves the camera behind.
