@@ -24,14 +24,14 @@ export default function TopBar() {
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
                 <a
                     href="#top"
-                    className="world-glass-soft pointer-events-auto group inline-flex items-center gap-2.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs font-medium tracking-[0.16em] text-white uppercase transition-colors hover:border-white/45"
+                    className="pointer-events-auto group inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.18em] text-white uppercase transition-opacity hover:opacity-90"
                 >
                     <CrestMark
                         variant="white"
-                        className="h-4 w-4 transition-transform duration-300 group-hover:scale-105"
+                        className="h-7 w-7 drop-shadow-[0_2px_10px_rgba(6,24,40,0.65)] transition-transform duration-300 group-hover:scale-105"
                         decorative
                     />
-                    <span>{profile.handle}</span>
+                    <span className="hero-text-shadow">{profile.handle}</span>
                 </a>
 
                 <div className="pointer-events-auto flex items-center gap-2">
