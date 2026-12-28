@@ -94,7 +94,7 @@ test.describe("motion", () => {
             await expect.poll(readDrawn, { timeout: 10_000 }).toEqual([]);
         });
 
-        test("the spire's beam bends through a crystal ball at the pointer and is whole again when it leaves", async ({
+        test("the spire's light bends through a crystal ball at the pointer, and its core flares up", async ({
             page,
             isMobile,
         }) => {
@@ -103,48 +103,62 @@ test.describe("motion", () => {
             const beam = page.locator('[data-scene="beam"]');
             await expect(beam).toBeInViewport();
 
-            /** Where to hold the ball, and how far the light has moved aside just above it. */
-            const measure = () =>
-                beam.evaluate(async (canvas: HTMLCanvasElement) => {
-                    // The canvas can only be read in the frame that drew it.
-                    await new Promise(requestAnimationFrame);
-                    const box = canvas.getBoundingClientRect();
-                    const y = box.y + box.height * 0.65;
-                    const row = Math.round((y - 30 - box.y) * (canvas.height / box.height));
-                    const copy = document.createElement("canvas");
-                    copy.width = canvas.width;
-                    copy.height = 1;
-                    const context = copy.getContext("2d")!;
-                    context.drawImage(canvas, 0, -row);
-                    const { data } = context.getImageData(0, 0, copy.width, 1);
-                    let light = 0;
-                    let moment = 0;
-                    for (let x = 0; x < copy.width; x += 1) {
-                        const amount = data[x * 4 + 3]!;
-                        light += amount;
-                        moment += amount * (x + 0.5 - copy.width / 2);
-                    }
-                    const lean = (moment / light) * (box.width / canvas.width);
-                    return { straightX: box.x + box.width / 2, y, lean };
-                });
-            const lean = async () => (await measure()).lean;
-            const straight = async () => Math.abs(await lean()) <= 3;
-
-            /** The scene drifts with the pointer, so aims again each time. */
-            const leanWithPointerAt = async (offset: number) => {
-                const { straightX, y } = await measure();
-                await page.mouse.move(straightX + offset, y);
-                return lean();
+            /** Light in one row of the canvas: how far it has moved aside, and how much there is `aside` of the middle. */
+            const readRow = (row: number, aside = 0) =>
+                beam.evaluate(
+                    async (canvas: HTMLCanvasElement, at) => {
+                        // The canvas can only be read in the frame that drew it.
+                        await new Promise(requestAnimationFrame);
+                        const copy = document.createElement("canvas");
+                        copy.width = canvas.width;
+                        copy.height = 1;
+                        const context = copy.getContext("2d")!;
+                        context.drawImage(canvas, 0, -at.row);
+                        const { data } = context.getImageData(0, 0, copy.width, 1);
+                        const middle = copy.width / 2;
+                        let light = 0;
+                        let moment = 0;
+                        for (let x = 0; x < copy.width; x += 1) {
+                            const amount = data[x * 4 + 3]!;
+                            light += amount;
+                            moment += amount * (x + 0.5 - middle);
+                        }
+                        return { lean: moment / light, amount: data[(middle + at.aside) * 4 + 3]! };
+                    },
+                    { row, aside },
+                );
+            /** The scene drifts with the pointer, so this aims again each time. Everything is in pixels of the canvas. */
+            const pointAt = async (aside: number, row: number) => {
+                const [box, width] = await Promise.all([
+                    beam.boundingBox(),
+                    beam.evaluate((canvas: HTMLCanvasElement) => canvas.width),
+                ]);
+                const scale = box!.width / width;
+                await page.mouse.move(box!.x + (width / 2 + aside) * scale, box!.y + row * scale);
             };
+            const leanAt = async (row: number, pointer: [aside: number, row: number]) => {
+                await pointAt(...pointer);
+                return (await readRow(row)).lean;
+            };
+            const straight = async (row: number) => Math.abs((await readRow(row)).lean) <= 4;
 
-            await expect.poll(straight).toBe(true);
             // Like any glass ball it turns the light towards its own middle, whichever side it is on.
-            await expect.poll(() => leanWithPointerAt(12)).toBeGreaterThan(8);
-            await expect.poll(() => leanWithPointerAt(-12)).toBeLessThan(-8);
-            await expect.poll(async () => Math.abs(await leanWithPointerAt(0))).toBeLessThan(4);
-            await leanWithPointerAt(-12);
+            await expect.poll(() => straight(385)).toBe(true);
+            await expect.poll(() => leanAt(385, [28, 455])).toBeGreaterThan(15);
+            await expect.poll(() => leanAt(385, [-28, 455])).toBeLessThan(-15);
+
+            // It follows the pointer in between the prongs.
+            await expect.poll(() => leanAt(490, [9, 565])).toBeGreaterThan(5);
+
+            // Beside the core, outside the prongs, there is only light when it flares up.
             await page.mouse.move(200, 600);
-            await expect.poll(straight).toBe(true);
+            await expect.poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
+            await pointAt(-60, 640);
+            await expect.poll(async () => (await readRow(612, 55)).amount).toBeGreaterThan(40);
+
+            await page.mouse.move(200, 600);
+            await expect.poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
+            await expect.poll(() => straight(385)).toBe(true);
         });
     });
 });
