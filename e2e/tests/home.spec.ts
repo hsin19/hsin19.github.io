@@ -81,6 +81,26 @@ test.describe("home page", () => {
         expect(errors).toEqual([]);
     });
 
+    test("browser finds every tab icon the page names", async ({ page }) => {
+        await page.goto("/");
+        const icons = await page
+            .locator('link[rel="icon"]')
+            .evaluateAll((links: HTMLLinkElement[]) =>
+                Promise.all(
+                    links.map(async ({ href, type }) => {
+                        const image = new Image();
+                        image.src = href;
+                        await image.decode();
+                        return { type, square: image.naturalWidth === image.naturalHeight };
+                    }),
+                ),
+            );
+        expect(icons).toEqual([
+            { type: "image/png", square: true },
+            { type: "image/svg+xml", square: true },
+        ]);
+    });
+
     test("visitor downloads the PDF resume from the hero and the contact section", async ({
         page,
     }) => {

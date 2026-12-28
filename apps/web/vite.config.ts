@@ -3,6 +3,7 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { faviconPng } from "./vite-plugin-favicon.ts";
 import { resumePdf } from "./vite-plugin-resume.ts";
 
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
         babel({
             presets: [reactCompilerPreset()],
         }),
+        faviconPng(),
         resumePdf(),
         // Runs the Cloudflare Worker (with ASSETS binding) inside Vite dev/preview/build on one origin.
         cloudflare(),

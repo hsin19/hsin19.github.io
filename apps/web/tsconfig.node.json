@@ -18,5 +18,10 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["cloudflare.config.ts", "vite.config.ts", "vite-plugin-resume.ts"]
+  "include": [
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    "vite-plugin-favicon.ts",
+    "vite-plugin-resume.ts"
+  ]
 }
