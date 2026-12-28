@@ -1,0 +1,204 @@
+import { useEffect, useRef } from "react";
+import { runEffectLoop } from "./effect-loop.ts";
+
+/** Pixel size of world-ground.webp; regions are in these pixels. */
+const GROUND_W = 3840;
+const GROUND_H = 2160;
+
+export interface GroundRegion {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
+export interface ShaderTexture {
+    /** Name of the sampler in the fragment shader. */
+    name: string;
+    load: (region: GroundRegion) => Promise<ImageBitmap>;
+    repeat?: boolean;
+}
+
+type SetUniform = (name: string, ...values: number[]) => void;
+
+/** Runs once per canvas; `frame` sets this frame's uniforms and `dispose` undoes what the setup did. */
+export type ShaderSetup = (
+    canvas: HTMLCanvasElement,
+    region: GroundRegion,
+) => { frame: (timeSec: number, set: SetUniform) => void; dispose?: () => void };
+
+const VERTEX = `
+attribute vec2 corner;
+varying vec2 uv;
+void main() {
+    uv = vec2(corner.x, 1.0 - corner.y);
+    gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+function createProgram(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
+    const program = gl.createProgram();
+    for (const [type, source] of [
+        [gl.VERTEX_SHADER, VERTEX],
+        [gl.FRAGMENT_SHADER, fragment],
+    ] as const) {
+        const shader = gl.createShader(type);
+        if (!shader) return null;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+    // A lost context also ends up here, and then the still painting underneath is enough.
+    if (!gl.isContextLost()) console.error(gl.getProgramInfoLog(program));
+    return null;
+}
+
+/** Cuts a region out of a picture that covers the whole ground at `scale` times its size. */
+export async function loadGroundCrop(
+    src: string,
+    { x, y, w, h }: GroundRegion,
+    scale = 1,
+): Promise<ImageBitmap> {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return createImageBitmap(image, x * scale, y * scale, w * scale, h * scale, {
+        // Keeps the file's own numbers, for maps as well as for colours that have to match the painting.
+        premultiplyAlpha: "none",
+        colorSpaceConversion: "none",
+    });
+}
+
+/** Uploads everything once and returns the per-frame draw, or null when WebGL can't run it. */
+function createDraw(
+    canvas: HTMLCanvasElement,
+    region: GroundRegion,
+    fragment: string,
+    textures: readonly { name: string; image: ImageBitmap; repeat?: boolean }[],
+): ((frame: (set: SetUniform) => void) => void) | null {
+    const gl = canvas.getContext("webgl", { antialias: false, depth: false });
+    if (!gl) return null;
+    const program = createProgram(gl, fragment);
+    if (!program) return null;
+    gl.useProgram(program);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const corner = gl.getAttribLocation(program, "corner");
+    gl.enableVertexAttribArray(corner);
+    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+
+    for (const [unit, { name, image, repeat }] of textures.entries()) {
+        const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.uniform1i(gl.getUniformLocation(program, name), unit);
+    }
+    gl.uniform2f(gl.getUniformLocation(program, "size"), region.w, region.h);
+    gl.enable(gl.SCISSOR_TEST);
+
+    const locations = new Map<string, WebGLUniformLocation | null>();
+    const set: SetUniform = (name, ...values) => {
+        if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
+        const location = locations.get(name) ?? null;
+        if (values.length === 1) gl.uniform1fv(location, values);
+        else if (values.length === 2) gl.uniform2fv(location, values);
+        else gl.uniform3fv(location, values);
+    };
+
+    return (frame) => {
+        // Only the part inside the window: up close, most of a region is off screen.
+        const rect = canvas.getBoundingClientRect();
+        const scale = canvas.width / rect.width;
+        const left = Math.max(0, Math.floor(-rect.left * scale));
+        const right = Math.min(canvas.width, Math.ceil((window.innerWidth - rect.left) * scale));
+        const top = Math.max(0, Math.floor(-rect.top * scale));
+        const bottom = Math.min(canvas.height, Math.ceil((window.innerHeight - rect.top) * scale));
+        gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
+        frame(set);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+}
+
+/**
+ * Lays a fragment shader over one region of world-ground.webp. The shader gets `uv` (0..1, y down), `size` (region
+ * pixels), and whatever `textures` and `setup` add, and outputs premultiplied colour. Where it outputs nothing, or
+ * where WebGL is missing, the still painting shows. Every prop has to keep its identity.
+ */
+export default function GroundShader({
+    id,
+    region,
+    fragment,
+    textures,
+    setup,
+}: {
+    id: string;
+    region: GroundRegion;
+    fragment: string;
+    textures: readonly ShaderTexture[];
+    setup: ShaderSetup;
+}) {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const { frame, dispose } = setup(canvas, region);
+        let stop = () => {};
+        let cancelled = false;
+
+        const start = async () => {
+            const loaded = await Promise.all(
+                textures.map(async ({ name, load, repeat }) => ({
+                    name,
+                    repeat,
+                    image: await load(region),
+                })),
+            );
+            const draw = cancelled ? null : createDraw(canvas, region, fragment, loaded);
+            for (const { image } of loaded) image.close();
+            if (draw) {
+                stop = runEffectLoop(canvas, (timeSec) => draw((set) => frame(timeSec, set)));
+            }
+        };
+        const run = () => {
+            start().catch((error: unknown) => console.error(`${id} stays still:`, error));
+        };
+        const onLost = (event: Event) => {
+            // Without this the browser never hands the context back.
+            event.preventDefault();
+            stop();
+        };
+        run();
+        canvas.addEventListener("webglcontextlost", onLost);
+        canvas.addEventListener("webglcontextrestored", run);
+        return () => {
+            cancelled = true;
+            stop();
+            dispose?.();
+            canvas.removeEventListener("webglcontextlost", onLost);
+            canvas.removeEventListener("webglcontextrestored", run);
+        };
+    }, [id, region, fragment, textures, setup]);
+
+    return (
+        <canvas
+            ref={canvasRef}
+            width={region.w}
+            height={region.h}
+            data-scene={id}
+            className="absolute"
+            style={{
+                left: `${(region.x / GROUND_W) * 100}%`,
+                top: `${(region.y / GROUND_H) * 100}%`,
+                width: `${(region.w / GROUND_W) * 100}%`,
+                height: `${(region.h / GROUND_H) * 100}%`,
+            }}
+        />
+    );
+}

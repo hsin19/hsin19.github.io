@@ -597,7 +597,7 @@ export default function WorldTreeStage() {
                             data-world-effects="ground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            <WorldEffectsLayer layer="ground" className="h-full w-full" />
+                            <WorldEffectsLayer layer="ground" />
                         </div>
                         {/* Grounding contact shadow directly beneath the World Tree roots */}
                         <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
@@ -618,7 +618,7 @@ export default function WorldTreeStage() {
                             data-world-effects="foreground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            <WorldEffectsLayer layer="foreground" className="h-full w-full" />
+                            <WorldEffectsLayer layer="foreground" />
                         </div>
                     </div>
                 </div>
