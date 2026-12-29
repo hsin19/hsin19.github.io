@@ -127,6 +127,16 @@
     );
 }
 
+/* Centered radial darkening behind open-panorama contact copy without dimming the surrounding landscape. */
+.section-scrim-center {
+    background: radial-gradient(
+        ellipse 50% 50% at 50% 50%,
+        rgba(6, 18, 30, 0.36) 0%,
+        rgba(6, 18, 30, 0.2) 50%,
+        transparent 100%
+    );
+}
+
 /* Locks the 16:9 ground continent and standalone World Tree cutout together pixel-for-pixel across every aspect ratio. */
 .world-frame {
     container-type: size;
