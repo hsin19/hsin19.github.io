@@ -4,6 +4,29 @@ import { expect, type Page, test } from "@playwright/test";
 // Needs a real browser: layout, and the files as they are built and served. What a click does is tested in
 // apps/web/src/app-tests.
 
+/** What the visitor sees on average: "dark", the blue "sky" of the cover, or the "haze" the world comes out of. */
+async function backdrop(page: Page) {
+    const png = (await page.screenshot()).toString("base64");
+    const [red, green, blue] = await page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+        const sum = [0, 0, 0] as [number, number, number];
+        for (let i = 0; i < pixels.length; i += 4) {
+            sum[0] += pixels[i]!;
+            sum[1] += pixels[i + 1]!;
+            sum[2] += pixels[i + 2]!;
+        }
+        return sum.map((value) => value / (pixels.length / 4)) as typeof sum;
+    }, png);
+    if ((red + green + blue) / 3 < 70) return "dark";
+    return blue - red > 40 ? "sky" : "haze";
+}
+
 test.describe("home page", () => {
     for (const [screen, use] of Object.entries({
         desktop: {},
@@ -231,6 +254,26 @@ test.describe("home page", () => {
             await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "1");
         });
 
+        test("a visitor who starts further down never sees the page go dark", async ({ page }) => {
+            await hold(page, /\/assets\/world-/);
+            const world = page.locator(".parallax-back");
+
+            await page.goto("/#path", { waitUntil: "domcontentloaded" });
+            await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
+            await expect(world).toHaveCSS("opacity", "0");
+            expect(await backdrop(page), "from a link to a section").toBe("haze");
+
+            // Without the hash, only the browser's memory of the scroll position leads there.
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2));
+            await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
+            await page.reload({ waitUntil: "domcontentloaded" });
+            await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
+            await expect(world).toHaveCSS("opacity", "0");
+            expect(await backdrop(page), "after a reload").toBe("haze");
+        });
+
         test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
             await page.route(/\/assets\/world-clouds-/, (route) => route.fulfill({ status: 404 }));
             await page.goto("/");
@@ -256,7 +299,7 @@ test.describe("home page", () => {
         await expect(page.getByRole("dialog")).toBeVisible();
     });
 
-    test("only the home cover starts out sky blue; section links and other pages start dark", async ({
+    test("the first paint has the colours of what comes next: sky for the cover, haze for section links, dark elsewhere", async ({
         page,
     }) => {
         // What shows before any script arrives.
@@ -264,17 +307,13 @@ test.describe("home page", () => {
         const firstPaint = async (path: string) => {
             await page.goto("about:blank");
             await page.goto(path);
-            return page.evaluate(() => ({
-                sky: [document.documentElement, document.body].some((element) =>
-                    getComputedStyle(element).backgroundImage.includes("gradient"),
-                ),
-            }));
+            return backdrop(page);
         };
-        expect(await firstPaint("/")).toEqual({ sky: true });
-        expect(await firstPaint("/#top")).toEqual({ sky: true });
-        expect(await firstPaint("/#work")).toEqual({ sky: false });
-        expect(await firstPaint("/demo")).toEqual({ sky: false });
-        expect(await firstPaint("/no/such/page")).toEqual({ sky: false });
+        expect(await firstPaint("/")).toBe("sky");
+        expect(await firstPaint("/#top")).toBe("sky");
+        expect(await firstPaint("/#work")).toBe("haze");
+        expect(await firstPaint("/demo")).toBe("dark");
+        expect(await firstPaint("/no/such/page")).toBe("dark");
     });
 
     test("the sky stays with the home page when the visitor moves on inside the app", async ({
