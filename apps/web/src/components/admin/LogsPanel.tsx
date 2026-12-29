@@ -11,9 +11,10 @@ import {
     type LogRange,
     type LogsResponse,
 } from "../../contracts/admin.ts";
-import { fetchLogs } from "../../services/admin-api.ts";
+import type { AdminApi } from "../../services/admin-api.ts";
 
 interface LogsPanelProps {
+    fetchLogs: AdminApi["fetchLogs"];
     /**
      * `checking` while the session probe runs; `offline` in static preview, where `/api/*` is unavailable.
      * Only `ready` fetches logs.
@@ -83,7 +84,12 @@ function LogRow({ entry, showService }: { entry: LogEntry; showService: boolean 
     );
 }
 
-export default function LogsPanel({ session, selected, onUnauthenticated }: LogsPanelProps) {
+export default function LogsPanel({
+    fetchLogs,
+    session,
+    selected,
+    onUnauthenticated,
+}: LogsPanelProps) {
     const sendsLogs = !selected || selected.logServices !== undefined;
     const enabled = session === "ready" && sendsLogs;
     const selectedId = selected?.id ?? null;
@@ -153,7 +159,7 @@ export default function LogsPanel({ session, selected, onUnauthenticated }: Logs
                 );
             }
         });
-    }, [enabled, selectedId, service, levelKey, range, search, refreshTick]);
+    }, [fetchLogs, enabled, selectedId, service, levelKey, range, search, refreshTick]);
 
     const toggleLevel = (level: LogLevel) => {
         setLevels((prev) =>

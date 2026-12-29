@@ -1,12 +1,15 @@
 import { bindings, defineConfig } from "cf/config";
 
 // Single Worker serves both the SPA static assets and /api/* + /healthz on one origin.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, isPreview }) => ({
     worker: {
         name: "hsin19",
         entrypoint: "../worker/src/index.ts",
         compatibilityDate: "2026-12-01",
         workersDev: false,
+        // For pull requests, at pr-<number>-hsin19.<subdomain>.workers.dev. What it opens up besides those is in
+        // .github/workflows/README.md.
+        previewUrls: true,
         domains: ["hsin19.com"],
         assets: {
             // Requests that match no file go to the Worker, which tells missing build files from app routes.
@@ -32,8 +35,13 @@ export default defineConfig(({ mode }) => ({
 
             // Set via apps/web/.dev.vars locally and `cf workers secrets update` in prod, never committed. A deploy fails
             // while one declared here is missing from the Worker.
-            GITHUB_TOKEN: bindings.secret(),
-            GRAFANA_READ_TOKEN: bindings.secret(),
+            // Never in a preview: it is public and runs code nobody has reviewed yet.
+            ...(isPreview
+                ? {}
+                : {
+                      GITHUB_TOKEN: bindings.secret(),
+                      GRAFANA_READ_TOKEN: bindings.secret(),
+                  }),
 
             // Sign in automatically under `pnpm dev`, so the admin page opens without a .dev.vars file. Production
             // builds never get these, deploys refuse any other build (--mode production), and the Worker honors them only
@@ -47,9 +55,17 @@ export default defineConfig(({ mode }) => ({
         },
         observability: {
             enabled: true,
-            // Mirrors hop's account-level Grafana Cloud OTLP destinations.
-            logs: { enabled: true, destinations: ["grafana-logs"], persist: true },
-            traces: { enabled: true, destinations: ["grafana-traces"], persist: true },
+            // Mirrors hop's account-level Grafana Cloud OTLP destinations. Previews keep theirs in Cloudflare.
+            logs: {
+                enabled: true,
+                destinations: isPreview ? [] : ["grafana-logs"],
+                persist: true,
+            },
+            traces: {
+                enabled: true,
+                destinations: isPreview ? [] : ["grafana-traces"],
+                persist: true,
+            },
         },
     },
 }));

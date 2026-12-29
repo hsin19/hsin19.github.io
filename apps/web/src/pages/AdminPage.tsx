@@ -28,15 +28,8 @@ import type {
     SessionResponse,
     TelemetryOverviewResponse,
 } from "../contracts/admin.ts";
-import {
-    fetchGitHubOverview,
-    fetchRemoteWorkspace,
-    fetchSession,
-    fetchTelemetryOverview,
-    saveRemoteLinks,
-    saveRemoteNote,
-} from "../services/admin-api.ts";
-import { adminStore } from "../services/admin-store.ts";
+import { type AdminApi, adminApi } from "../services/admin-api.ts";
+import { type AdminStore, adminStore } from "../services/admin-store.ts";
 import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
@@ -65,7 +58,12 @@ function isNewerIso(candidate: string, baseline: string): boolean {
  */
 const isEmpty = (queue: RefObject<unknown>) => queue.current === null;
 
-export default function AdminPage() {
+interface AdminPageProps {
+    /** Stands in for the real API and browser storage, on /demo. */
+    demo?: { api: AdminApi; store: AdminStore };
+}
+
+export default function AdminPage({ demo }: AdminPageProps) {
     const { openPortal } = usePortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
@@ -91,6 +89,7 @@ export default function AdminPage() {
     const [noteSaveError, setNoteSaveError] = useState<string | null>(null);
     const [linksSaveError, setLinksSaveError] = useState<string | null>(null);
 
+    const backendRef = useRef(demo ?? { api: adminApi, store: adminStore });
     const mountedRef = useRef(true);
     const usingRemoteRef = useRef(false);
     const refreshIdRef = useRef(0);
@@ -130,7 +129,7 @@ export default function AdminPage() {
                     setNoteSaveStatus("saving");
                     setNoteSaveError(null);
                 }
-                const result = await saveRemoteNote(next);
+                const result = await backendRef.current.api.saveRemoteNote(next);
                 if (!mountedRef.current) return;
 
                 if (result.ok) {
@@ -162,7 +161,7 @@ export default function AdminPage() {
             while (queuedLinksRef.current !== null) {
                 const next = queuedLinksRef.current;
                 queuedLinksRef.current = null;
-                const result = await saveRemoteLinks(next);
+                const result = await backendRef.current.api.saveRemoteLinks(next);
                 if (!mountedRef.current) return;
 
                 if (result.ok) {
@@ -189,7 +188,7 @@ export default function AdminPage() {
     const loadRemoteWorkspace = async () => {
         setWorkspaceLoading(true);
         setWorkspaceLoadError(null);
-        const wsRes = await fetchRemoteWorkspace();
+        const wsRes = await backendRef.current.api.fetchRemoteWorkspace();
         if (!mountedRef.current) return;
 
         if (wsRes.kind === "unauthenticated") {
@@ -240,7 +239,7 @@ export default function AdminPage() {
         const requestId = ++refreshIdRef.current;
         const isStale = () => !mountedRef.current || refreshIdRef.current !== requestId;
         const loadGitHub = async () => {
-            const res = await fetchGitHubOverview(forceRefresh);
+            const res = await backendRef.current.api.fetchGitHubOverview(forceRefresh);
             if (isStale()) return;
             if (res.kind === "unauthenticated") {
                 requireSignIn(res.reason);
@@ -266,7 +265,7 @@ export default function AdminPage() {
         };
 
         const loadTelemetry = async () => {
-            const res = await fetchTelemetryOverview();
+            const res = await backendRef.current.api.fetchTelemetryOverview();
             if (isStale()) return;
             if (res.kind === "unauthenticated") {
                 requireSignIn(res.reason);
@@ -303,12 +302,12 @@ export default function AdminPage() {
                 const pending = queuedNoteRef.current.note;
                 queuedNoteRef.current = null;
                 flushedNote = true;
-                void saveRemoteNote(pending, { keepalive: true });
+                void backendRef.current.api.saveRemoteNote(pending, { keepalive: true });
             }
             if (usingRemoteRef.current && queuedLinksRef.current !== null) {
                 const pendingLinks = queuedLinksRef.current;
                 queuedLinksRef.current = null;
-                void saveRemoteLinks(pendingLinks, { keepalive: true });
+                void backendRef.current.api.saveRemoteLinks(pendingLinks, { keepalive: true });
             }
             if (flushedNote && event?.persisted && mountedRef.current) {
                 setNoteSaveStatus("saved");
@@ -319,9 +318,9 @@ export default function AdminPage() {
 
         const bootstrap = async () => {
             const [localSnapshot, staticHealth, sessionResult] = await Promise.all([
-                adminStore.load(),
+                backendRef.current.store.load(),
                 healthProbe.checkAll(services),
-                fetchSession(),
+                backendRef.current.api.fetchSession(),
             ]);
             if (!active) return;
 
@@ -385,7 +384,7 @@ export default function AdminPage() {
         setLinks(updated);
         latestLinksRef.current = updated;
         setLinksSaveError(null);
-        void adminStore.saveQuickLinks(updated);
+        void backendRef.current.store.saveQuickLinks(updated);
         if (usingRemoteStore) {
             queuedLinksRef.current = updated;
             void drainLinksQueue();
@@ -403,7 +402,7 @@ export default function AdminPage() {
         setNote(updated);
         latestNoteRef.current = updated;
         localNoteBackupRef.current = updated;
-        void adminStore.saveNote(updated);
+        void backendRef.current.store.saveNote(updated);
         if (!usingRemoteStore) {
             setNoteSaveStatus("saved");
             return;
@@ -430,6 +429,7 @@ export default function AdminPage() {
         void drainNoteQueue();
     };
 
+    const api = demo?.api ?? adminApi;
     const panelSession =
         authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
 
@@ -458,7 +458,7 @@ export default function AdminPage() {
                         <span className="inline-flex items-center gap-1.5 border border-white/10 bg-surface px-2 py-0.5 text-[10px] tracking-[0.1em] text-ink-2">
                             <span
                                 className={`h-1.5 w-1.5 rounded-full ${
-                                    authState === "authenticated"
+                                    authState === "authenticated" && !demo
                                         ? "bg-signal"
                                         : authState === "unauthenticated"
                                           ? "bg-seal"
@@ -468,7 +468,9 @@ export default function AdminPage() {
                             />
                             <span>
                                 {authState === "authenticated" && session
-                                    ? session.email
+                                    ? demo
+                                        ? "SAMPLE DATA"
+                                        : session.email
                                     : authState === "unauthenticated"
                                       ? "SIGN IN REQUIRED"
                                       : authState === "offline"
@@ -521,6 +523,15 @@ export default function AdminPage() {
                         {authReason && (
                             <p className="mt-3 font-mono text-[11px] text-ink-3">{authReason}</p>
                         )}
+                        {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
+                        {window.location.origin !== profile.website && (
+                            <p className="mt-3 text-sm text-ink-2">
+                                This is not the real site, so signing in does not work here.{" "}
+                                <Link to="/demo" className="text-signal hover:underline">
+                                    See the demo
+                                </Link>
+                            </p>
+                        )}
                         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                             <button
                                 type="button"
@@ -542,16 +553,23 @@ export default function AdminPage() {
                     <div className="space-y-6">
                         {session && (
                             <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.08] bg-surface/60 px-4 py-2.5 font-mono text-[11px]">
-                                <div className="flex flex-wrap items-center gap-2 text-ink-2">
-                                    <ShieldCheck className="h-3.5 w-3.5 text-signal" />
-                                    <span className="text-ink">{session.email}</span>
-                                    <span className="text-white/20">/</span>
-                                    <span className="text-ink-3 uppercase">
-                                        {session.authMode === "cloudflare-access"
-                                            ? "Cloudflare Access"
-                                            : "Local Dev Bypass"}
-                                    </span>
-                                </div>
+                                {demo ? (
+                                    <p className="text-amber-400">
+                                        Sample data: none of this is real, and changes are gone
+                                        after a reload.
+                                    </p>
+                                ) : (
+                                    <div className="flex flex-wrap items-center gap-2 text-ink-2">
+                                        <ShieldCheck className="h-3.5 w-3.5 text-signal" />
+                                        <span className="text-ink">{session.email}</span>
+                                        <span className="text-white/20">/</span>
+                                        <span className="text-ink-3 uppercase">
+                                            {session.authMode === "cloudflare-access"
+                                                ? "Cloudflare Access"
+                                                : "Local Dev Bypass"}
+                                        </span>
+                                    </div>
+                                )}
                                 <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.1em] uppercase">
                                     <span
                                         className={`border px-2 py-0.5 ${session.integrations.github ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
@@ -618,6 +636,7 @@ export default function AdminPage() {
                         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
                             {tab === "metrics" && (
                                 <MetricsPanel
+                                    fetchMetrics={api.fetchMetrics}
                                     session={panelSession}
                                     refreshCount={refreshCount}
                                     selected={selectedService}
@@ -637,6 +656,7 @@ export default function AdminPage() {
 
                             {tab === "logs" && (
                                 <LogsPanel
+                                    fetchLogs={api.fetchLogs}
                                     session={panelSession}
                                     selected={selectedService}
                                     onUnauthenticated={requireSignIn}
@@ -646,9 +666,11 @@ export default function AdminPage() {
                             {tab === "workspace" && (
                                 <WorkspacePanel
                                     storageLabel={
-                                        usingRemoteStore
-                                            ? "Synced remotely"
-                                            : "Local browser storage"
+                                        demo
+                                            ? "Kept until reload"
+                                            : usingRemoteStore
+                                              ? "Synced remotely"
+                                              : "Local browser storage"
                                     }
                                     loading={workspaceLoading}
                                     loadError={workspaceLoadError}

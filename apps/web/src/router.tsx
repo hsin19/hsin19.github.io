@@ -5,12 +5,21 @@ import { PortalContext } from "./components/portal-context.tsx";
 import HomePage from "./pages/HomePage.tsx";
 
 const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
+const LazyDemoPage = lazy(() => import("./pages/DemoPage.tsx"));
 const LazyPortal = lazy(() => import("./components/Portal.tsx"));
 
 function AdminRouteView() {
     return (
         <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
             <LazyAdminPage />
+        </Suspense>
+    );
+}
+
+function DemoRouteView() {
+    return (
+        <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
+            <LazyDemoPage />
         </Suspense>
     );
 }
@@ -85,7 +94,13 @@ const adminRoute = createRoute({
     component: AdminRouteView,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, adminRoute]);
+const demoRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/demo",
+    component: DemoRouteView,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, adminRoute, demoRoute]);
 
 export const router = createRouter({
     routeTree,

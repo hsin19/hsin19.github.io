@@ -77,17 +77,20 @@ updates:
           - '*'
         exclude-patterns:
           - 'actions/deploy-pages'
+          - 'actions/download-artifact'
           - 'actions/upload-pages-artifact'
       # Deploy-only actions never run on PR checks; keep them in -manual groups so
       # hsin19/actions auto-merge skips them for human review.
       deploy-actions-manual:
         patterns:
           - 'actions/deploy-pages'
+          - 'actions/download-artifact'
           - 'actions/upload-pages-artifact'
       deploy-actions-security-manual:
         applies-to: security-updates
         patterns:
           - 'actions/deploy-pages'
+          - 'actions/download-artifact'
           - 'actions/upload-pages-artifact'
       security:
         applies-to: security-updates
