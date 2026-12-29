@@ -41,10 +41,10 @@ export default function ContactSection() {
                         {site.contact.title}
                     </h2>
 
-                    <div className="world-glass-soft mt-7 inline-flex max-w-full flex-wrap items-center justify-center rounded-full border border-white/25 p-1.5 transition-colors hover:border-white/40">
+                    <div className="world-glass-soft mt-7 inline-flex max-w-full items-center rounded-full border border-white/25 p-1.5 transition-colors hover:border-white/40">
                         <a
                             href={`mailto:${profile.email}`}
-                            className="group inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[13px] tracking-tight text-white transition-colors hover:text-aether sm:px-5 sm:py-2 sm:text-base"
+                            className="group inline-flex min-w-0 items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[13px] tracking-tight text-white transition-colors hover:text-aether sm:px-5 sm:py-2 sm:text-base"
                         >
                             <Mail
                                 className="h-3.5 w-3.5 shrink-0 text-white/65 transition-colors group-hover:text-aether sm:h-4 sm:w-4"
@@ -56,18 +56,17 @@ export default function ContactSection() {
                         <button
                             type="button"
                             onClick={copyEmail}
-                            className="group inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs tracking-[0.14em] text-white/80 uppercase transition-colors hover:bg-white/10 hover:text-aether sm:px-4 sm:py-2"
+                            aria-label={copied ? "Email copied" : "Copy email"}
+                            title={copied ? "Copied" : "Copy email"}
+                            className="ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-aether sm:h-9 sm:w-9"
                         >
                             {copied ? (
-                                <>
-                                    <Check className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                                    <span className="text-signal">Copied</span>
-                                </>
+                                <Check
+                                    className="h-3.5 w-3.5 text-signal sm:h-4 sm:w-4"
+                                    aria-hidden="true"
+                                />
                             ) : (
-                                <>
-                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Copy</span>
-                                </>
+                                <Copy className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                             )}
                         </button>
                     </div>
