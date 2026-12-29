@@ -119,6 +119,47 @@ test.describe("home page", () => {
         await expect(card).toHaveCSS("backdrop-filter", /blur/);
     });
 
+    test("the built page preloads the cover plates and waits to fetch the world behind them", async ({
+        page,
+        request,
+    }) => {
+        const html = await (await request.get("/")).text();
+        const preloads = [
+            ...html.matchAll(
+                /<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"[^>]+fetchpriority="high"[^>]*>/g,
+            ),
+        ].map((match) => match[1]!);
+        expect(preloads).toHaveLength(3);
+        for (const href of preloads) {
+            expect((await request.get(href)).status(), `${href} must be served`).toBe(200);
+        }
+
+        // Hold one cover plate in flight and verify behind-the-cover plates do not compete for bandwidth yet.
+        let releaseCanopy!: () => void;
+        const canopyHeld = new Promise<void>((resolve) => {
+            releaseCanopy = resolve;
+        });
+        const requestedWorld: string[] = [];
+        page.on("request", (req) => {
+            if (/\/assets\/world-(ground|tree)-/.test(req.url())) requestedWorld.push(req.url());
+        });
+        await page.route(/\/assets\/canopy-cutout-/, async (route) => {
+            await canopyHeld;
+            await route.continue();
+        });
+
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "0");
+        expect(requestedWorld, "world plates must wait for the cover").toEqual([]);
+
+        releaseCanopy();
+        await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "1");
+        await expect
+            .poll(() => requestedWorld.length, { timeout: 10_000 })
+            .toBeGreaterThanOrEqual(2);
+    });
+
     test("visitor downloads the PDF resume from the hero and the contact section", async ({
         page,
     }) => {

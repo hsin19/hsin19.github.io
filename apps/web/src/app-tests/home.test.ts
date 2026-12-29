@@ -24,6 +24,52 @@ describe("home page", () => {
         await app.user.keyboard("{Escape}");
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
+
+    it("reveals the cover plates together and defers the world behind them until they load", async () => {
+        // happy-dom reports img.complete as true immediately; simulate in-flight cover plates.
+        const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get");
+        complete.mockReturnValue(false);
+        try {
+            await createApp().open("/");
+            await screen.findByRole("heading", { level: 1 });
+
+            const sky = document.querySelector<HTMLImageElement>(".plate-sky .cloud-drift img")!;
+            const moon = document.querySelector<HTMLImageElement>(
+                ".plate-sky > div:last-child img",
+            )!;
+            const canopy = document.querySelector<HTMLImageElement>(".canopy-cutout img")!;
+
+            expect(document.querySelector(".plate-ground img")).toBeNull();
+            expect(document.querySelector(".plate-tree img")).toBeNull();
+            expect(canopy.className).toContain("opacity-0");
+
+            sky.dispatchEvent(new Event("load"));
+            moon.dispatchEvent(new Event("load"));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(canopy.className).toContain("opacity-0");
+            expect(document.querySelector(".plate-ground img")).toBeNull();
+
+            canopy.dispatchEvent(new Event("load"));
+            await waitFor(() => expect(canopy.className).toContain("opacity-100"));
+            expect(document.querySelector(".plate-ground img")).not.toBeNull();
+            expect(document.querySelector(".plate-tree img")).not.toBeNull();
+        } finally {
+            complete.mockRestore();
+        }
+    });
+
+    it("loads the world right away when the visitor lands on a section hash", async () => {
+        const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get");
+        complete.mockReturnValue(false);
+        try {
+            await createApp().open("/#work");
+            await screen.findByRole("heading", { level: 1 });
+            expect(document.querySelector(".plate-ground img")).not.toBeNull();
+            expect(document.querySelector(".plate-tree img")).not.toBeNull();
+        } finally {
+            complete.mockRestore();
+        }
+    });
 });
 
 describe("admin page", () => {

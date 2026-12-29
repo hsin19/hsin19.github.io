@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import canopyCutoutImg from "../assets/canopy-cutout.webp";
 import cloudsBankImg from "../assets/clouds-bank.webp";
 import rootMistFgImg from "../assets/root-mist-fg.webp";
@@ -8,7 +8,7 @@ import worldGroundBlurImg from "../assets/world-ground-blur.webp";
 import worldGroundImg from "../assets/world-ground.webp";
 import worldTreeImg from "../assets/world-tree.webp";
 import { useMotion } from "../lib/use-motion.ts";
-import { WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
+import { WORLD_DIVE_EVENT, WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import SunRays from "./SunRays.tsx";
 import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
 import WorldEffectsLayer from "./WorldEffectsLayer.tsx";
@@ -48,7 +48,84 @@ const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
 export default function WorldTreeStage() {
     const stageRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const skyImgRef = useRef<HTMLImageElement>(null);
+    const moonImgRef = useRef<HTMLImageElement>(null);
+    const canopyImgRef = useRef<HTMLImageElement>(null);
     const abyssRef = useRef(0);
+
+    const [coverState, setCoverState] = useState<"loading" | "fading" | "instant">("loading");
+    const [awayFromCover, setAwayFromCover] = useState(
+        () => window.location.hash.length > 1 || window.scrollY > 0,
+    );
+    const coverReady = coverState !== "loading";
+    const loadWorld = coverReady || awayFromCover;
+
+    // Wake behind-the-cover assets immediately if the visitor starts moving before the cover finishes decoding.
+    useEffect(() => {
+        if (awayFromCover) return;
+        const wake = () => setAwayFromCover(true);
+        window.addEventListener("scroll", wake, { once: true, passive: true });
+        window.addEventListener("hashchange", wake, { once: true });
+        window.addEventListener(WORLD_JUMP_EVENT, wake, { once: true });
+        window.addEventListener(WORLD_DIVE_EVENT, wake, { once: true });
+        return () => {
+            window.removeEventListener("scroll", wake);
+            window.removeEventListener("hashchange", wake);
+            window.removeEventListener(WORLD_JUMP_EVENT, wake);
+            window.removeEventListener(WORLD_DIVE_EVENT, wake);
+        };
+    }, [awayFromCover]);
+
+    // Reveal the three cover plates together once all are decoded, so slow links never pop sky, moon, and canopy in piecemeal.
+    useEffect(() => {
+        const images = [skyImgRef.current, moonImgRef.current, canopyImgRef.current].filter(
+            (img): img is HTMLImageElement => img !== null,
+        );
+        if (images.length === 0) return;
+
+        // Already decoded in browser cache (reload or returning from /admin): show immediately with no fade flash.
+        if (images.every((img) => img.complete && img.naturalWidth > 0)) {
+            setCoverState("instant");
+            return;
+        }
+
+        let cancelled = false;
+        const cleanups: (() => void)[] = [];
+        const waitForImage = (img: HTMLImageElement) =>
+            new Promise<void>((resolve) => {
+                const finish = () => {
+                    if (img.naturalWidth > 0 && typeof img.decode === "function") {
+                        void img.decode().then(resolve, resolve);
+                    } else {
+                        resolve();
+                    }
+                };
+                if (img.complete) {
+                    finish();
+                    return;
+                }
+                const onDone = () => {
+                    img.removeEventListener("load", onDone);
+                    img.removeEventListener("error", onDone);
+                    finish();
+                };
+                img.addEventListener("load", onDone, { once: true });
+                img.addEventListener("error", onDone, { once: true });
+                cleanups.push(() => {
+                    img.removeEventListener("load", onDone);
+                    img.removeEventListener("error", onDone);
+                });
+            });
+
+        void Promise.all(images.map(waitForImage)).then(() => {
+            if (!cancelled) setCoverState("fading");
+        });
+
+        return () => {
+            cancelled = true;
+            for (const cleanup of cleanups) cleanup();
+        };
+    }, []);
 
     useMotion(stageRef, (gsap) => {
         const topEl = document.getElementById("top");
@@ -548,6 +625,13 @@ export default function WorldTreeStage() {
         };
     }, []);
 
+    const coverRevealClass =
+        coverState === "instant"
+            ? "opacity-100"
+            : coverState === "fading"
+              ? "opacity-100 transition-opacity duration-500 ease-out"
+              : "opacity-0";
+
     return (
         <div
             ref={stageRef}
@@ -555,18 +639,22 @@ export default function WorldTreeStage() {
             aria-hidden="true"
         >
             {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}
-            <div className="plate-sky world-frame absolute inset-0 overflow-hidden">
+            <div className="plate-sky cover-sky-base world-frame absolute inset-0 overflow-hidden">
                 {/* Its left and right ends meet, so two of them side by side drift on forever. */}
-                <div className="cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)]">
-                    <img src={skyBackdropImg} alt="" fetchPriority="high" />
+                <div
+                    className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${coverRevealClass}`}
+                >
+                    <img ref={skyImgRef} src={skyBackdropImg} alt="" fetchPriority="high" />
                     <img src={skyBackdropImg} alt="" />
                 </div>
                 {/* The moon stays where it is while the clouds go by. */}
                 <div className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2">
                     <img
+                        ref={moonImgRef}
                         src={skyMoonImg}
                         alt=""
-                        className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
+                        fetchPriority="high"
+                        className={`absolute top-[14.676%] left-[70.443%] w-[13.542%] ${coverRevealClass}`}
                     />
                 </div>
             </div>
@@ -575,44 +663,44 @@ export default function WorldTreeStage() {
                 <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
                     <div className="world-camera relative opacity-0">
                         {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
-                        <img
-                            src={worldGroundBlurImg}
-                            alt=""
-                            className="plate-ground-blur absolute inset-0 h-full w-full"
-                        />
+                        <div className="plate-ground-blur absolute inset-0 h-full w-full">
+                            {loadWorld && (
+                                <img src={worldGroundBlurImg} alt="" className="h-full w-full" />
+                            )}
+                        </div>
                         {/* Act 3 & Act 4 sharp 4K treeless continent */}
-                        <img
-                            src={worldGroundImg}
-                            alt=""
-                            className="plate-ground absolute inset-0 h-full w-full opacity-0"
-                        />
+                        <div className="plate-ground absolute inset-0 h-full w-full opacity-0">
+                            {loadWorld && (
+                                <img src={worldGroundImg} alt="" className="h-full w-full" />
+                            )}
+                        </div>
                         {/* 16:9 world-aligned ground effects (rivers, waterfalls, departing sailboat, beacon beam, crystal core). */}
                         <div
                             data-world-effects="ground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            <WorldEffectsLayer layer="ground" />
+                            {loadWorld && <WorldEffectsLayer layer="ground" />}
                         </div>
                         {/* Grounding contact shadow directly beneath the World Tree roots */}
                         <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
                         {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
-                        <img
-                            src={worldTreeImg}
-                            alt=""
-                            className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]"
-                        />
+                        <div className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]">
+                            {loadWorld && (
+                                <img src={worldTreeImg} alt="" className="h-full w-full" />
+                            )}
+                        </div>
                         {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
-                        <img
-                            src={rootMistFgImg}
-                            alt=""
-                            className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0"
-                        />
+                        <div className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0">
+                            {loadWorld && (
+                                <img src={rootMistFgImg} alt="" className="h-full w-full" />
+                            )}
+                        </div>
                         {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
                         <div
                             data-world-effects="foreground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            <WorldEffectsLayer layer="foreground" />
+                            {loadWorld && <WorldEffectsLayer layer="foreground" />}
                         </div>
                     </div>
                 </div>
@@ -620,27 +708,30 @@ export default function WorldTreeStage() {
 
             {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
             <div className="parallax-front absolute -inset-6">
-                <img
-                    src={canopyCutoutImg}
-                    alt=""
-                    fetchPriority="high"
-                    className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full object-cover object-top sm:h-[56vh]"
-                />
+                <div className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full sm:h-[56vh]">
+                    <img
+                        ref={canopyImgRef}
+                        src={canopyCutoutImg}
+                        alt=""
+                        fetchPriority="high"
+                        className={`h-full w-full object-cover object-top ${coverRevealClass}`}
+                    />
+                </div>
                 {/* Over the treetop too, so that it lights up where the rays land. */}
                 <div className="cover-sun absolute inset-0">
                     <SunRays over="cover" />
                 </div>
                 <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
-                <img
-                    src={cloudsBankImg}
-                    alt=""
-                    className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[124vh] w-full object-cover opacity-0"
-                />
-                <img
-                    src={cloudsBankImg}
-                    alt=""
-                    className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[124vh] w-full object-cover opacity-0"
-                />
+                <div className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[124vh] w-full opacity-0">
+                    {loadWorld && (
+                        <img src={cloudsBankImg} alt="" className="h-full w-full object-cover" />
+                    )}
+                </div>
+                <div className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[124vh] w-full opacity-0">
+                    {loadWorld && (
+                        <img src={cloudsBankImg} alt="" className="h-full w-full object-cover" />
+                    )}
+                </div>
             </div>
 
             {/* Subtle sky readability & root-cavern depth veil */}

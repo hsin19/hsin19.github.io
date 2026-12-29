@@ -94,6 +94,18 @@
     container-type: size;
 }
 
+/* Matches sky-backdrop.webp's azure zenith to sunlit cloud horizon so the cover never flashes dark while loading. */
+.cover-sky-base {
+    background: linear-gradient(
+        to bottom,
+        #1c65a6 0%,
+        #2f83c3 38%,
+        #67add3 64%,
+        #c9dde6 82%,
+        #ebd8ba 100%
+    );
+}
+
 .world-camera {
     width: max(100cqw, calc(100cqh * 16 / 9));
     aspect-ratio: 16 / 9;
