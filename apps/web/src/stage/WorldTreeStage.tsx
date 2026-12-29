@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import canopyCutoutImg from "../assets/canopy-cutout.webp";
 import cloudsBankImg from "../assets/clouds-bank.webp";
 import rootMistFgImg from "../assets/root-mist-fg.webp";
@@ -11,7 +11,38 @@ import { useMotion } from "../lib/use-motion.ts";
 import { WORLD_DIVE_EVENT, WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import SunRays from "./SunRays.tsx";
 import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
-import WorldEffectsLayer from "./WorldEffectsLayer.tsx";
+
+const LazyWorldEffectsLayer = lazy(() => import("./WorldEffectsLayer.tsx"));
+const COVER_LOCK_FALLBACK_MS = 8000;
+const WORLD_LOCK_FALLBACK_MS = 15_000;
+
+/** Resolves once an <img> finishes loading (or fails) and decodes, pushing any listener cleanups into `cleanups`. */
+function waitForImage(img: HTMLImageElement, cleanups: (() => void)[]): Promise<void> {
+    return new Promise<void>((resolve) => {
+        const finish = () => {
+            if (img.naturalWidth > 0 && typeof img.decode === "function") {
+                void img.decode().then(resolve, resolve);
+            } else {
+                resolve();
+            }
+        };
+        if (img.complete) {
+            finish();
+            return;
+        }
+        const onDone = () => {
+            img.removeEventListener("load", onDone);
+            img.removeEventListener("error", onDone);
+            finish();
+        };
+        img.addEventListener("load", onDone, { once: true });
+        img.addEventListener("error", onDone, { once: true });
+        cleanups.push(() => {
+            img.removeEventListener("load", onDone);
+            img.removeEventListener("error", onDone);
+        });
+    });
+}
 
 interface Particle {
     x: number;
@@ -45,22 +76,28 @@ const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
  *   snaps to 4K clarity while the exact same tree scales down and plants into foreground root mist.
  * - Act 3 -> Act 4 (#work -> #contact): Camera glides across all four landmarks to the full horizon.
  */
-export default function WorldTreeStage() {
+export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => void }) {
     const stageRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const skyImgRef = useRef<HTMLImageElement>(null);
     const moonImgRef = useRef<HTMLImageElement>(null);
     const canopyImgRef = useRef<HTMLImageElement>(null);
+    const cloudsImgRef = useRef<HTMLImageElement>(null);
+    const groundBlurImgRef = useRef<HTMLImageElement>(null);
+    const groundImgRef = useRef<HTMLImageElement>(null);
+    const treeImgRef = useRef<HTMLImageElement>(null);
+    const rootMistImgRef = useRef<HTMLImageElement>(null);
     const abyssRef = useRef(0);
 
     const [coverState, setCoverState] = useState<"loading" | "fading" | "instant">("loading");
+    const [worldReady, setWorldReady] = useState(false);
     const [awayFromCover, setAwayFromCover] = useState(
         () => window.location.hash.length > 1 || window.scrollY > 0,
     );
     const coverReady = coverState !== "loading";
     const loadWorld = coverReady || awayFromCover;
 
-    // Wake behind-the-cover assets immediately if the visitor starts moving before the cover finishes decoding.
+    // Wake behind-the-cover assets immediately if the visitor navigates before the cover finishes decoding.
     useEffect(() => {
         if (awayFromCover) return;
         const wake = () => setAwayFromCover(true);
@@ -76,7 +113,7 @@ export default function WorldTreeStage() {
         };
     }, [awayFromCover]);
 
-    // Reveal the three cover plates together once all are decoded, so slow links never pop sky, moon, and canopy in piecemeal.
+    // Stage 1: reveal the three cover plates together once all are decoded, so slow links never pop sky, moon, and canopy in piecemeal.
     useEffect(() => {
         const images = [skyImgRef.current, moonImgRef.current, canopyImgRef.current].filter(
             (img): img is HTMLImageElement => img !== null,
@@ -91,41 +128,60 @@ export default function WorldTreeStage() {
 
         let cancelled = false;
         const cleanups: (() => void)[] = [];
-        const waitForImage = (img: HTMLImageElement) =>
-            new Promise<void>((resolve) => {
-                const finish = () => {
-                    if (img.naturalWidth > 0 && typeof img.decode === "function") {
-                        void img.decode().then(resolve, resolve);
-                    } else {
-                        resolve();
-                    }
-                };
-                if (img.complete) {
-                    finish();
-                    return;
-                }
-                const onDone = () => {
-                    img.removeEventListener("load", onDone);
-                    img.removeEventListener("error", onDone);
-                    finish();
-                };
-                img.addEventListener("load", onDone, { once: true });
-                img.addEventListener("error", onDone, { once: true });
-                cleanups.push(() => {
-                    img.removeEventListener("load", onDone);
-                    img.removeEventListener("error", onDone);
-                });
-            });
+        const timeout = window.setTimeout(() => {
+            if (!cancelled) setCoverState("fading");
+        }, COVER_LOCK_FALLBACK_MS);
 
-        void Promise.all(images.map(waitForImage)).then(() => {
+        void Promise.all(images.map((img) => waitForImage(img, cleanups))).then(() => {
+            window.clearTimeout(timeout);
             if (!cancelled) setCoverState("fading");
         });
 
         return () => {
             cancelled = true;
+            window.clearTimeout(timeout);
             for (const cleanup of cleanups) cleanup();
         };
     }, []);
+
+    // Stage 2: wait until the behind-the-cover continent and dive plates finish decoding before unlocking the scroll journey.
+    useEffect(() => {
+        if (!loadWorld || worldReady) return;
+        const images = [
+            cloudsImgRef.current,
+            groundBlurImgRef.current,
+            treeImgRef.current,
+            groundImgRef.current,
+            rootMistImgRef.current,
+        ].filter((img): img is HTMLImageElement => img !== null);
+        if (images.length === 0) return;
+
+        if (images.every((img) => img.complete && img.naturalWidth > 0)) {
+            setWorldReady(true);
+            return;
+        }
+
+        let cancelled = false;
+        const cleanups: (() => void)[] = [];
+        const timeout = window.setTimeout(() => {
+            if (!cancelled) setWorldReady(true);
+        }, WORLD_LOCK_FALLBACK_MS);
+
+        void Promise.all(images.map((img) => waitForImage(img, cleanups))).then(() => {
+            window.clearTimeout(timeout);
+            if (!cancelled) setWorldReady(true);
+        });
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timeout);
+            for (const cleanup of cleanups) cleanup();
+        };
+    }, [loadWorld, worldReady]);
+
+    useEffect(() => {
+        if (worldReady) onWorldReady?.();
+    }, [worldReady, onWorldReady]);
 
     useMotion(stageRef, (gsap) => {
         const topEl = document.getElementById("top");
@@ -665,13 +721,23 @@ export default function WorldTreeStage() {
                         {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
                         <div className="plate-ground-blur absolute inset-0 h-full w-full">
                             {loadWorld && (
-                                <img src={worldGroundBlurImg} alt="" className="h-full w-full" />
+                                <img
+                                    ref={groundBlurImgRef}
+                                    src={worldGroundBlurImg}
+                                    alt=""
+                                    className="h-full w-full"
+                                />
                             )}
                         </div>
                         {/* Act 3 & Act 4 sharp 4K treeless continent */}
                         <div className="plate-ground absolute inset-0 h-full w-full opacity-0">
                             {loadWorld && (
-                                <img src={worldGroundImg} alt="" className="h-full w-full" />
+                                <img
+                                    ref={groundImgRef}
+                                    src={worldGroundImg}
+                                    alt=""
+                                    className="h-full w-full"
+                                />
                             )}
                         </div>
                         {/* 16:9 world-aligned ground effects (rivers, waterfalls, departing sailboat, beacon beam, crystal core). */}
@@ -679,20 +745,34 @@ export default function WorldTreeStage() {
                             data-world-effects="ground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            {loadWorld && <WorldEffectsLayer layer="ground" />}
+                            {loadWorld && (
+                                <Suspense fallback={null}>
+                                    <LazyWorldEffectsLayer layer="ground" />
+                                </Suspense>
+                            )}
                         </div>
                         {/* Grounding contact shadow directly beneath the World Tree roots */}
                         <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
                         {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
                         <div className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]">
                             {loadWorld && (
-                                <img src={worldTreeImg} alt="" className="h-full w-full" />
+                                <img
+                                    ref={treeImgRef}
+                                    src={worldTreeImg}
+                                    alt=""
+                                    className="h-full w-full"
+                                />
                             )}
                         </div>
                         {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
                         <div className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0">
                             {loadWorld && (
-                                <img src={rootMistFgImg} alt="" className="h-full w-full" />
+                                <img
+                                    ref={rootMistImgRef}
+                                    src={rootMistFgImg}
+                                    alt=""
+                                    className="h-full w-full"
+                                />
                             )}
                         </div>
                         {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
@@ -700,7 +780,11 @@ export default function WorldTreeStage() {
                             data-world-effects="foreground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            {loadWorld && <WorldEffectsLayer layer="foreground" />}
+                            {loadWorld && (
+                                <Suspense fallback={null}>
+                                    <LazyWorldEffectsLayer layer="foreground" />
+                                </Suspense>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -724,7 +808,12 @@ export default function WorldTreeStage() {
                 <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
                 <div className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[124vh] w-full opacity-0">
                     {loadWorld && (
-                        <img src={cloudsBankImg} alt="" className="h-full w-full object-cover" />
+                        <img
+                            ref={cloudsImgRef}
+                            src={cloudsBankImg}
+                            alt=""
+                            className="h-full w-full object-cover"
+                        />
                     )}
                 </div>
                 <div className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[124vh] w-full opacity-0">

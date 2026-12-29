@@ -98,6 +98,17 @@ export default function AdminPage() {
 
     // Serialized note write queue (debounce -> queuedNoteRef -> single in-flight PUT).
     const noteTimerRef = useRef<number | null>(null);
+
+    // Match the dark control room chrome in Safari/mobile browsers while leaving the home page sky-tinted.
+    useEffect(() => {
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+        if (!meta) return;
+        const previous = meta.content;
+        meta.content = "#060708";
+        return () => {
+            meta.content = previous;
+        };
+    }, []);
     const noteGenRef = useRef(0);
     const noteInFlightRef = useRef(false);
     const queuedNoteRef = useRef<{ note: ScratchpadNote; gen: number } | null>(null);

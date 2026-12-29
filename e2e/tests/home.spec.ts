@@ -119,45 +119,71 @@ test.describe("home page", () => {
         await expect(card).toHaveCSS("backdrop-filter", /blur/);
     });
 
-    test("the built page preloads the cover plates and waits to fetch the world behind them", async ({
-        page,
-        request,
-    }) => {
-        const html = await (await request.get("/")).text();
-        const preloads = [
-            ...html.matchAll(
-                /<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"[^>]+fetchpriority="high"[^>]*>/g,
-            ),
-        ].map((match) => match[1]!);
-        expect(preloads).toHaveLength(3);
-        for (const href of preloads) {
-            expect((await request.get(href)).status(), `${href} must be served`).toBe(200);
-        }
+    test.describe("while the cover plates are still arriving", () => {
+        test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-        // Hold one cover plate in flight and verify behind-the-cover plates do not compete for bandwidth yet.
-        let releaseCanopy!: () => void;
-        const canopyHeld = new Promise<void>((resolve) => {
-            releaseCanopy = resolve;
-        });
-        const requestedWorld: string[] = [];
-        page.on("request", (req) => {
-            if (/\/assets\/world-(ground|tree)-/.test(req.url())) requestedWorld.push(req.url());
-        });
-        await page.route(/\/assets\/canopy-cutout-/, async (route) => {
-            await canopyHeld;
-            await route.continue();
-        });
+        test("the built page preloads the cover plates, locks the cover until ready, and defers the world behind it", async ({
+            page,
+            request,
+        }) => {
+            const html = await (await request.get("/")).text();
+            const preloads = [
+                ...html.matchAll(
+                    /<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"[^>]*>/g,
+                ),
+            ].map((match) => match[1]!);
+            expect(preloads).toHaveLength(3);
+            for (const href of preloads) {
+                expect((await request.get(href)).status(), `${href} must be served`).toBe(200);
+            }
 
-        await page.goto("/", { waitUntil: "domcontentloaded" });
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "0");
-        expect(requestedWorld, "world plates must wait for the cover").toEqual([]);
+            // Hold one cover plate and one world plate in flight to verify the two-stage load and lock.
+            let releaseCanopy!: () => void;
+            const canopyHeld = new Promise<void>((resolve) => {
+                releaseCanopy = resolve;
+            });
+            let releaseGround!: () => void;
+            const groundHeld = new Promise<void>((resolve) => {
+                releaseGround = resolve;
+            });
+            const requestedWorld: string[] = [];
+            page.on("request", (req) => {
+                if (/\/assets\/world-(ground|tree)-/.test(req.url()))
+                    requestedWorld.push(req.url());
+            });
+            await page.route(/\/assets\/canopy-cutout-/, async (route) => {
+                await canopyHeld;
+                await route.continue();
+            });
+            await page.route(/\/assets\/world-ground-[^/]+\.webp$/, async (route) => {
+                await groundHeld;
+                await route.continue();
+            });
 
-        releaseCanopy();
-        await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "1");
-        await expect
-            .poll(() => requestedWorld.length, { timeout: 10_000 })
-            .toBeGreaterThanOrEqual(2);
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "0");
+            await expect(page.getByRole("button", { name: "Loading" })).toBeDisabled();
+            await page.mouse.wheel(0, 400);
+            await page.waitForTimeout(150);
+            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+            expect(requestedWorld, "world plates must wait for the cover").toEqual([]);
+
+            // Stage 1 done: cover reveals atomically and world starts fetching, while scrolling stays locked until the world is ready.
+            releaseCanopy();
+            await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "1");
+            await expect
+                .poll(() => requestedWorld.length, { timeout: 10_000 })
+                .toBeGreaterThanOrEqual(2);
+            await expect(page.getByRole("button", { name: "Loading" })).toBeDisabled();
+            await page.mouse.wheel(0, 400);
+            await page.waitForTimeout(150);
+            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+            // Stage 2 done: world plates decoded, journey unlocks.
+            releaseGround();
+            await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();
+        });
     });
 
     test("visitor downloads the PDF resume from the hero and the contact section", async ({

@@ -1,19 +1,9 @@
-import type { Project, ProjectLink } from "@hsin19/content";
-import { BookOpen, FileText, Globe, Package, X } from "lucide-react";
+import type { Project } from "@hsin19/content";
+import { X } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { GitHubIcon } from "../BrandIcons.tsx";
+import { ProjectLinkIcon } from "./ProjectLinkIcon.tsx";
 import ProjectVisual from "./ProjectVisual.tsx";
-
-export function ProjectLinkIcon({ link, className }: { link: ProjectLink; className: string }) {
-    if (link.label === "GitHub") return <GitHubIcon className={className} />;
-    if (link.label === "ADRs") return <FileText className={className} aria-hidden="true" />;
-    if (link.label === "API Docs") return <BookOpen className={className} aria-hidden="true" />;
-    if (link.label === "Open App") return <Globe className={className} aria-hidden="true" />;
-    if (link.label === "NuGet") return <Package className={className} aria-hidden="true" />;
-    if (link.href.startsWith("https://github.com/")) return <GitHubIcon className={className} />;
-    return null;
-}
 
 interface ProjectDrawerProps {
     project: Project | null;

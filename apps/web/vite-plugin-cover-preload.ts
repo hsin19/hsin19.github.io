@@ -40,7 +40,6 @@ export function coverPreload(): Plugin {
                             rel: "preload",
                             as: "image",
                             href,
-                            fetchpriority: "high",
                         },
                         injectTo: "head",
                     });

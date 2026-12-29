@@ -42,6 +42,8 @@ describe("home page", () => {
             expect(document.querySelector(".plate-ground img")).toBeNull();
             expect(document.querySelector(".plate-tree img")).toBeNull();
             expect(canopy.className).toContain("opacity-0");
+            const beginButton = screen.getByRole("button", { name: /begin journey|loading/i });
+            expect((beginButton as HTMLButtonElement).disabled).toBe(true);
 
             sky.dispatchEvent(new Event("load"));
             moon.dispatchEvent(new Event("load"));
@@ -53,6 +55,19 @@ describe("home page", () => {
             await waitFor(() => expect(canopy.className).toContain("opacity-100"));
             expect(document.querySelector(".plate-ground img")).not.toBeNull();
             expect(document.querySelector(".plate-tree img")).not.toBeNull();
+            // Journey stays locked until behind-the-cover plates finish loading too.
+            expect((beginButton as HTMLButtonElement).disabled).toBe(true);
+
+            for (const selector of [
+                ".cloud-dive-back img",
+                ".plate-ground-blur img",
+                ".plate-tree img",
+                ".plate-ground img",
+                ".root-mist-fg img",
+            ]) {
+                document.querySelector(selector)!.dispatchEvent(new Event("load"));
+            }
+            await waitFor(() => expect((beginButton as HTMLButtonElement).disabled).toBe(false));
         } finally {
             complete.mockRestore();
         }

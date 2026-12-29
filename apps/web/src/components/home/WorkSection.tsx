@@ -1,11 +1,13 @@
 import { type Project, projects, site } from "@hsin19/content";
 import { ArrowDown, ArrowRight, Compass } from "lucide-react";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchWorldJump } from "../../lib/world-jump.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
-import ProjectDrawer, { ProjectLinkIcon } from "./ProjectDrawer.tsx";
+import { ProjectLinkIcon } from "./ProjectLinkIcon.tsx";
+
+const LazyProjectDrawer = lazy(() => import("./ProjectDrawer.tsx"));
 
 export default function WorkSection() {
     const sectionRef = useRef<HTMLElement>(null);
@@ -248,7 +250,11 @@ export default function WorkSection() {
                 </div>
             )}
 
-            <ProjectDrawer project={inspected} onClose={() => setInspected(null)} />
+            {inspected && (
+                <Suspense fallback={null}>
+                    <LazyProjectDrawer project={inspected} onClose={() => setInspected(null)} />
+                </Suspense>
+            )}
         </section>
     );
 }
