@@ -255,3 +255,50 @@
         scroll-behavior: auto !important;
     }
 }
+
+/*
+ * The browser's scrollbar takes a strip of the window for itself, and no picture can reach behind it: even a transparent
+ * one shows the plain background colour. So on the home page a thumb of glass over the art stands in for it. Browsers
+ * that can't move it along with the page keep their own scrollbar. So do phones, whose bar takes no room, and visitors who
+ * prefer reduced motion, because the rule above would stop the thumb.
+ */
+.scroll-thumb {
+    display: none;
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+        [data-sky] {
+            scrollbar-width: none;
+        }
+
+        .scroll-thumb {
+            position: fixed;
+            z-index: 30;
+            top: 4px;
+            right: 4px;
+            display: block;
+            width: 7px;
+            height: 12vh;
+            border: 1px solid rgba(255, 255, 255, 0.42);
+            border-radius: 9999px;
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0.42),
+                rgba(255, 255, 255, 0.16)
+            );
+            -webkit-backdrop-filter: blur(6px) saturate(160%);
+            backdrop-filter: blur(6px) saturate(160%);
+            box-shadow: 0 1px 6px rgba(4, 16, 28, 0.35);
+            pointer-events: none;
+            animation: scroll-thumb linear both;
+            animation-timeline: scroll(root);
+        }
+    }
+}
+
+@keyframes scroll-thumb {
+    to {
+        transform: translateY(calc(100vh - 100% - 8px));
+    }
+}

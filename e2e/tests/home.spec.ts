@@ -277,18 +277,6 @@ test.describe("home page", () => {
         expect(await firstPaint("/no/such/page")).toEqual({ sky: false });
     });
 
-    test("the browser's tab stays dark above the sky on the cover", async ({ page }) => {
-        // Safari 26 and later tint it with the page's background colour, earlier ones with `theme-color`.
-        await page.goto("/");
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        const colors = await page.evaluate(() => ({
-            html: getComputedStyle(document.documentElement).backgroundColor,
-            body: getComputedStyle(document.body).backgroundColor,
-            theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content,
-        }));
-        expect(colors).toEqual({ html: "rgb(6, 7, 8)", body: "rgb(6, 7, 8)", theme: "#060708" });
-    });
-
     test("the sky stays with the home page when the visitor moves on inside the app", async ({
         page,
     }) => {

@@ -84,7 +84,7 @@ interface TouchGesture {
 
 export default function HomePage() {
     useEffect(() => {
-        // Paints what shows past the edges of the page. The styles for it are in index.html.
+        // Turns on the sky behind the page (index.html) and the scrollbar of glass (index.css).
         const root = document.documentElement;
         root.toggleAttribute("data-sky", true);
         return () => {
@@ -505,6 +505,7 @@ export default function HomePage() {
             <WorldTreeStage />
             <TopBar />
             <SceneRail />
+            <div className="scroll-thumb" aria-hidden="true" />
             <main className="relative z-10">
                 <HeroSection />
                 <ExperienceSection />
