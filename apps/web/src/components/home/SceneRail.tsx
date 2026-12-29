@@ -55,7 +55,7 @@ export default function SceneRail() {
                         key={act.id}
                         type="button"
                         onClick={() => jumpTo(act.id)}
-                        className="group flex items-center gap-2.5 py-0.5 font-mono text-[10.5px] tracking-[0.14em] uppercase"
+                        className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase"
                     >
                         <span
                             className={`hero-text-shadow transition-colors duration-200 ${

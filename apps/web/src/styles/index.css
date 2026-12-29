@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-    --font-display: "Syne Variable", "Syne", "Noto Sans TC", sans-serif;
+    --font-display: "Cinzel Variable", "Cinzel", "Noto Serif TC", "Songti TC", Georgia, serif;
     --font-sans:
         "Instrument Sans Variable", "Instrument Sans", "PingFang TC", "Noto Sans TC", sans-serif;
     --font-mono:
@@ -61,21 +61,32 @@
 
 .world-glass {
     background: linear-gradient(155deg, rgba(10, 24, 38, 0.56), rgba(7, 17, 28, 0.44));
-    backdrop-filter: blur(16px) saturate(140%);
+    /* In this order: the build drops the standard one when the prefixed one follows it, and Chrome then shows no blur. */
     -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
     box-shadow: 0 24px 64px -16px rgba(3, 10, 18, 0.48);
 }
 
 .world-glass-soft {
     background: rgba(9, 22, 36, 0.46);
-    backdrop-filter: blur(14px) saturate(130%);
     -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
 }
 
 .hero-text-shadow {
     text-shadow:
         0 4px 22px rgba(6, 20, 34, 0.36),
         0 1px 4px rgba(4, 14, 24, 0.45);
+}
+
+/* Soft radial darkening behind open-sky section headings so light text stays legible without a box or text halo. */
+.section-scrim {
+    background: radial-gradient(
+        ellipse 62% 58% at 34% 46%,
+        rgba(6, 18, 30, 0.34) 0%,
+        rgba(6, 18, 30, 0.18) 45%,
+        transparent 78%
+    );
 }
 
 /* Locks the 16:9 ground continent and standalone World Tree cutout together pixel-for-pixel across every aspect ratio. */

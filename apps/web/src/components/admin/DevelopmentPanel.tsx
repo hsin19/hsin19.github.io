@@ -76,7 +76,7 @@ function Stat({
         <div className="border border-white/[0.09] bg-surface p-4">
             <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">{label}</p>
             <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                <p className={`font-display text-2xl font-bold ${tone}`}>{value}</p>
+                <p className={`font-sans text-2xl font-bold tabular-nums ${tone}`}>{value}</p>
                 {children}
             </div>
         </div>

@@ -41,11 +41,11 @@ export default function ExperienceDrawer({ entry, onClose }: ExperienceDrawerPro
             >
                 <div className="flex items-start justify-between gap-4 border-b border-white/12 pb-5">
                     <div>
-                        <p className="font-mono text-[10.5px] tracking-[0.18em] text-aether uppercase">
+                        <p className="font-mono text-xs tracking-[0.18em] text-aether uppercase">
                             {entry.group ? `${entry.group} · ` : ""}
                             {entry.start} — {entry.end ?? "Present"}
                         </p>
-                        <h3 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] text-white">
+                        <h3 className="mt-2 font-sans text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                             {entry.org}
                         </h3>
                         <p className="mt-1.5 font-mono text-xs text-white/80">
@@ -88,7 +88,7 @@ export default function ExperienceDrawer({ entry, onClose }: ExperienceDrawerPro
                             {entry.stack.map((tech) => (
                                 <span
                                     key={tech}
-                                    className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[10.5px] tracking-[0.06em] text-white/80 uppercase"
+                                    className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-xs tracking-[0.06em] text-white/80 uppercase"
                                 >
                                     {tech}
                                 </span>
