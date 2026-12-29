@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",
-    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@hsin19/resume": "workspace:*",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.3.5",
@@ -37,7 +37,7 @@
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.4.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "cf": "^1.2.0",
+    "cf": "^1.3.0",
     "happy-dom": "^21.0.4",
     "tailwindcss": "^4.3.5",
     "vite": "catalog:",
