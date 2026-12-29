@@ -57,13 +57,13 @@ export default function WorkSection() {
             >
                 <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
                     <div className="max-w-2xl">
-                        <p className="text-halo font-mono text-xs font-semibold tracking-[0.16em] text-sunlit uppercase">
+                        <p className="hero-text-shadow font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
                             Work
                         </p>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-bold tracking-[-0.03em] text-white sm:text-6xl">
                             {site.work.title}
                         </h2>
-                        <p className="hero-text-shadow mt-4 max-w-xl text-sm leading-relaxed font-medium text-white sm:text-base">
+                        <p className="hero-text-shadow mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base">
                             {site.work.intro}
                         </p>
 

@@ -55,9 +55,15 @@ export default function SceneRail() {
                         key={act.id}
                         type="button"
                         onClick={() => jumpTo(act.id)}
-                        className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.1em] uppercase"
+                        className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase"
                     >
-                        <span className="text-halo font-medium text-white">{act.label}</span>
+                        <span
+                            className={`hero-text-shadow transition-colors duration-200 ${
+                                active ? "text-white" : "text-white/75 group-hover:text-white"
+                            }`}
+                        >
+                            {act.label}
+                        </span>
                         <span
                             className={`block rounded-full border transition-all duration-200 ${
                                 active

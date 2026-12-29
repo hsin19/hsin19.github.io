@@ -35,7 +35,7 @@ function ExperienceRow({
         <button
             type="button"
             onClick={() => onSelect(item)}
-            className={`path-entry world-glass hero-text-shadow group relative block w-full rounded-xl border border-white/18 p-4 text-left transition-colors hover:border-white/40 sm:p-5 ${item.draft ? "border-dashed border-seal/60" : ""}`}
+            className={`path-entry world-glass group relative block w-full rounded-xl border border-white/18 p-4 text-left transition-colors hover:border-white/40 sm:p-5 ${item.draft ? "border-dashed border-seal/60" : ""}`}
         >
             {/* Card has 1px left border, so its padding-box sits at 29px (pl-7) / 41px (sm:pl-10); 11px dot at -29/-41 centers at 5.5px on the left-[5px] w-px spine. */}
             <span
@@ -54,13 +54,13 @@ function ExperienceRow({
                 <h3 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
                     {item.org}
                 </h3>
-                <span className="font-mono text-xs font-medium tracking-[0.08em] text-aether uppercase">
+                <span className="font-mono text-xs tracking-[0.08em] text-aether uppercase">
                     {item.start} — {item.end ?? "Present"}
                 </span>
             </div>
 
             <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="font-mono text-xs text-white/95">
+                <p className="font-mono text-xs text-white/90">
                     {item.role}
                     {item.location ? ` · ${item.location}` : ""}
                 </p>
@@ -81,7 +81,7 @@ function ExperienceRow({
 
 function TransferMark({ to }: { to: ExperienceEntry }) {
     return (
-        <div className="text-halo relative flex items-center gap-2 py-2.5 pl-1 font-mono text-xs font-medium tracking-[0.14em] text-white/95 uppercase">
+        <div className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-xs tracking-[0.14em] text-white/75 uppercase">
             {/* Transfer row has no border (padding-box at 28px / 40px); 9px diamond at -27/-39 centers at 5.5px on the spine. */}
             <span
                 data-timeline-marker
@@ -145,7 +145,7 @@ export default function ExperienceSection() {
                 {/* Anchored on the left sky flank so the colossal spiraled trunk stays open on the right. */}
                 <div className="max-w-xl">
                     <div className="mb-10">
-                        <p className="text-halo font-mono text-xs font-semibold tracking-[0.16em] text-sunlit uppercase">
+                        <p className="hero-text-shadow font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
                             Path
                         </p>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
@@ -182,9 +182,9 @@ export default function ExperienceSection() {
 
                             return (
                                 <li key={newest.id}>
-                                    <div className="text-halo mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs font-medium tracking-[0.16em] uppercase">
+                                    <div className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-[0.16em] uppercase">
                                         <span className="text-white">{block.group}</span>
-                                        <span className="text-white/95">
+                                        <span className="text-white/70">
                                             {oldest.start} — {newest.end ?? "Present"}
                                         </span>
                                     </div>

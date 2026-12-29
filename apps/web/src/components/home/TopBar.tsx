@@ -30,7 +30,7 @@ export default function TopBar() {
                         className="h-7 w-7 drop-shadow-[0_2px_10px_rgba(6,24,40,0.65)] transition-transform duration-300 group-hover:scale-105"
                         decorative
                     />
-                    <span className="text-halo">{profile.handle}</span>
+                    <span className="hero-text-shadow">{profile.handle}</span>
                 </a>
 
                 <div className="pointer-events-auto flex items-center gap-2">

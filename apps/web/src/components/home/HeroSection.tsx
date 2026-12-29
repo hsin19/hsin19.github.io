@@ -66,10 +66,10 @@ export default function HeroSection() {
                         </div>
 
                         <div className="cover-fine-print flex flex-col items-center">
-                            <p className="hero-stagger hero-text-shadow mt-4 font-mono text-xs font-medium tracking-[0.26em] text-white sm:text-sm">
+                            <p className="hero-stagger hero-text-shadow mt-4 font-mono text-xs tracking-[0.26em] text-white/90 sm:text-sm">
                                 <span lang="zh-Hant-TW">{profile.nativeName}</span>
                                 <span className="mx-3 text-white/35">/</span>
-                                <span className="text-white/95">{profile.romanizedName}</span>
+                                <span className="text-white/75">{profile.romanizedName}</span>
                             </p>
 
                             <p className="hero-stagger hero-text-shadow mt-6 max-w-xl text-base leading-relaxed font-medium text-white/95 sm:text-lg">
