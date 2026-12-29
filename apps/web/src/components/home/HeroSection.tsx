@@ -101,9 +101,12 @@ export default function HeroSection() {
                             <a
                                 href="/eric-yeh-resume.pdf"
                                 download
-                                className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 font-mono text-xs tracking-[0.12em] text-white/80 uppercase transition-colors hover:border-white/45 hover:text-white sm:absolute sm:top-0.5 sm:right-0"
+                                className="hero-text-shadow group inline-flex items-center gap-1.5 py-2 font-mono text-xs tracking-[0.14em] text-white/90 uppercase transition-colors hover:text-white sm:absolute sm:top-1 sm:right-0"
                             >
-                                <FileDown className="h-3 w-3 text-aether" aria-hidden="true" />
+                                <FileDown
+                                    className="h-3.5 w-3.5 text-white/75 transition-colors group-hover:text-aether"
+                                    aria-hidden="true"
+                                />
                                 <span>Resume</span>
                             </a>
                         </div>
