@@ -20,7 +20,7 @@ export default function TopBar() {
     }, []);
 
     return (
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-sky-deep/55 to-transparent pb-6">
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
                 <a
                     href="#top"
@@ -30,7 +30,7 @@ export default function TopBar() {
                         className="h-7 w-7 drop-shadow-[0_2px_10px_rgba(6,24,40,0.65)] transition-transform duration-300 group-hover:scale-105"
                         decorative
                     />
-                    <span className="hero-text-shadow">{profile.handle}</span>
+                    <span className="text-halo">{profile.handle}</span>
                 </a>
 
                 <div className="pointer-events-auto flex items-center gap-2">

@@ -125,7 +125,7 @@ export default function WorkSection() {
                         <div
                             className={`mx-auto flex w-full max-w-7xl px-5 sm:px-8 ${
                                 landmark.cardSide === "right"
-                                    ? "lg:justify-end lg:pr-32"
+                                    ? "lg:justify-end"
                                     : "lg:justify-start"
                             }`}
                         >
@@ -195,7 +195,7 @@ export default function WorkSection() {
                     data-page-stop
                     className="flex min-h-[100svh] items-center py-20 sm:py-24"
                 >
-                    <div className="mx-auto w-full max-w-5xl px-5 sm:px-8 lg:pr-32 xl:pr-8">
+                    <div className="mx-auto w-full max-w-5xl px-5 sm:px-8">
                         <div className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8">
                             <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
                                 <span>Other Open Source</span>
@@ -214,7 +214,7 @@ export default function WorkSection() {
                                             <span className="font-mono text-xs text-white/75 sm:col-span-1">
                                                 {project.year}
                                             </span>
-                                            <span className="font-display text-lg font-bold tracking-tight text-white sm:col-span-3 lg:text-base xl:text-lg">
+                                            <span className="font-display text-lg font-bold tracking-tight text-white sm:col-span-3">
                                                 {project.name}
                                             </span>
                                             <span className="text-sm text-white/80 sm:col-span-5">

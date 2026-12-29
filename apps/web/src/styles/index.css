@@ -79,6 +79,16 @@
         0 1px 4px rgba(4, 14, 24, 0.7);
 }
 
+/* For small text right on the painting: dark only around the letters, so nothing covers the picture. */
+.text-halo {
+    text-shadow:
+        0 0 2px rgb(4, 14, 24),
+        0 0 4px rgba(4, 14, 24, 0.95),
+        0 0 6px rgba(4, 14, 24, 0.9),
+        0 0 10px rgba(4, 14, 24, 0.85),
+        0 0 16px rgba(4, 14, 24, 0.7);
+}
+
 /* Locks the 16:9 ground continent and standalone World Tree cutout together pixel-for-pixel across every aspect ratio. */
 .world-frame {
     container-type: size;

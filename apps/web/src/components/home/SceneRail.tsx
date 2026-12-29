@@ -46,7 +46,7 @@ export default function SceneRail() {
     return (
         <nav
             aria-label="Sections"
-            className="world-glass-soft fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 rounded-2xl border border-white/15 px-3 py-3 lg:flex"
+            className="fixed top-1/2 right-5 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 lg:flex"
         >
             {ACTS.map((act) => {
                 const active = act.id === activeId;
@@ -57,13 +57,7 @@ export default function SceneRail() {
                         onClick={() => jumpTo(act.id)}
                         className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.1em] uppercase"
                     >
-                        <span
-                            className={`transition-colors duration-200 ${
-                                active ? "text-white" : "text-white/90 group-hover:text-white"
-                            }`}
-                        >
-                            {act.label}
-                        </span>
+                        <span className="text-halo font-medium text-white">{act.label}</span>
                         <span
                             className={`block rounded-full border transition-all duration-200 ${
                                 active
