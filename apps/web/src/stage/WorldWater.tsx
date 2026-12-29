@@ -92,46 +92,51 @@ void main() {
     gl_FragColor = vec4(color * alpha, alpha);
 }`;
 
+let noisePicture: ImageData | null = null;
+
 /** Two independent smooth noise fields (red, green) that repeat without a seam. */
 function createNoise(): Promise<ImageBitmap> {
-    const picture = new ImageData(NOISE_SIZE, NOISE_SIZE);
-    const { data } = picture;
-    const channels = [0, 1].map(() => {
-        const octaves = [12, 24].map((cells) => ({
-            cells,
-            values: Float32Array.from({ length: cells * cells }, () => Math.random()),
-        }));
-        return (x: number, y: number) => {
-            let sum = 0;
-            let weight = 0;
-            for (const [i, { cells, values }] of octaves.entries()) {
-                const fx = (x / NOISE_SIZE) * cells;
-                const fy = (y / NOISE_SIZE) * cells;
-                const x0 = Math.floor(fx);
-                const y0 = Math.floor(fy);
-                const tx = fx - x0;
-                const ty = fy - y0;
-                const at = (cx: number, cy: number) =>
-                    values[(cy % cells) * cells + (cx % cells)] ?? 0;
-                const sx = tx * tx * (3 - 2 * tx);
-                const sy = ty * ty * (3 - 2 * ty);
-                const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
-                const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
-                const amplitude = 1 / (i + 1);
-                sum += (top + (bottom - top) * sy) * amplitude;
-                weight += amplitude;
+    if (!noisePicture) {
+        const picture = new ImageData(NOISE_SIZE, NOISE_SIZE);
+        const { data } = picture;
+        const channels = [0, 1].map(() => {
+            const octaves = [12, 24].map((cells) => ({
+                cells,
+                values: Float32Array.from({ length: cells * cells }, () => Math.random()),
+            }));
+            return (x: number, y: number) => {
+                let sum = 0;
+                let weight = 0;
+                for (const [i, { cells, values }] of octaves.entries()) {
+                    const fx = (x / NOISE_SIZE) * cells;
+                    const fy = (y / NOISE_SIZE) * cells;
+                    const x0 = Math.floor(fx);
+                    const y0 = Math.floor(fy);
+                    const tx = fx - x0;
+                    const ty = fy - y0;
+                    const at = (cx: number, cy: number) =>
+                        values[(cy % cells) * cells + (cx % cells)] ?? 0;
+                    const sx = tx * tx * (3 - 2 * tx);
+                    const sy = ty * ty * (3 - 2 * ty);
+                    const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
+                    const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
+                    const amplitude = 1 / (i + 1);
+                    sum += (top + (bottom - top) * sy) * amplitude;
+                    weight += amplitude;
+                }
+                return sum / weight;
+            };
+        });
+        for (let y = 0; y < NOISE_SIZE; y += 1) {
+            for (let x = 0; x < NOISE_SIZE; x += 1) {
+                const at = (y * NOISE_SIZE + x) * 4;
+                for (const [i, sample] of channels.entries()) data[at + i] = sample(x, y) * 255;
+                data[at + 3] = 255;
             }
-            return sum / weight;
-        };
-    });
-    for (let y = 0; y < NOISE_SIZE; y += 1) {
-        for (let x = 0; x < NOISE_SIZE; x += 1) {
-            const at = (y * NOISE_SIZE + x) * 4;
-            for (const [i, sample] of channels.entries()) data[at + i] = sample(x, y) * 255;
-            data[at + 3] = 255;
         }
+        noisePicture = picture;
     }
-    return createImageBitmap(picture);
+    return createImageBitmap(noisePicture);
 }
 
 const TEXTURES: readonly ShaderTexture[] = [

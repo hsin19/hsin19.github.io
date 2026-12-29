@@ -25,6 +25,14 @@ interface Particle {
     phase: number;
 }
 
+/** Where the camera is, and how dark the veil over it. */
+interface CameraFrame {
+    scale: number;
+    xPercent: number;
+    yPercent: number;
+    abyss: number;
+}
+
 const WORLD_OTHER = { scale: 1.38, xPercent: 0, yPercent: -10 };
 const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
 
@@ -156,6 +164,44 @@ export default function WorldTreeStage() {
             .to([".plate-sky", ".cover-sun"], { opacity: 0, ease: "none", duration: 0.12 }, 0.46)
             .to(".world-camera", { opacity: 1, ease: "none", duration: 0.14 }, 0.46);
 
+        // Several pages can be scrolling in or out at once after a jump. So none of them moves the camera itself: each
+        // reports how far along it is, and the camera follows from all of them in page order, whichever reports last.
+        const legs: { frame: CameraFrame; eased: (t: number) => number; progress: number }[] = [];
+        const frameCamera = () => {
+            const now: CameraFrame = { ...trunkStart, abyss: 0.14 };
+            for (const { frame, eased, progress } of legs) {
+                const t = eased(progress);
+                now.scale += (frame.scale - now.scale) * t;
+                now.xPercent += (frame.xPercent - now.xPercent) * t;
+                now.yPercent += (frame.yPercent - now.yPercent) * t;
+                now.abyss += (frame.abyss - now.abyss) * progress;
+            }
+            const { abyss, ...camera } = now;
+            gsap.set(".world-camera", camera);
+            gsap.set(".abyss-veil", { opacity: abyss });
+        };
+        /** Moves the camera on to `frame` while `timeline` plays. To be called in page order. */
+        const addLeg = (timeline: gsap.core.Timeline, frame: CameraFrame, ease: string) => {
+            const leg = { frame, eased: gsap.parseEase(ease), progress: 0 };
+            legs.push(leg);
+            // A setter and not onUpdate, which GSAP skips when it restores a timeline after a resize.
+            const playhead = {
+                get progress() {
+                    return leg.progress;
+                },
+                set progress(value: number) {
+                    leg.progress = value;
+                    frameCamera();
+                },
+            };
+            timeline.fromTo(
+                playhead,
+                { progress: 0 },
+                { progress: 1, ease: "none", duration: 1, immediateRender: false },
+                0,
+            );
+        };
+
         // Act 2: Trunk remains practically anchored (only subtle breath) while scrolling through the career timeline.
         const trunkScrollTl = gsap.timeline({
             scrollTrigger: {
@@ -165,12 +211,7 @@ export default function WorldTreeStage() {
                 scrub: 0.5,
             },
         });
-        trunkScrollTl.fromTo(
-            ".world-camera",
-            trunkStart,
-            { ...trunkHold, ease: "none", immediateRender: false },
-            0,
-        );
+        addLeg(trunkScrollTl, { ...trunkHold, abyss: 0.14 }, "none");
 
         // Act 2 -> Projects Intro (#work-intro): Zero-cloud optical Rack Focus + Pull-Back into the 4K continent.
         const rackFocusTl = gsap.timeline({
@@ -181,13 +222,8 @@ export default function WorldTreeStage() {
                 scrub: 0.45,
             },
         });
+        addLeg(rackFocusTl, { ...worldBase, abyss: 0.14 }, "power2.inOut");
         rackFocusTl
-            .fromTo(
-                ".world-camera",
-                trunkHold,
-                { ...worldBase, ease: "power2.inOut", duration: 1, immediateRender: false },
-                0,
-            )
             .fromTo(
                 ".plate-ground",
                 { opacity: 0 },
@@ -229,29 +265,10 @@ export default function WorldTreeStage() {
                     scrub: 0.45,
                 },
             });
-            landTl
-                .fromTo(
-                    ".world-camera",
-                    worldBase,
-                    { ...firstCamera, ease: "power2.inOut", duration: 1, immediateRender: false },
-                    0,
-                )
-                .fromTo(
-                    ".abyss-veil",
-                    { opacity: 0.14 },
-                    {
-                        opacity: firstLandmark.abyssOpacity,
-                        ease: "none",
-                        duration: 1,
-                        immediateRender: false,
-                    },
-                    0,
-                );
+            addLeg(landTl, { ...firstCamera, abyss: firstLandmark.abyssOpacity }, "power2.inOut");
         }
 
-        // Act 3: Explicit fromTo between consecutive ground landmarks so teleporting never corrupts states.
-        let prevCamera = firstCamera;
-        let prevAbyss = firstLandmark.abyssOpacity;
+        // Act 3: from one ground landmark to the next.
         for (const landmark of nextLandmarks) {
             const stopEl = document.querySelector<HTMLElement>(`[data-realm="${landmark.id}"]`);
             if (!stopEl) continue;
@@ -270,27 +287,7 @@ export default function WorldTreeStage() {
                     },
                 },
             });
-            realmTl
-                .fromTo(
-                    ".world-camera",
-                    prevCamera,
-                    { ...target, ease: "power2.inOut", duration: 1, immediateRender: false },
-                    0,
-                )
-                .fromTo(
-                    ".abyss-veil",
-                    { opacity: prevAbyss },
-                    {
-                        opacity: landmark.abyssOpacity,
-                        ease: "none",
-                        duration: 1,
-                        immediateRender: false,
-                    },
-                    0,
-                );
-
-            prevCamera = target;
-            prevAbyss = landmark.abyssOpacity;
+            addLeg(realmTl, { ...target, abyss: landmark.abyssOpacity }, "power2.inOut");
         }
 
         // Dedicated Other Open Source page: lift halfway out of the root chasm toward the wider vista.
@@ -306,21 +303,7 @@ export default function WorldTreeStage() {
                     },
                 },
             });
-            liftTl
-                .fromTo(
-                    ".world-camera",
-                    prevCamera,
-                    { ...WORLD_OTHER, ease: "power2.inOut", duration: 1, immediateRender: false },
-                    0,
-                )
-                .fromTo(
-                    ".abyss-veil",
-                    { opacity: prevAbyss },
-                    { opacity: 0.28, ease: "none", duration: 1, immediateRender: false },
-                    0,
-                );
-            prevCamera = WORLD_OTHER;
-            prevAbyss = 0.28;
+            addLeg(liftTl, { ...WORLD_OTHER, abyss: 0.28 }, "power2.inOut");
         }
 
         // Act 4: Dramatic full-world panorama pull-back reveal synced with the #contact page flip.
@@ -337,19 +320,7 @@ export default function WorldTreeStage() {
                 },
             },
         });
-        revealTl
-            .fromTo(
-                ".world-camera",
-                prevCamera,
-                { ...WORLD_HORIZON, ease: "power2.out", duration: 1, immediateRender: false },
-                0,
-            )
-            .fromTo(
-                ".abyss-veil",
-                { opacity: prevAbyss },
-                { opacity: 0.14, ease: "none", duration: 1, immediateRender: false },
-                0,
-            );
+        addLeg(revealTl, { ...WORLD_HORIZON, abyss: 0.14 }, "power2.out");
 
         // Direct-line camera flight when jumping straight to a project/page without killing ScrollTriggers.
         let activeJumpTl: gsap.core.Timeline | null = null;
@@ -559,10 +530,20 @@ export default function WorldTreeStage() {
             }
             rafId = requestAnimationFrame(frame);
         };
-        rafId = requestAnimationFrame(frame);
+        const onVisibilityChange = () => {
+            if (document.hidden) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            } else if (rafId === 0) {
+                rafId = requestAnimationFrame(frame);
+            }
+        };
+        if (!document.hidden) rafId = requestAnimationFrame(frame);
+        document.addEventListener("visibilitychange", onVisibilityChange);
 
         return () => {
             cancelAnimationFrame(rafId);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
             window.removeEventListener("resize", resize);
         };
     }, []);

@@ -55,15 +55,29 @@ function createProgram(gl: WebGLRenderingContext, fragment: string): WebGLProgra
     return null;
 }
 
+const decodedImages = new Map<string, Promise<HTMLImageElement>>();
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+    const cached = decodedImages.get(src);
+    if (cached) return cached;
+    const promise = (async () => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return image;
+    })();
+    promise.catch(() => decodedImages.delete(src));
+    decodedImages.set(src, promise);
+    return promise;
+}
+
 /** Cuts a region out of a picture that covers the whole ground at `scale` times its size. */
 export async function loadGroundCrop(
     src: string,
     { x, y, w, h }: GroundRegion,
     scale = 1,
 ): Promise<ImageBitmap> {
-    const image = new Image();
-    image.src = src;
-    await image.decode();
+    const image = await loadImage(src);
     return createImageBitmap(image, x * scale, y * scale, w * scale, h * scale, {
         // Keeps the file's own numbers, for maps as well as for colours that have to match the painting.
         premultiplyAlpha: "none",
@@ -71,13 +85,13 @@ export async function loadGroundCrop(
     });
 }
 
-/** Uploads everything once and returns the per-frame draw, or null when WebGL can't run it. */
+/** Uploads everything once and returns the per-frame draw and context handle, or null when WebGL can't run it. */
 function createDraw(
     canvas: HTMLCanvasElement,
     region: GroundRegion,
     fragment: string,
     textures: readonly { name: string; image: ImageBitmap; repeat?: boolean }[],
-): ((frame: (set: SetUniform) => void) => void) | null {
+): { draw: (frame: (set: SetUniform) => void) => void; gl: WebGLRenderingContext } | null {
     const gl = canvas.getContext("webgl", { antialias: false, depth: false });
     if (!gl) return null;
     const program = createProgram(gl, fragment);
@@ -119,19 +133,28 @@ function createDraw(
     }
     const set: SetUniform = (name, ...values) => setters.get(name)?.(values);
 
-    return (frame) => {
-        // Only the part inside the window: up close, most of a region is off screen.
-        const rect = canvas.getBoundingClientRect();
-        // Two scales, because the cover stretches its canvas to the shape of the window.
-        const scale = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const left = Math.max(0, Math.floor(-rect.left * scale));
-        const right = Math.min(canvas.width, Math.ceil((window.innerWidth - rect.left) * scale));
-        const top = Math.max(0, Math.floor(-rect.top * scaleY));
-        const bottom = Math.min(canvas.height, Math.ceil((window.innerHeight - rect.top) * scaleY));
-        gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
-        frame(set);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return {
+        gl,
+        draw: (frame) => {
+            // Only the part inside the window: up close, most of a region is off screen.
+            const rect = canvas.getBoundingClientRect();
+            // Two scales, because the cover stretches its canvas to the shape of the window.
+            const scale = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const left = Math.max(0, Math.floor(-rect.left * scale));
+            const right = Math.min(
+                canvas.width,
+                Math.ceil((window.innerWidth - rect.left) * scale),
+            );
+            const top = Math.max(0, Math.floor(-rect.top * scaleY));
+            const bottom = Math.min(
+                canvas.height,
+                Math.ceil((window.innerHeight - rect.top) * scaleY),
+            );
+            gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
+            frame(set);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        },
     };
 }
 
@@ -163,6 +186,7 @@ export default function GroundShader({
         if (!canvas) return;
         const { frame, dispose } = setup(canvas, region);
         let stop = () => {};
+        let gl: WebGLRenderingContext | null = null;
         let cancelled = false;
 
         const start = async () => {
@@ -173,10 +197,11 @@ export default function GroundShader({
                     image: await load(region),
                 })),
             );
-            const draw = cancelled ? null : createDraw(canvas, region, fragment, loaded);
+            const built = cancelled ? null : createDraw(canvas, region, fragment, loaded);
             for (const { image } of loaded) image.close();
-            if (draw) {
-                stop = runEffectLoop(canvas, (timeSec) => draw((set) => frame(timeSec, set)));
+            if (built) {
+                gl = built.gl;
+                stop = runEffectLoop(canvas, (timeSec) => built.draw((set) => frame(timeSec, set)));
             }
         };
         const run = () => {
@@ -196,6 +221,9 @@ export default function GroundShader({
             dispose?.();
             canvas.removeEventListener("webglcontextlost", onLost);
             canvas.removeEventListener("webglcontextrestored", run);
+            // Browsers allow only a few contexts, and phones very few, so give it back at once when the page is left. Not
+            // when the effect only runs again, as after a hot reload: the canvas would get the same, lost context back.
+            if (gl && !canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext();
         };
     }, [id, region, fragment, textures, setup]);
 

@@ -162,5 +162,83 @@ test.describe("motion", () => {
             await poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
             await poll(() => straight(385)).toBe(true);
         });
+
+        test.describe("on a phone", () => {
+            // Where a jump used to leave the camera behind most often.
+            test.use({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+
+            test("the camera ends up where the page does, however quickly it gets there", async ({
+                page,
+            }) => {
+                await page.goto("/");
+                await expect(page.locator("html")).toHaveClass(/lenis/);
+                await expect(page.locator('.hero-stagger[style*="opacity"]')).toHaveCount(0);
+                await page.evaluate(() => document.fonts.ready);
+
+                const jump = (hash: string) =>
+                    page.evaluate((to) => {
+                        location.hash = to;
+                    }, hash);
+                /** How much of the screen's height the World Tree takes up, once the camera has come to rest. */
+                const readTree = async () => {
+                    // Longer than the slowest camera move, because a late one used to take over at the end.
+                    await page.waitForTimeout(900);
+                    const { height } = (await page.locator(".plate-tree").boundingBox())!;
+                    return height / page.viewportSize()!.height;
+                };
+
+                await jump("#contact");
+                expect(await readTree(), "all of the tree").toBeLessThan(1);
+                await jump("#path");
+                expect(await readTree(), "a close-up of its trunk").toBeGreaterThan(1.5);
+
+                await jump("#contact");
+                await page.waitForTimeout(200);
+                await jump("#path");
+                expect(await readTree(), "the close-up again").toBeGreaterThan(1.5);
+            });
+        });
+
+        test("leaving the home page gives its WebGL contexts back, and returning gets new ones", async ({
+            page,
+        }) => {
+            // Phones allow only a few, and drop the oldest without a word.
+            const CONTEXTS = 6;
+            await page.addInitScript(() => {
+                const contexts = new Set<WebGLRenderingContext>();
+                Object.assign(window, { contexts });
+                const original = Reflect.get(HTMLCanvasElement.prototype, "getContext") as (
+                    ...args: unknown[]
+                ) => RenderingContext | null;
+                Reflect.set(
+                    HTMLCanvasElement.prototype,
+                    "getContext",
+                    function (this: HTMLCanvasElement, ...args: unknown[]) {
+                        const context = original.apply(this, args);
+                        if (context instanceof WebGLRenderingContext) contexts.add(context);
+                        return context;
+                    },
+                );
+            });
+            const countAlive = () =>
+                page.evaluate(() => {
+                    const { contexts } = window as unknown as {
+                        contexts: Set<WebGLRenderingContext>;
+                    };
+                    return [...contexts].filter((context) => !context.isContextLost()).length;
+                });
+            // The water's come last, once the 4K ground is decoded.
+            const expectAlive = (count: number) =>
+                expect.poll(countAlive, { timeout: 15_000 }).toBe(count);
+
+            // From /admin, so that going back leaves the home page without loading a new document.
+            await page.goto("/admin");
+            await page.getByRole("link", { name: "Home", exact: true }).click();
+            await expectAlive(CONTEXTS);
+            await page.goBack();
+            await expectAlive(0);
+            await page.goForward();
+            await expectAlive(CONTEXTS);
+        });
     });
 });
