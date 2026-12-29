@@ -162,7 +162,9 @@ test.describe("home page", () => {
             }).toPass({ timeout: 10_000 });
         });
 
-        test("the art shows up all at once, moving parts included", async ({ page }) => {
+        test("the cover shows up first, then the world behind it all at once, moving parts included", async ({
+            page,
+        }) => {
             const art = {
                 sky: ".plate-sky .cloud-drift img",
                 canopy: ".canopy-cutout",
@@ -188,11 +190,23 @@ test.describe("home page", () => {
                         ]),
                     );
                 }, art);
+            const worldRequests: string[] = [];
+            page.on("request", (request) => {
+                if (request.url().includes("/assets/world-")) worldRequests.push(request.url());
+            });
+            const releaseCanopy = await hold(page, /\/assets\/canopy-cutout-/);
             // One of the moving parts comes last.
             const releaseWater = await hold(page, /\/assets\/world-water-map-/);
 
             await page.goto("/", { waitUntil: "domcontentloaded" });
             await expect(page.locator("html")).toHaveClass(/lenis/);
+            await page.waitForTimeout(700);
+            expect(worldRequests, "the world must leave the bandwidth to the cover").toEqual([]);
+            expect(await shown()).toMatchObject({ sky: 0, canopy: 0 });
+
+            releaseCanopy();
+            await expect.poll(shown).toMatchObject({ sky: 1, canopy: 1 });
+            await expect(page.locator(art.clouds).first()).toBeAttached();
             await expect
                 .poll(() =>
                     page
@@ -203,16 +217,24 @@ test.describe("home page", () => {
                 )
                 .toBe(true);
             await page.waitForTimeout(700);
-            expect(await shown()).toEqual({ sky: 0, canopy: 0, ground: 0, clouds: 0 });
+            expect(await shown()).toEqual({ sky: 1, canopy: 1, ground: 0, clouds: 0 });
 
             releaseWater();
             await expect.poll(shown).toEqual({ sky: 1, canopy: 1, ground: 1, clouds: 1 });
         });
 
+        test("a link to a section gets the world without waiting for the cover", async ({
+            page,
+        }) => {
+            await hold(page, /\/assets\/canopy-cutout-/);
+            await page.goto("/#path", { waitUntil: "domcontentloaded" });
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "1");
+        });
+
         test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
             await page.route(/\/assets\/world-clouds-/, (route) => route.fulfill({ status: 404 }));
             await page.goto("/");
-            await expect(page.locator(".parallax-front")).toHaveCSS("opacity", "1");
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "1");
         });
     });
 
