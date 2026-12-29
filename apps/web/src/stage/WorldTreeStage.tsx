@@ -3,7 +3,6 @@ import canopyCutoutImg from "../assets/canopy-cutout.webp";
 import cloudsBankImg from "../assets/clouds-bank.webp";
 import rootMistFgImg from "../assets/root-mist-fg.webp";
 import skyBackdropImg from "../assets/sky-backdrop.webp";
-import skyMoonImg from "../assets/sky-moon.webp";
 import worldGroundBlurImg from "../assets/world-ground-blur.webp";
 import worldGroundImg from "../assets/world-ground.webp";
 import worldTreeImg from "../assets/world-tree.webp";
@@ -116,14 +115,14 @@ export default function WorldTreeStage() {
         const isWide = window.innerWidth >= 1024;
         // Act 2 stays locked on the upper/mid braided trunk so roots never float into view during long timeline scrolling.
         const trunkStart = {
-            scale: isWide ? 3.65 : 3.1,
+            scale: isWide ? 3.65 : 3.25,
             xPercent: isWide ? 18 : 0,
-            yPercent: isWide ? 36 : 32,
+            yPercent: isWide ? 42 : 36,
         };
         const trunkHold = {
-            scale: isWide ? 3.55 : 3.02,
+            scale: isWide ? 3.55 : 3.18,
             xPercent: isWide ? 17.5 : 0,
-            yPercent: isWide ? 32 : 29,
+            yPercent: isWide ? 38 : 33,
         };
         const worldBase = {
             scale: 1.56,
@@ -619,17 +618,6 @@ export default function WorldTreeStage() {
                     <img src={skyBackdropImg} alt="" fetchPriority="high" />
                     <img src={skyBackdropImg} alt="" />
                 </div>
-                {/* The moon stays where it is while the clouds go by. */}
-                <div
-                    data-art="cover"
-                    className={`absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2 ${REVEAL[cover]}`}
-                >
-                    <img
-                        src={skyMoonImg}
-                        alt=""
-                        className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
-                    />
-                </div>
             </div>
             {/* Background multiplane rig: 16:9-locked single World Tree over Rack-Focus continent */}
             <div data-art="world" className={`parallax-back absolute -inset-4 ${REVEAL[world]}`}>
@@ -655,18 +643,18 @@ export default function WorldTreeStage() {
                             {wantsWorld && <WorldEffectsLayer layer="ground" />}
                         </div>
                         {/* Grounding contact shadow directly beneath the World Tree roots */}
-                        <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
+                        <div className="tree-shadow pointer-events-none absolute top-[47%] left-[37%] h-[11%] w-[26%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
                         {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
                         <img
                             src={wantsWorld ? worldTreeImg : undefined}
                             alt=""
-                            className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]"
+                            className="plate-tree absolute top-[4.4974%] left-[25.5952%] h-[52.9101%] w-[48.5119%]"
                         />
                         {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
                         <img
                             src={wantsWorld ? rootMistFgImg : undefined}
                             alt=""
-                            className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0"
+                            className="root-mist-fg absolute top-[48%] left-[33%] h-[20%] w-[36%] opacity-0"
                         />
                         {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
                         <div

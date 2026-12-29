@@ -22,7 +22,7 @@ export default function ContactSection() {
             data-page-stop
             className="relative flex min-h-[100svh] flex-col justify-between overflow-x-clip pt-16"
         >
-            {/* Open floating finale matching HeroSection so the full twin-moon panorama stays unobstructed. */}
+            {/* Open floating finale matching HeroSection so the full continent panorama stays unobstructed. */}
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-end px-5 pb-16 text-center sm:px-8 sm:pb-20">
                 <div className="relative isolate flex max-w-full flex-col items-center">
                     <div

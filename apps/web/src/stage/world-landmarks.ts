@@ -21,8 +21,8 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
     {
         id: "show-me-way",
         cardSide: "right",
-        fx: 0.165,
-        fy: 0.805,
+        fx: 0.178,
+        fy: 0.813,
         sx: 0.3,
         sy: 0.56,
         scale: 2.15,
@@ -31,8 +31,8 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
     {
         id: "finchie",
         cardSide: "right",
-        fx: 0.325,
-        fy: 0.605,
+        fx: 0.312,
+        fy: 0.582,
         sx: 0.32,
         sy: 0.54,
         scale: 2.25,
@@ -41,8 +41,8 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
     {
         id: "teams-gateway",
         cardSide: "left",
-        fx: 0.79,
-        fy: 0.42,
+        fx: 0.807,
+        fy: 0.417,
         sx: 0.7,
         sy: 0.62,
         scale: 2.15,
@@ -51,8 +51,8 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
     {
         id: "homelab",
         cardSide: "left",
-        fx: 0.515,
-        fy: 0.835,
+        fx: 0.547,
+        fy: 0.833,
         sx: 0.62,
         sy: 0.58,
         scale: 2.25,

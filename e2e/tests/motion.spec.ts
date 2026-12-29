@@ -150,16 +150,16 @@ test.describe("motion", () => {
             await poll(() => leanAt(385, [-28, 455])).toBeLessThan(-15);
 
             // It follows the pointer in between the prongs.
-            await poll(() => leanAt(490, [9, 565])).toBeGreaterThan(5);
+            await poll(() => leanAt(490, [9, 610])).toBeGreaterThan(5);
 
             // Beside the core, outside the prongs, there is only light when it flares up.
             await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
-            await pointAt(-60, 640);
-            await poll(async () => (await readRow(612, 55)).amount).toBeGreaterThan(40);
+            await poll(async () => (await readRow(736, 55)).amount).toBeLessThan(5);
+            await pointAt(-60, 760);
+            await poll(async () => (await readRow(736, 55)).amount).toBeGreaterThan(40);
 
             await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(612, 55)).amount).toBeLessThan(5);
+            await poll(async () => (await readRow(736, 55)).amount).toBeLessThan(5);
             await poll(() => straight(385)).toBe(true);
         });
 
