@@ -3,7 +3,6 @@ import { ArrowDown, FileDown } from "lucide-react";
 import { useRef } from "react";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchHeroDive } from "../../lib/world-jump.ts";
-import CrestMark from "../CrestMark.tsx";
 
 export default function HeroSection() {
     const sectionRef = useRef<HTMLElement>(null);
@@ -54,10 +53,6 @@ export default function HeroSection() {
 
                     <div className="my-auto flex flex-col items-center py-6 sm:py-8">
                         <div className="cover-title flex flex-col items-center">
-                            <div className="hero-stagger mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-sky-deep/40 shadow-[0_18px_48px_rgba(4,16,28,0.42)] backdrop-blur-md sm:h-20 sm:w-20">
-                                <CrestMark className="h-10 w-10 text-white sm:h-12 sm:w-12" />
-                            </div>
-
                             <div className="hero-stagger">
                                 <h1 className="hero-text-shadow font-display text-[clamp(2.5rem,9.2vw,7.5rem)] font-bold leading-[0.96] tracking-[0.08em] text-white uppercase">
                                     {profile.name}
