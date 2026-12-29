@@ -117,6 +117,26 @@
         0 1px 4px rgba(4, 14, 24, 0.45);
 }
 
+/* Warm sunlit ivory-to-gold gradient ink for the hero storybook title. */
+.hero-storybook-ink {
+    background-image: linear-gradient(180deg, #ffffff 0%, #fffdf7 46%, #f7e4bc 82%, #e8c782 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Crisp short emboss + soft floating depth behind gradient-filled title letters. */
+.hero-storybook-depth {
+    filter: drop-shadow(0 2px 0 rgba(7, 24, 40, 0.34)) drop-shadow(0 6px 14px rgba(6, 20, 34, 0.42))
+        drop-shadow(0 18px 34px rgba(6, 20, 34, 0.28));
+}
+
+.hero-sub-shadow {
+    text-shadow:
+        0 1px 4px rgba(5, 18, 30, 0.55),
+        0 6px 18px rgba(5, 18, 30, 0.45);
+}
+
 /* Soft radial darkening behind open-sky section headings so light text stays legible without a box or text halo. */
 .section-scrim {
     background: radial-gradient(

@@ -1,5 +1,5 @@
 import { profile } from "@hsin19/content";
-import { ArrowDown, FileDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { useRef } from "react";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchHeroDive } from "../../lib/world-jump.ts";
@@ -53,21 +53,38 @@ export default function HeroSection() {
 
                     <div className="my-auto flex flex-col items-center py-6 sm:py-8">
                         <div className="cover-title flex flex-col items-center">
-                            <div className="hero-stagger">
-                                <h1 className="hero-text-shadow font-display text-[clamp(2.5rem,9.2vw,7.5rem)] font-bold leading-[0.96] tracking-[0.08em] text-white uppercase">
-                                    {profile.name}
+                            <div className="hero-stagger hero-storybook-depth">
+                                <h1 className="font-display text-[clamp(2.5rem,9vw,7rem)] font-bold leading-[0.96] tracking-[0.09em] uppercase">
+                                    {profile.name.split(" ").map((word, index) => (
+                                        <span key={word}>
+                                            {index > 0 ? " " : null}
+                                            <span className="hero-storybook-ink inline-block">
+                                                <span className="text-[1.16em]">{word[0]}</span>
+                                                {word.slice(1)}
+                                            </span>
+                                        </span>
+                                    ))}
                                 </h1>
                             </div>
                         </div>
 
                         <div className="cover-fine-print flex flex-col items-center">
-                            <p className="hero-stagger hero-text-shadow mt-4 font-mono text-xs tracking-[0.26em] text-white/90 sm:text-sm">
+                            <div
+                                className="hero-stagger mt-3.5 flex w-48 items-center justify-center gap-3 sm:mt-4 sm:w-64"
+                                aria-hidden="true"
+                            >
+                                <span className="h-px flex-1 bg-gradient-to-r from-transparent via-sunlit/65 to-sunlit/90" />
+                                <span className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/35 shadow-[0_1px_8px_rgba(6,20,34,0.5)]" />
+                                <span className="h-px flex-1 bg-gradient-to-l from-transparent via-sunlit/65 to-sunlit/90" />
+                            </div>
+
+                            <p className="hero-stagger hero-sub-shadow mt-3.5 font-mono text-xs tracking-[0.26em] text-white/95 sm:text-sm">
                                 <span lang="zh-Hant-TW">{profile.nativeName}</span>
-                                <span className="mx-3 text-white/35">/</span>
-                                <span className="text-white/75">{profile.romanizedName}</span>
+                                <span className="mx-3 text-white/45">/</span>
+                                <span className="text-white/90">{profile.romanizedName}</span>
                             </p>
 
-                            <p className="hero-stagger hero-text-shadow mt-6 max-w-xl text-base leading-relaxed font-medium text-white/95 sm:text-lg">
+                            <p className="hero-stagger hero-sub-shadow mt-5 max-w-xl text-base leading-relaxed font-medium text-white/95 sm:text-lg">
                                 {profile.lead}
                             </p>
                         </div>
@@ -91,19 +108,6 @@ export default function HeroSection() {
                                 className="animate-scroll-line block h-7 w-px bg-gradient-to-b from-white/85 to-transparent"
                                 aria-hidden="true"
                             />
-
-                            {/* Quiet right-side shortcut aligned horizontally with Begin Journey. */}
-                            <a
-                                href="/eric-yeh-resume.pdf"
-                                download
-                                className="hero-text-shadow group inline-flex items-center gap-1.5 py-2 font-mono text-xs tracking-[0.14em] text-white/90 uppercase transition-colors hover:text-white sm:absolute sm:top-1 sm:right-0"
-                            >
-                                <FileDown
-                                    className="h-3.5 w-3.5 text-white/75 transition-colors group-hover:text-aether"
-                                    aria-hidden="true"
-                                />
-                                <span>Resume</span>
-                            </a>
                         </div>
                     </div>
                 </div>
