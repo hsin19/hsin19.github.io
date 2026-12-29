@@ -7,7 +7,8 @@ export default defineConfig(({ mode, isPreview }) => ({
         entrypoint: "../worker/src/index.ts",
         compatibilityDate: "2026-12-01",
         workersDev: false,
-        // Pull requests are deployed to pr-<number>-hsin19.<account>.workers.dev (.github/workflows/pr.yml).
+        // For pull requests, at pr-<number>-hsin19.<subdomain>.workers.dev. What it opens up besides those is in
+        // .github/workflows/README.md.
         previewUrls: true,
         domains: ["hsin19.com"],
         assets: {

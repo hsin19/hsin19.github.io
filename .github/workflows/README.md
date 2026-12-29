@@ -14,11 +14,14 @@ pages-redirect.yml  redirect edits -> deploy static redirect to GitHub Pages (hs
 
 ## Pull request previews
 
-Every pull request from a branch of this repository is deployed to `pr-<number>-hsin19.<account>.workers.dev`, and each push updates it. Anyone can open it:
+Every pull request from a branch of this repository, except Dependabot's, is deployed to `pr-<number>-hsin19.<subdomain>.workers.dev`, and each push updates it. Anyone can open it:
 
 - `/` is the home page and `/demo` the admin page over sample data. `/admin` only shows the sign-in prompt, because Cloudflare Access does not cover that address.
-- It has none of the production secrets, whatever the pull request changes: Cloudflare keeps them with the deployed Worker, and a preview does not inherit them. Don't add them to the Worker's "Previews Base" settings, which every new preview copies.
-- Nothing removes a preview when its pull request closes. Cloudflare deletes the oldest one when the Worker reaches its limit (100 on the free plan).
+- It has none of the production secrets: Cloudflare does not pass the deployed Worker's secrets on to previews. Don't add them to the Worker's "Previews Base" settings, which every new preview copies.
+- `CLOUDFLARE_API_TOKEN` could deploy to `hsin19.com`, so it never meets the pull request's code: one job builds without it, another uploads the result with `cf` from `main`. That stops a malicious dependency, not somebody who can push a branch, because they can change the workflow itself.
+- Nothing removes a preview when its pull request closes. At 100 previews (the limit on the free plan) Cloudflare deletes the one that was deployed to least recently.
+
+`previewUrls` in `cloudflare.config.ts` also gives every version deployed from `main` a public address, `<version>-hsin19.<subdomain>.workers.dev`. Those run with the production secrets and without the Cloudflare Access and firewall rules of `hsin19.com`, so the Worker has to keep checking the Access sign-in itself (`apps/worker/src/auth.ts`).
 
 ## Required Repository Settings & Secrets
 
@@ -30,5 +33,5 @@ Every pull request from a branch of this repository is deployed to `pr-<number>-
    - Enable **Dependency graph** (and Dependabot alerts / security updates) so `actions/dependency-review-action` can run on PRs.
 3. **Dependabot auto-merge** (Settings -> Secrets and variables -> **Dependabot**, not Actions):
    - Secret `AUTOMERGE_TOKEN`, made as [hsin19/actions](https://github.com/hsin19/actions#token) says, so merged Dependabot PRs trigger `deploy.yml`.
-   - Deploy-only actions (`actions/deploy-pages`, `actions/upload-pages-artifact`) live in `-manual` groups in `.github/dependabot.yml` so `hsin19/actions` leaves them for human review.
+   - Deploy-only actions (`actions/deploy-pages`, `actions/download-artifact`, `actions/upload-pages-artifact`) live in `-manual` groups in `.github/dependabot.yml` so `hsin19/actions` leaves them for human review.
    - Vite+ is in `-manual` groups too: it must move together with the `vite` version in the `pnpm-workspace.yaml` catalog, so run the upgrade command in the root README instead of merging those PRs.
