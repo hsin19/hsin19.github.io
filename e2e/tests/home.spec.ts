@@ -268,15 +268,25 @@ test.describe("home page", () => {
                 sky: [document.documentElement, document.body].some((element) =>
                     getComputedStyle(element).backgroundImage.includes("gradient"),
                 ),
-                toolbar: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!
-                    .content,
             }));
         };
-        expect(await firstPaint("/")).toEqual({ sky: true, toolbar: "#1c65a6" });
-        expect(await firstPaint("/#top")).toEqual({ sky: true, toolbar: "#1c65a6" });
-        expect(await firstPaint("/#work")).toEqual({ sky: false, toolbar: "#060708" });
-        expect(await firstPaint("/demo")).toEqual({ sky: false, toolbar: "#060708" });
-        expect(await firstPaint("/no/such/page")).toEqual({ sky: false, toolbar: "#060708" });
+        expect(await firstPaint("/")).toEqual({ sky: true });
+        expect(await firstPaint("/#top")).toEqual({ sky: true });
+        expect(await firstPaint("/#work")).toEqual({ sky: false });
+        expect(await firstPaint("/demo")).toEqual({ sky: false });
+        expect(await firstPaint("/no/such/page")).toEqual({ sky: false });
+    });
+
+    test("the browser's tab stays dark above the sky on the cover", async ({ page }) => {
+        // Safari 26 and later tint it with the page's background colour, earlier ones with `theme-color`.
+        await page.goto("/");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const colors = await page.evaluate(() => ({
+            html: getComputedStyle(document.documentElement).backgroundColor,
+            body: getComputedStyle(document.body).backgroundColor,
+            theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content,
+        }));
+        expect(colors).toEqual({ html: "rgb(6, 7, 8)", body: "rgb(6, 7, 8)", theme: "#060708" });
     });
 
     test("the sky stays with the home page when the visitor moves on inside the app", async ({

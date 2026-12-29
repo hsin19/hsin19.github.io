@@ -82,17 +82,14 @@ interface TouchGesture {
     direction: number;
 }
 
-/** Colours the browser's own toolbar and what shows past the edges of the page. Matches index.html. */
-function setSky(on: boolean) {
-    document.documentElement.toggleAttribute("data-sky", on);
-    const toolbar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (toolbar) toolbar.content = on ? "#1c65a6" : "#060708";
-}
-
 export default function HomePage() {
     useEffect(() => {
-        setSky(true);
-        return () => setSky(false);
+        // Paints what shows past the edges of the page. The styles for it are in index.html.
+        const root = document.documentElement;
+        root.toggleAttribute("data-sky", true);
+        return () => {
+            root.toggleAttribute("data-sky", false);
+        };
     }, []);
 
     useEffect(() => {
