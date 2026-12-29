@@ -10,6 +10,26 @@
         />
         <meta name="author" content="Eric Yeh" />
         <meta name="theme-color" content="#060708" />
+        <!-- Only the home cover starts out sky blue; section links and other pages start dark. HomePage.tsx takes over once the app runs. -->
+        <script>
+            if (location.pathname === "/" && (!location.hash || location.hash === "#top")) {
+                document.documentElement.dataset.sky = "";
+            }
+        </script>
+        <style>
+            [data-sky],
+            [data-sky] body {
+                background-image: linear-gradient(
+                    to bottom,
+                    #1c65a6 0%,
+                    #2f83c3 38%,
+                    #67add3 64%,
+                    #c9dde6 82%,
+                    #ebd8ba 100%
+                );
+                background-attachment: fixed;
+            }
+        </style>
         <link rel="canonical" href="https://hsin19.com/" />
         <!-- Made by vite-plugin-icons.ts. The PNG is for browsers that can't show an SVG here, such as Safari before 26. -->
         <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />

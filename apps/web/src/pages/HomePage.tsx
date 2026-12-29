@@ -84,6 +84,15 @@ interface TouchGesture {
 
 export default function HomePage() {
     useEffect(() => {
+        // Turns on the sky behind the page (index.html) and the scrollbar of glass (index.css).
+        const root = document.documentElement;
+        root.toggleAttribute("data-sky", true);
+        return () => {
+            root.toggleAttribute("data-sky", false);
+        };
+    }, []);
+
+    useEffect(() => {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
         const lenis = new Lenis({ autoRaf: false, allowNestedScroll: true });
@@ -496,6 +505,7 @@ export default function HomePage() {
             <WorldTreeStage />
             <TopBar />
             <SceneRail />
+            <div className="scroll-thumb" aria-hidden="true" />
             <main className="relative z-10">
                 <HeroSection />
                 <ExperienceSection />

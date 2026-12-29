@@ -57,7 +57,7 @@ function createProgram(gl: WebGLRenderingContext, fragment: string): WebGLProgra
 
 const decodedImages = new Map<string, Promise<HTMLImageElement>>();
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
     const cached = decodedImages.get(src);
     if (cached) return cached;
     const promise = (async () => {

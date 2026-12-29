@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 // Needs a real browser: layout, and the files as they are built and served. What a click does is tested in
 // apps/web/src/app-tests.
@@ -117,6 +117,181 @@ test.describe("home page", () => {
         await page.goto("/");
         const card = page.locator(".realm-card").first();
         await expect(card).toHaveCSS("backdrop-filter", /blur/);
+    });
+
+    test.describe("while the pictures are still arriving", () => {
+        // Visitors who prefer reduced motion never see the world behind the cover.
+        test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+        /** Keeps matching files from arriving until the returned function is called. The page's load event waits for them too. */
+        async function hold(page: Page, files: RegExp) {
+            let release!: () => void;
+            const released = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            await page.route(files, async (route) => {
+                await released;
+                await route.continue();
+            });
+            return release;
+        }
+
+        test("the built page asks for its cover fonts up front, and all of them are served", async ({
+            request,
+        }) => {
+            const html = await (await request.get("/")).text();
+            const fonts = [
+                ...html.matchAll(/<link[^>]+rel="preload"[^>]+as="font"[^>]+href="([^"]+)"/g),
+            ].map((match) => match[1]!);
+            expect(fonts).toHaveLength(3);
+            for (const href of fonts) {
+                expect((await request.get(href)).status(), `${href} must be served`).toBe(200);
+            }
+        });
+
+        test("visitor can already scroll on to the experience", async ({ page }) => {
+            await hold(page, /\.webp$/);
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();
+
+            await page.mouse.move(400, 400);
+            await expect(async () => {
+                await page.mouse.wheel(0, 300);
+                await expect(page.locator("#path h2")).toBeInViewport({ timeout: 300 });
+            }).toPass({ timeout: 10_000 });
+        });
+
+        test("the cover shows up first, then the world behind it all at once, moving parts included", async ({
+            page,
+        }) => {
+            const art = {
+                sky: ".plate-sky .cloud-drift img",
+                canopy: ".canopy-cutout",
+                ground: ".plate-ground",
+                clouds: '[data-world-effects="ground"] .cloud-drift img',
+            };
+            /** What the reveal leaves of each. Scrolling sets the opacity of single layers inline, which is not part of it. */
+            const shown = () =>
+                page.evaluate((selectors) => {
+                    const opacityOf = (selector: string) => {
+                        let opacity = 1;
+                        let at = document.querySelector<HTMLElement>(selector);
+                        for (; at; at = at.parentElement) {
+                            if (at.style.opacity === "")
+                                opacity *= Number(getComputedStyle(at).opacity);
+                        }
+                        return opacity;
+                    };
+                    return Object.fromEntries(
+                        Object.entries(selectors).map(([name, selector]) => [
+                            name,
+                            opacityOf(selector),
+                        ]),
+                    );
+                }, art);
+            const worldRequests: string[] = [];
+            page.on("request", (request) => {
+                if (request.url().includes("/assets/world-")) worldRequests.push(request.url());
+            });
+            const releaseCanopy = await hold(page, /\/assets\/canopy-cutout-/);
+            // One of the moving parts comes last.
+            const releaseWater = await hold(page, /\/assets\/world-water-map-/);
+
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await page.waitForTimeout(700);
+            expect(worldRequests, "the world must leave the bandwidth to the cover").toEqual([]);
+            expect(await shown()).toMatchObject({ sky: 0, canopy: 0 });
+
+            releaseCanopy();
+            await expect.poll(shown).toMatchObject({ sky: 1, canopy: 1 });
+            await expect(page.locator(art.clouds).first()).toBeAttached();
+            await expect
+                .poll(() =>
+                    page
+                        .locator('[aria-hidden="true"] img')
+                        .evaluateAll((images: HTMLImageElement[]) =>
+                            images.every((image) => image.complete),
+                        ),
+                )
+                .toBe(true);
+            await page.waitForTimeout(700);
+            expect(await shown()).toEqual({ sky: 1, canopy: 1, ground: 0, clouds: 0 });
+
+            releaseWater();
+            await expect.poll(shown).toEqual({ sky: 1, canopy: 1, ground: 1, clouds: 1 });
+        });
+
+        test("a link to a section gets the world without waiting for the cover", async ({
+            page,
+        }) => {
+            await hold(page, /\/assets\/canopy-cutout-/);
+            await page.goto("/#path", { waitUntil: "domcontentloaded" });
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "1");
+        });
+
+        test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
+            await page.route(/\/assets\/world-clouds-/, (route) => route.fulfill({ status: 404 }));
+            await page.goto("/");
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "1");
+        });
+    });
+
+    test("a page left open during a deploy still opens the portal and a project's details", async ({
+        page,
+    }) => {
+        await page.goto("/");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // The files of the version this page came from are gone now.
+        await page.route(/\/assets\/.+\.js$/, (route) => route.fulfill({ status: 404 }));
+
+        // Typing goes on without waiting for the portal, as people do.
+        await page.keyboard.press("Control+k");
+        await page.keyboard.type("finchie");
+        await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue("finchie");
+        await page.keyboard.press("Escape");
+
+        await page.getByRole("button", { name: "Inspect" }).first().click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+    });
+
+    test("only the home cover starts out sky blue; section links and other pages start dark", async ({
+        page,
+    }) => {
+        // What shows before any script arrives.
+        await page.route(/\/assets\/.+\.js$/, (route) => route.abort());
+        const firstPaint = async (path: string) => {
+            await page.goto("about:blank");
+            await page.goto(path);
+            return page.evaluate(() => ({
+                sky: [document.documentElement, document.body].some((element) =>
+                    getComputedStyle(element).backgroundImage.includes("gradient"),
+                ),
+            }));
+        };
+        expect(await firstPaint("/")).toEqual({ sky: true });
+        expect(await firstPaint("/#top")).toEqual({ sky: true });
+        expect(await firstPaint("/#work")).toEqual({ sky: false });
+        expect(await firstPaint("/demo")).toEqual({ sky: false });
+        expect(await firstPaint("/no/such/page")).toEqual({ sky: false });
+    });
+
+    test("the sky stays with the home page when the visitor moves on inside the app", async ({
+        page,
+    }) => {
+        const sky = () =>
+            page.evaluate(() =>
+                getComputedStyle(document.body).backgroundImage.includes("gradient"),
+            );
+        await page.goto("/demo");
+        expect(await sky()).toBe(false);
+        await page.getByRole("link", { name: "Home" }).first().click();
+        await expect(page.getByRole("heading", { level: 1, name: /eric/i })).toBeVisible();
+        expect(await sky()).toBe(true);
+        await page.goBack();
+        await expect(page.getByRole("link", { name: "Home" }).first()).toBeVisible();
+        expect(await sky()).toBe(false);
     });
 
     test("visitor downloads the PDF resume from the hero and the contact section", async ({
