@@ -535,8 +535,8 @@ export default function WorldTreeStage() {
 
         const resize = () => {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.floor(window.innerWidth * dpr);
-            canvas.height = Math.floor(window.innerHeight * dpr);
+            canvas.width = Math.floor(canvas.clientWidth * dpr);
+            canvas.height = Math.floor(canvas.clientHeight * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resize();
@@ -546,8 +546,8 @@ export default function WorldTreeStage() {
         let time = 0;
         const frame = () => {
             time += 0.016;
-            const width = window.innerWidth;
-            const height = window.innerHeight;
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
             ctx.clearRect(0, 0, width, height);
 
             const cyanMix = abyssRef.current;
@@ -606,7 +606,8 @@ export default function WorldTreeStage() {
     return (
         <div
             ref={stageRef}
-            className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-(image:--world-haze)"
+            data-stage
+            className="pointer-events-none fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) z-0 overflow-hidden bg-(image:--world-haze)"
             aria-hidden="true"
         >
             {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}
@@ -686,7 +687,7 @@ export default function WorldTreeStage() {
                         src={canopyCutoutImg}
                         alt=""
                         fetchPriority="high"
-                        className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full object-cover object-top sm:h-[56vh]"
+                        className="canopy-cutout absolute inset-x-0 -bottom-8 h-[calc(52vh+var(--bleed-bottom))] min-h-[calc(290px+var(--bleed-bottom))] w-full object-cover object-top sm:h-[calc(56vh+var(--bleed-bottom))]"
                     />
                     {/* Over the treetop too, so that it lights up where the rays land. */}
                     <div className="cover-sun absolute inset-0">
@@ -698,12 +699,12 @@ export default function WorldTreeStage() {
                     <img
                         src={wantsWorld ? cloudsBankImg : undefined}
                         alt=""
-                        className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[124vh] w-full object-cover opacity-0"
+                        className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[calc(124vh+var(--bleed-top)+var(--bleed-bottom))] w-full object-cover opacity-0"
                     />
                     <img
                         src={wantsWorld ? cloudsBankImg : undefined}
                         alt=""
-                        className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[124vh] w-full object-cover opacity-0"
+                        className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[calc(124vh+var(--bleed-top)+var(--bleed-bottom))] w-full object-cover opacity-0"
                     />
                 </div>
             </div>

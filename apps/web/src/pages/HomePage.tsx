@@ -87,7 +87,15 @@ export default function HomePage() {
         // Turns on the sky behind the page (index.html) and the scrollbar of glass (index.css).
         const root = document.documentElement;
         root.toggleAttribute("data-sky", true);
+        // The colour Safari on iOS shows past the end of the page (index.css).
+        const end = new IntersectionObserver(([contact]) => {
+            root.toggleAttribute("data-page-end", contact?.isIntersecting);
+        });
+        const contact = document.getElementById("contact");
+        if (contact) end.observe(contact);
         return () => {
+            end.disconnect();
+            root.toggleAttribute("data-page-end", false);
             root.toggleAttribute("data-sky", false);
         };
     }, []);

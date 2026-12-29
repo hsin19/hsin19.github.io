@@ -243,7 +243,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     return (
         <div
             data-lenis-prevent
-            className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-black/72 px-4 pt-[12svh] backdrop-blur-md"
+            className="fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) z-50 flex items-start justify-center overscroll-contain bg-black/72 px-4 pt-[calc(12svh+var(--bleed-top))] backdrop-blur-md"
             role="dialog"
             aria-modal="true"
             aria-label="Portal"

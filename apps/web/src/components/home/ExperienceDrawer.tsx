@@ -28,7 +28,7 @@ export default function ExperienceDrawer({ entry, onClose }: ExperienceDrawerPro
     return createPortal(
         <div
             data-lenis-prevent
-            className="fixed inset-0 z-50 flex justify-end overscroll-contain bg-sky-deep/50 backdrop-blur-[3px]"
+            className="fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) z-50 flex justify-end overscroll-contain bg-sky-deep/50 backdrop-blur-[3px]"
             role="dialog"
             aria-modal="true"
             aria-label={entry.org}
@@ -36,7 +36,7 @@ export default function ExperienceDrawer({ entry, onClose }: ExperienceDrawerPro
         >
             <div
                 data-lenis-prevent
-                className="flex h-full w-full max-w-2xl flex-col overflow-y-auto overscroll-contain border-l border-white/18 bg-sky-deep/84 p-6 shadow-[0_0_80px_rgba(0,0,0,0.75)] backdrop-blur-2xl sm:p-8"
+                className="flex h-full w-full max-w-2xl flex-col overflow-y-auto overscroll-contain border-l border-white/18 bg-sky-deep/84 px-6 pt-[calc(1.5rem+var(--bleed-top))] pb-[calc(1.5rem+var(--bleed-bottom))] shadow-[0_0_80px_rgba(0,0,0,0.75)] backdrop-blur-2xl sm:px-8 sm:pt-[calc(2rem+var(--bleed-top))] sm:pb-[calc(2rem+var(--bleed-bottom))]"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-start justify-between gap-4 border-b border-white/12 pb-5">
