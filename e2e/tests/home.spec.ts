@@ -256,12 +256,13 @@ test.describe("home page", () => {
         await expect(page.getByRole("dialog")).toBeVisible();
     });
 
-    test("only the home page starts out sky blue; the others are dark from the first paint", async ({
+    test("only the home cover starts out sky blue; section links and other pages start dark", async ({
         page,
     }) => {
         // What shows before any script arrives.
         await page.route(/\/assets\/.+\.js$/, (route) => route.abort());
         const firstPaint = async (path: string) => {
+            await page.goto("about:blank");
             await page.goto(path);
             return page.evaluate(() => ({
                 sky: [document.documentElement, document.body].some((element) =>
@@ -272,6 +273,8 @@ test.describe("home page", () => {
             }));
         };
         expect(await firstPaint("/")).toEqual({ sky: true, toolbar: "#1c65a6" });
+        expect(await firstPaint("/#top")).toEqual({ sky: true, toolbar: "#1c65a6" });
+        expect(await firstPaint("/#work")).toEqual({ sky: false, toolbar: "#060708" });
         expect(await firstPaint("/demo")).toEqual({ sky: false, toolbar: "#060708" });
         expect(await firstPaint("/no/such/page")).toEqual({ sky: false, toolbar: "#060708" });
     });
