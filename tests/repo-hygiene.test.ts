@@ -134,7 +134,7 @@ describe("repository hygiene", () => {
         ).toEqual([]);
 
         // Search engines and link previews read index.html before any script runs, so it has to repeat them.
-        const title = `${profile.name} (${profile.nativeName}) — ${profile.role}`;
+        const title = `${profile.name} · ${profile.nativeName}`;
         const html = read("apps/web/index.html").replace(/\s+/g, " ");
         for (const tag of [
             `<title>${title}</title>`,
