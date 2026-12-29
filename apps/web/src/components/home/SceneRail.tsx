@@ -13,7 +13,7 @@ const ACTS: readonly ActStop[] = [
     { id: "contact", label: "Contact" },
 ];
 
-export default function SceneRail() {
+export default function SceneRail({ locked = false }: { locked?: boolean }) {
     const [activeId, setActiveId] = useState<ActStop["id"]>("top");
 
     useEffect(() => {
@@ -40,6 +40,7 @@ export default function SceneRail() {
     }, []);
 
     const jumpTo = (targetId: ActStop["id"]) => {
+        if (locked && targetId !== "top") return;
         document.getElementById(targetId)?.scrollIntoView({ behavior: scrollBehavior() });
     };
 
@@ -50,12 +51,14 @@ export default function SceneRail() {
         >
             {ACTS.map((act) => {
                 const active = act.id === activeId;
+                const disabled = locked && act.id !== "top";
                 return (
                     <button
                         key={act.id}
                         type="button"
+                        disabled={disabled}
                         onClick={() => jumpTo(act.id)}
-                        className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase"
+                        className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase disabled:cursor-wait disabled:opacity-45"
                     >
                         <span
                             className={`hero-text-shadow transition-colors duration-200 ${

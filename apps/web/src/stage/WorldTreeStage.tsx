@@ -90,11 +90,12 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
     const abyssRef = useRef(0);
 
     const [coverState, setCoverState] = useState<"loading" | "fading" | "instant">("loading");
-    const [worldReady, setWorldReady] = useState(false);
+    const [worldState, setWorldState] = useState<"loading" | "fading" | "instant">("loading");
     const [awayFromCover, setAwayFromCover] = useState(
         () => window.location.hash.length > 1 || window.scrollY > 0,
     );
     const coverReady = coverState !== "loading";
+    const worldReady = worldState !== "loading";
     const loadWorld = coverReady || awayFromCover;
 
     // Wake behind-the-cover assets immediately if the visitor navigates before the cover finishes decoding.
@@ -144,7 +145,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
         };
     }, []);
 
-    // Stage 2: wait until the behind-the-cover continent and dive plates finish decoding before unlocking the scroll journey.
+    // Stage 2: wait until the behind-the-cover continent and dive plates finish decoding before revealing them and unlocking the journey.
     useEffect(() => {
         if (!loadWorld || worldReady) return;
         const images = [
@@ -157,19 +158,19 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
         if (images.length === 0) return;
 
         if (images.every((img) => img.complete && img.naturalWidth > 0)) {
-            setWorldReady(true);
+            setWorldState("instant");
             return;
         }
 
         let cancelled = false;
         const cleanups: (() => void)[] = [];
         const timeout = window.setTimeout(() => {
-            if (!cancelled) setWorldReady(true);
+            if (!cancelled) setWorldState("fading");
         }, WORLD_LOCK_FALLBACK_MS);
 
         void Promise.all(images.map((img) => waitForImage(img, cleanups))).then(() => {
             window.clearTimeout(timeout);
-            if (!cancelled) setWorldReady(true);
+            if (!cancelled) setWorldState("fading");
         });
 
         return () => {
@@ -687,6 +688,12 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
             : coverState === "fading"
               ? "opacity-100 transition-opacity duration-500 ease-out"
               : "opacity-0";
+    const worldRevealClass =
+        worldState === "instant"
+            ? "opacity-100"
+            : worldState === "fading"
+              ? "opacity-100 transition-opacity duration-500 ease-out"
+              : "opacity-0";
 
     return (
         <div
@@ -725,7 +732,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                                     ref={groundBlurImgRef}
                                     src={worldGroundBlurImg}
                                     alt=""
-                                    className="h-full w-full"
+                                    className={`h-full w-full ${worldRevealClass}`}
                                 />
                             )}
                         </div>
@@ -736,7 +743,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                                     ref={groundImgRef}
                                     src={worldGroundImg}
                                     alt=""
-                                    className="h-full w-full"
+                                    className={`h-full w-full ${worldRevealClass}`}
                                 />
                             )}
                         </div>
@@ -760,7 +767,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                                     ref={treeImgRef}
                                     src={worldTreeImg}
                                     alt=""
-                                    className="h-full w-full"
+                                    className={`h-full w-full ${worldRevealClass}`}
                                 />
                             )}
                         </div>
@@ -771,7 +778,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                                     ref={rootMistImgRef}
                                     src={rootMistFgImg}
                                     alt=""
-                                    className="h-full w-full"
+                                    className={`h-full w-full ${worldRevealClass}`}
                                 />
                             )}
                         </div>
@@ -812,13 +819,17 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                             ref={cloudsImgRef}
                             src={cloudsBankImg}
                             alt=""
-                            className="h-full w-full object-cover"
+                            className={`h-full w-full object-cover ${worldRevealClass}`}
                         />
                     )}
                 </div>
                 <div className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[124vh] w-full opacity-0">
                     {loadWorld && (
-                        <img src={cloudsBankImg} alt="" className="h-full w-full object-cover" />
+                        <img
+                            src={cloudsBankImg}
+                            alt=""
+                            className={`h-full w-full object-cover ${worldRevealClass}`}
+                        />
                     )}
                 </div>
             </div>

@@ -127,13 +127,19 @@ test.describe("home page", () => {
             request,
         }) => {
             const html = await (await request.get("/")).text();
-            const preloads = [
+            const fontPreloads = [
+                ...html.matchAll(
+                    /<link[^>]+rel="preload"[^>]+as="font"[^>]+href="([^"]+)"[^>]+crossorigin[^>]*>/g,
+                ),
+            ].map((match) => match[1]!);
+            const imagePreloads = [
                 ...html.matchAll(
                     /<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"[^>]*>/g,
                 ),
             ].map((match) => match[1]!);
-            expect(preloads).toHaveLength(3);
-            for (const href of preloads) {
+            expect(fontPreloads).toHaveLength(3);
+            expect(imagePreloads).toHaveLength(3);
+            for (const href of [...fontPreloads, ...imagePreloads]) {
                 expect((await request.get(href)).status(), `${href} must be served`).toBe(200);
             }
 
@@ -164,25 +170,31 @@ test.describe("home page", () => {
             await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
             await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "0");
             await expect(page.getByRole("button", { name: "Loading" })).toBeDisabled();
+            const pathNavButton = page
+                .getByRole("navigation", { name: "Sections" })
+                .getByRole("button", { name: "Path" });
+            await expect(pathNavButton).toBeDisabled();
             await page.mouse.wheel(0, 400);
             await page.waitForTimeout(150);
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
             expect(requestedWorld, "world plates must wait for the cover").toEqual([]);
 
-            // Stage 1 done: cover reveals atomically and world starts fetching, while scrolling stays locked until the world is ready.
+            // Stage 1 done: cover reveals atomically and world starts fetching, while scrolling and section jumps stay locked until the world is ready.
             releaseCanopy();
             await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "1");
             await expect
                 .poll(() => requestedWorld.length, { timeout: 10_000 })
                 .toBeGreaterThanOrEqual(2);
             await expect(page.getByRole("button", { name: "Loading" })).toBeDisabled();
+            await expect(pathNavButton).toBeDisabled();
             await page.mouse.wheel(0, 400);
             await page.waitForTimeout(150);
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-            // Stage 2 done: world plates decoded, journey unlocks.
+            // Stage 2 done: world plates decoded, journey and section rail unlock.
             releaseGround();
             await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();
+            await expect(pathNavButton).toBeEnabled();
         });
     });
 

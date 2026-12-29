@@ -26,9 +26,17 @@ describe("home page", () => {
     });
 
     it("reveals the cover plates together and defers the world behind them until they load", async () => {
-        // happy-dom reports img.complete as true immediately; simulate in-flight cover plates.
-        const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get");
-        complete.mockReturnValue(false);
+        // happy-dom reports img.complete as true immediately; track per-element load state like a real browser.
+        const loaded = new WeakSet<HTMLImageElement>();
+        const complete = vi
+            .spyOn(HTMLImageElement.prototype, "complete", "get")
+            .mockImplementation(function (this: HTMLImageElement) {
+                return loaded.has(this);
+            });
+        const finishLoad = (img: HTMLImageElement) => {
+            loaded.add(img);
+            img.dispatchEvent(new Event("load"));
+        };
         try {
             await createApp().open("/");
             await screen.findByRole("heading", { level: 1 });
@@ -43,20 +51,24 @@ describe("home page", () => {
             expect(document.querySelector(".plate-tree img")).toBeNull();
             expect(canopy.className).toContain("opacity-0");
             const beginButton = screen.getByRole("button", { name: /begin journey|loading/i });
+            const sectionsRail = within(screen.getByRole("navigation", { name: "Sections" }));
+            const pathRailButton = sectionsRail.getByRole("button", { name: "Path" });
             expect((beginButton as HTMLButtonElement).disabled).toBe(true);
+            expect((pathRailButton as HTMLButtonElement).disabled).toBe(true);
 
-            sky.dispatchEvent(new Event("load"));
-            moon.dispatchEvent(new Event("load"));
+            finishLoad(sky);
+            finishLoad(moon);
             await new Promise((resolve) => setTimeout(resolve, 0));
             expect(canopy.className).toContain("opacity-0");
             expect(document.querySelector(".plate-ground img")).toBeNull();
 
-            canopy.dispatchEvent(new Event("load"));
+            finishLoad(canopy);
             await waitFor(() => expect(canopy.className).toContain("opacity-100"));
             expect(document.querySelector(".plate-ground img")).not.toBeNull();
             expect(document.querySelector(".plate-tree img")).not.toBeNull();
-            // Journey stays locked until behind-the-cover plates finish loading too.
+            // Journey and section rail stay locked until behind-the-cover plates finish loading too.
             expect((beginButton as HTMLButtonElement).disabled).toBe(true);
+            expect((pathRailButton as HTMLButtonElement).disabled).toBe(true);
 
             for (const selector of [
                 ".cloud-dive-back img",
@@ -65,22 +77,47 @@ describe("home page", () => {
                 ".plate-ground img",
                 ".root-mist-fg img",
             ]) {
-                document.querySelector(selector)!.dispatchEvent(new Event("load"));
+                finishLoad(document.querySelector<HTMLImageElement>(selector)!);
             }
             await waitFor(() => expect((beginButton as HTMLButtonElement).disabled).toBe(false));
+            expect((pathRailButton as HTMLButtonElement).disabled).toBe(false);
         } finally {
             complete.mockRestore();
         }
     });
 
-    it("loads the world right away when the visitor lands on a section hash", async () => {
-        const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get");
-        complete.mockReturnValue(false);
+    it("loads the world right away and reveals its plates together when the visitor lands on a section hash", async () => {
+        const loaded = new WeakSet<HTMLImageElement>();
+        const complete = vi
+            .spyOn(HTMLImageElement.prototype, "complete", "get")
+            .mockImplementation(function (this: HTMLImageElement) {
+                return loaded.has(this);
+            });
+        const finishLoad = (img: HTMLImageElement) => {
+            loaded.add(img);
+            img.dispatchEvent(new Event("load"));
+        };
         try {
-            await createApp().open("/#work");
+            await createApp().open("/#path");
             await screen.findByRole("heading", { level: 1 });
-            expect(document.querySelector(".plate-ground img")).not.toBeNull();
-            expect(document.querySelector(".plate-tree img")).not.toBeNull();
+            const ground = document.querySelector<HTMLImageElement>(".plate-ground img")!;
+            const tree = document.querySelector<HTMLImageElement>(".plate-tree img")!;
+            expect(ground).not.toBeNull();
+            expect(tree).not.toBeNull();
+            expect(ground.className).toContain("opacity-0");
+            expect(tree.className).toContain("opacity-0");
+
+            for (const selector of [
+                ".cloud-dive-back img",
+                ".plate-ground-blur img",
+                ".plate-tree img",
+                ".plate-ground img",
+                ".root-mist-fg img",
+            ]) {
+                finishLoad(document.querySelector<HTMLImageElement>(selector)!);
+            }
+            await waitFor(() => expect(ground.className).toContain("opacity-100"));
+            expect(tree.className).toContain("opacity-100");
         } finally {
             complete.mockRestore();
         }

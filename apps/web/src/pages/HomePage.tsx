@@ -109,6 +109,8 @@ export default function HomePage() {
         let gateCharge = 0;
         let gateDirection = 0;
         let touch: TouchGesture | null = null;
+        /** Absorbs a touch gesture that started while the cover was locked so unlocking mid-swipe never leaks to native scroll. */
+        let touchLocked = false;
 
         const clearSettle = () => {
             if (settleTimer !== null) {
@@ -263,8 +265,12 @@ export default function HomePage() {
 
         const onTouchStart = (event: TouchEvent) => {
             touch = null;
+            touchLocked = false;
             if (document.querySelector('[role="dialog"]')) return;
-            if (coverLockedRef.current) return;
+            if (coverLockedRef.current) {
+                touchLocked = true;
+                return;
+            }
             awaitingGestureEnd = false;
             clearInertiaTimer();
             const finger = event.touches[0];
@@ -285,7 +291,7 @@ export default function HomePage() {
         // Browsers coast on after a swipe and cannot be stopped at the end of a page, so the page follows the finger here.
         const onTouchMove = (event: TouchEvent) => {
             if (document.querySelector('[role="dialog"]')) return;
-            if (coverLockedRef.current || isLockedGlide) {
+            if (coverLockedRef.current || touchLocked || isLockedGlide) {
                 if (event.cancelable) event.preventDefault();
                 event.stopImmediatePropagation();
                 return;
@@ -331,6 +337,7 @@ export default function HomePage() {
         const onTouchEnd = (event: TouchEvent) => {
             const released = touch;
             touch = null;
+            touchLocked = false;
             if (!released || released.move === null || released.move === "native") return;
             // A finger that stopped before lifting is not a flick.
             const speed = event.timeStamp - released.lastTime > 60 ? 0 : released.speed;
@@ -516,7 +523,7 @@ export default function HomePage() {
         <div className="relative min-h-[100svh] bg-sky-deep text-ink">
             <WorldTreeStage onWorldReady={handleWorldReady} />
             <TopBar />
-            <SceneRail />
+            <SceneRail locked={!coverUnlocked} />
             <main className="relative z-10">
                 <HeroSection coverLocked={!coverUnlocked} />
                 <ExperienceSection />
