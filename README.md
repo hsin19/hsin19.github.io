@@ -7,7 +7,7 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 | Path                                                 | Purpose                                                                                                                                                                                |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`packages/content/`](packages/content/)             | `@hsin19/content` — Language-agnostic JSON data, SVG icons, and schema validator                                                                                                       |
-| [`apps/web/`](apps/web/)                             | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` home, `/admin` private admin page)                                                              |
+| [`apps/web/`](apps/web/)                             | `@hsin19/web` — Vite + React + TypeScript + Tailwind CSS v4 + TanStack Router SPA (`/` home, `/admin` private admin page, `/demo` the admin page over sample data)                     |
 | [`apps/worker/`](apps/worker/)                       | `@hsin19/worker` — Cloudflare Worker (Hono) API for `/api/*`: Cloudflare Access JWT verification, GitHub dev overview, Grafana telemetry and Loki logs, and optional KV workspace sync |
 | [`apps/resume/`](apps/resume/)                       | `@hsin19/resume` — PDF resume typeset with Typst from `packages/content`, published at `/eric-yeh-resume.pdf`                                                                          |
 | [`apps/pages-redirect/`](apps/pages-redirect/)       | Static HTML redirect published to GitHub Pages (`hsin19.github.io` → `hsin19.com`)                                                                                                     |
@@ -33,4 +33,4 @@ pnpm run check       # Before a pull request: that and E2E, which is everything 
 
 The original of `vite.shared.ts` is in [hsin19/repolint](https://github.com/hsin19/repolint), which compares the copy here, and also lints the workflows and documents. `pnpm run lint:repo` runs it, which takes [uv](https://docs.astral.sh/uv/).
 
-`pnpm dev` signs in to `/admin` automatically. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.
+`pnpm dev` signs in to `/admin` automatically. `/demo` is the same page over made-up data and needs neither a sign-in nor tokens, so it also works on the real site; the data is in `apps/web/src/services/admin-demo.ts`. For live GitHub and Grafana data, copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and fill in the tokens.

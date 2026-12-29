@@ -21,7 +21,7 @@ afterAll(() => {
 
 // Compiled while the test files are still being collected, because the first time takes longer than a test may wait.
 await import("../router.tsx");
-await import("../pages/AdminPage.tsx");
+await import("../pages/DemoPage.tsx");
 
 // One second, the default, is short for a page load on a busy CI machine.
 configure({ asyncUtilTimeout: 5000 });
