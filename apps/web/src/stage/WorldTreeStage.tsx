@@ -606,7 +606,7 @@ export default function WorldTreeStage() {
     return (
         <div
             ref={stageRef}
-            className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-sky-deep"
+            className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-(image:--world-haze)"
             aria-hidden="true"
         >
             {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}

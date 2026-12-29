@@ -10,13 +10,24 @@
         />
         <meta name="author" content="Eric Yeh" />
         <meta name="theme-color" content="#060708" />
-        <!-- Only the home cover starts out sky blue; section links and other pages start dark. HomePage.tsx takes over once the app runs. -->
+        <!-- Home starts out in the colours of what comes next: the cover's sky, or for links to a section the haze its world comes out of. Other pages start dark. HomePage.tsx takes over once the app runs. -->
         <script>
-            if (location.pathname === "/" && (!location.hash || location.hash === "#top")) {
-                document.documentElement.dataset.sky = "";
+            if (location.pathname === "/") {
+                document.documentElement.dataset.sky =
+                    !location.hash || location.hash === "#top" ? "" : "haze";
             }
         </script>
         <style>
+            /* What the sections look like on average, from top to bottom. The stage shows it too, until the world is there. */
+            :root {
+                --world-haze: linear-gradient(
+                    to bottom,
+                    #708a87 0%,
+                    #7d938a 32%,
+                    #6c7b73 58%,
+                    #5a6c60 100%
+                );
+            }
             [data-sky],
             [data-sky] body {
                 background-image: linear-gradient(
@@ -28,6 +39,10 @@
                     #ebd8ba 100%
                 );
                 background-attachment: fixed;
+            }
+            [data-sky="haze"],
+            [data-sky="haze"] body {
+                background-image: var(--world-haze);
             }
         </style>
         <link rel="canonical" href="https://hsin19.com/" />
