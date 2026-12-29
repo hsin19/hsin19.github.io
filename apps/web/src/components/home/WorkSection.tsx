@@ -53,12 +53,20 @@ export default function WorkSection() {
             <div
                 id="work-intro"
                 data-page-stop
-                className="flex min-h-[100svh] items-center py-20 sm:py-24"
+                className="flex min-h-[100svh] items-center overflow-x-clip py-20 sm:py-24"
             >
                 <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
-                    <div className="max-w-2xl">
-                        <p className="hero-text-shadow font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
-                            Work
+                    <div className="relative isolate max-w-2xl">
+                        <div
+                            className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
+                            aria-hidden="true"
+                        />
+                        <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
+                            <span
+                                className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
+                                aria-hidden="true"
+                            />
+                            <span>Work</span>
                         </p>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                             {site.work.title}
