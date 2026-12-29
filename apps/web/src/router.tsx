@@ -59,7 +59,7 @@ function NotFoundView() {
             <p className="font-mono text-xs tracking-[0.22em] text-signal uppercase">
                 404 · Route Not Found
             </p>
-            <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink sm:text-7xl">
+            <h1 className="mt-4 font-display text-5xl font-semibold tracking-[0.04em] text-ink sm:text-7xl">
                 {site.notFound.title}
             </h1>
             <p className="mt-4 max-w-md text-sm text-ink-2">{site.notFound.text}</p>

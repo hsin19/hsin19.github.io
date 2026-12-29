@@ -53,14 +53,22 @@ export default function WorkSection() {
             <div
                 id="work-intro"
                 data-page-stop
-                className="flex min-h-[100svh] items-center py-20 sm:py-24"
+                className="flex min-h-[100svh] items-center overflow-x-clip py-20 sm:py-24"
             >
                 <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
-                    <div className="max-w-2xl">
-                        <p className="hero-text-shadow font-mono text-[11px] tracking-[0.22em] text-sunlit uppercase">
-                            Work
+                    <div className="relative isolate max-w-2xl">
+                        <div
+                            className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
+                            aria-hidden="true"
+                        />
+                        <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
+                            <span
+                                className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
+                                aria-hidden="true"
+                            />
+                            <span>Work</span>
                         </p>
-                        <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-bold tracking-[-0.03em] text-white sm:text-6xl">
+                        <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                             {site.work.title}
                         </h2>
                         <p className="hero-text-shadow mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base">
@@ -68,7 +76,7 @@ export default function WorkSection() {
                         </p>
 
                         <div className="mt-7 flex flex-wrap items-center gap-2">
-                            <span className="hero-text-shadow mr-1 inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.18em] text-white uppercase">
+                            <span className="hero-text-shadow mr-1 inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.18em] text-white uppercase">
                                 <Compass className="h-3.5 w-3.5 text-aether" aria-hidden="true" />
                                 <span>Jump</span>
                             </span>
@@ -77,7 +85,7 @@ export default function WorkSection() {
                                     key={project.id}
                                     type="button"
                                     onClick={() => jumpToElement(`realm-${project.id}`)}
-                                    className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-[10.5px] tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
+                                    className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
                                 >
                                     {project.name}
                                 </button>
@@ -86,7 +94,7 @@ export default function WorkSection() {
                                 <button
                                     type="button"
                                     onClick={() => jumpToElement("work-other")}
-                                    className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-[10.5px] tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
+                                    className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
                                 >
                                     Other
                                 </button>
@@ -131,7 +139,7 @@ export default function WorkSection() {
                         >
                             <div className="realm-card world-glass w-full max-w-md rounded-2xl border border-white/20 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-3">
-                                    <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.16em] text-sunlit uppercase">
+                                    <div className="flex items-center gap-2.5 font-mono text-xs tracking-[0.16em] text-sunlit uppercase">
                                         <span>{String(index + 1).padStart(2, "0")}</span>
                                         <span className="text-white/25">/</span>
                                         <span>{project.category}</span>
@@ -145,7 +153,7 @@ export default function WorkSection() {
                                     </span>
                                 </div>
 
-                                <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
+                                <h3 className="mt-4 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-4xl">
                                     {project.name}
                                 </h3>
 
@@ -153,7 +161,7 @@ export default function WorkSection() {
                                     {project.kicker}
                                 </p>
 
-                                <p className="mt-4 font-mono text-[10.5px] leading-relaxed tracking-[0.08em] text-white/55 uppercase">
+                                <p className="mt-4 font-mono text-xs leading-relaxed tracking-[0.08em] text-white/75 uppercase">
                                     {project.stack.slice(0, 4).join(" · ")}
                                 </p>
 
@@ -197,9 +205,9 @@ export default function WorkSection() {
                 >
                     <div className="mx-auto w-full max-w-5xl px-5 sm:px-8">
                         <div className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8">
-                            <div className="mb-5 flex items-center justify-between font-mono text-[11px] tracking-[0.18em] text-sunlit uppercase">
+                            <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
                                 <span>Other Open Source</span>
-                                <span className="text-white/60">{archive.length} Utilities</span>
+                                <span className="text-white/75">{archive.length} Utilities</span>
                             </div>
 
                             <ul className="divide-y divide-white/12">
@@ -211,16 +219,16 @@ export default function WorkSection() {
                                             rel="noopener noreferrer"
                                             className="group grid gap-2 py-4 transition-colors hover:text-white sm:grid-cols-12 sm:items-center sm:gap-4"
                                         >
-                                            <span className="font-mono text-xs text-white/50 sm:col-span-1">
+                                            <span className="font-mono text-xs text-white/75 sm:col-span-1">
                                                 {project.year}
                                             </span>
-                                            <span className="font-display text-lg font-bold tracking-tight text-white sm:col-span-3">
+                                            <span className="font-sans text-lg font-semibold tracking-tight text-white sm:col-span-3">
                                                 {project.name}
                                             </span>
                                             <span className="text-sm text-white/80 sm:col-span-5">
                                                 {project.kicker}
                                             </span>
-                                            <span className="font-mono text-[11px] text-white/55 sm:col-span-2">
+                                            <span className="font-mono text-xs text-white/75 sm:col-span-2">
                                                 {project.stack.slice(0, 2).join(" / ")}
                                             </span>
                                             <span className="flex items-center justify-start sm:col-span-1 sm:justify-end">

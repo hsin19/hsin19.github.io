@@ -41,7 +41,7 @@ export default function HeroSection() {
             <div className="cover-pin flex min-h-[100svh] flex-col justify-between pt-8">
                 <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-between px-5 pt-10 pb-10 text-center sm:px-8 sm:pt-14 sm:pb-14">
                     <div className="cover-title">
-                        <div className="hero-stagger inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-sky-deep/40 px-4 py-1.5 font-mono text-[11px] tracking-[0.18em] text-white/90 uppercase backdrop-blur-md">
+                        <div className="hero-stagger inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-sky-deep/40 px-4 py-1.5 font-mono text-xs tracking-[0.18em] text-white/90 uppercase backdrop-blur-md">
                             <span
                                 className="animate-signal h-2 w-2 rounded-full bg-aether"
                                 aria-hidden="true"
@@ -59,7 +59,7 @@ export default function HeroSection() {
                             </div>
 
                             <div className="hero-stagger">
-                                <h1 className="hero-text-shadow font-display text-[clamp(2.5rem,9.2vw,7.5rem)] font-extrabold leading-[0.92] tracking-[-0.03em] text-white uppercase">
+                                <h1 className="hero-text-shadow font-display text-[clamp(2.5rem,9.2vw,7.5rem)] font-bold leading-[0.96] tracking-[0.08em] text-white uppercase">
                                     {profile.name}
                                 </h1>
                             </div>
@@ -101,7 +101,7 @@ export default function HeroSection() {
                             <a
                                 href="/eric-yeh-resume.pdf"
                                 download
-                                className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 font-mono text-[10.5px] tracking-[0.12em] text-white/80 uppercase transition-colors hover:border-white/45 hover:text-white sm:absolute sm:top-0.5 sm:right-0"
+                                className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 font-mono text-xs tracking-[0.12em] text-white/80 uppercase transition-colors hover:border-white/45 hover:text-white sm:absolute sm:top-0.5 sm:right-0"
                             >
                                 <FileDown className="h-3 w-3 text-aether" aria-hidden="true" />
                                 <span>Resume</span>

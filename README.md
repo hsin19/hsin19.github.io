@@ -14,7 +14,7 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 | [`tests/`](tests/)                                   | Vitest checks of what is not the page: content catalog, PDF resume, Worker API and auth, repository hygiene                                                                            |
 | [`apps/web/src/app-tests/`](apps/web/src/app-tests/) | Vitest tests of the whole app in happy-dom over a fake network: admin page, portal, home, scrolling rules                                                                              |
 | [`e2e/`](e2e/)                                       | Playwright tests of the main scenarios that need a real browser and the built site                                                                                                     |
-| [`.github/workflows/`](.github/workflows/README.md)  | CI checks, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                                                                               |
+| [`.github/workflows/`](.github/workflows/README.md)  | CI checks, PR previews, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                                                                  |
 
 ## Development
 

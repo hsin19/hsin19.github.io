@@ -110,6 +110,15 @@ test.describe("home page", () => {
         ]);
     });
 
+    test("cards blur the painting behind them, so that their text stays readable", async ({
+        page,
+    }) => {
+        // The minifier drops `backdrop-filter` when a `-webkit-` one follows it, and only Safari knows that one.
+        await page.goto("/");
+        const card = page.locator(".realm-card").first();
+        await expect(card).toHaveCSS("backdrop-filter", /blur/);
+    });
+
     test("visitor downloads the PDF resume from the hero and the contact section", async ({
         page,
     }) => {

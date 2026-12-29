@@ -51,16 +51,16 @@ function ExperienceRow({
             />
 
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h3 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
+                <h3 className="font-sans text-lg font-semibold tracking-tight text-white sm:text-xl">
                     {item.org}
                 </h3>
-                <span className="font-mono text-[11px] tracking-[0.08em] text-aether/90 uppercase">
+                <span className="font-mono text-xs tracking-[0.08em] text-aether uppercase">
                     {item.start} — {item.end ?? "Present"}
                 </span>
             </div>
 
             <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="font-mono text-xs text-white/80">
+                <p className="font-mono text-xs text-white/90">
                     {item.role}
                     {item.location ? ` · ${item.location}` : ""}
                 </p>
@@ -71,7 +71,7 @@ function ExperienceRow({
             </div>
 
             {import.meta.env.DEV && item.todo && (
-                <p className="mt-2.5 border-t border-dashed border-seal/40 pt-2 font-mono text-[11px] text-seal">
+                <p className="mt-2.5 border-t border-dashed border-seal/40 pt-2 font-mono text-xs text-seal">
                     DEV TODO: {item.todo}
                 </p>
             )}
@@ -81,7 +81,7 @@ function ExperienceRow({
 
 function TransferMark({ to }: { to: ExperienceEntry }) {
     return (
-        <div className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-[10px] tracking-[0.14em] text-white/75 uppercase">
+        <div className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-xs tracking-[0.14em] text-white/75 uppercase">
             {/* Transfer row has no border (padding-box at 28px / 40px); 9px diamond at -27/-39 centers at 5.5px on the spine. */}
             <span
                 data-timeline-marker
@@ -140,15 +140,23 @@ export default function ExperienceSection() {
     });
 
     return (
-        <section id="path" ref={sectionRef} className="relative py-24 sm:py-36">
+        <section id="path" ref={sectionRef} className="relative overflow-x-clip py-24 sm:py-36">
             <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 {/* Anchored on the left sky flank so the colossal spiraled trunk stays open on the right. */}
                 <div className="max-w-xl">
-                    <div className="mb-10">
-                        <p className="hero-text-shadow font-mono text-[11px] tracking-[0.22em] text-sunlit uppercase">
-                            Path
+                    <div className="relative isolate mb-10">
+                        <div
+                            className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
+                            aria-hidden="true"
+                        />
+                        <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
+                            <span
+                                className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
+                                aria-hidden="true"
+                            />
+                            <span>Path</span>
                         </p>
-                        <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
+                        <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-5xl">
                             {site.experience.title}
                         </h2>
                     </div>
@@ -182,7 +190,7 @@ export default function ExperienceSection() {
 
                             return (
                                 <li key={newest.id}>
-                                    <div className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10.5px] tracking-[0.16em] uppercase">
+                                    <div className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-[0.16em] uppercase">
                                         <span className="text-white">{block.group}</span>
                                         <span className="text-white/70">
                                             {oldest.start} — {newest.end ?? "Present"}
