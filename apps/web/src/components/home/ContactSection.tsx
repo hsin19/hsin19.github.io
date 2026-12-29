@@ -20,7 +20,7 @@ export default function ContactSection() {
         <footer
             id="contact"
             data-page-stop
-            className="relative flex min-h-[100svh] flex-col justify-between bg-gradient-to-t from-sky-deep/75 via-sky-deep/20 to-transparent pt-16"
+            className="relative flex min-h-[100svh] flex-col justify-between pt-16"
         >
             {/* Open floating finale matching HeroSection so the full twin-moon panorama stays unobstructed. */}
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-end px-5 pb-16 text-center sm:px-8 sm:pb-20">
@@ -75,34 +75,34 @@ export default function ContactSection() {
                         href={profile.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hero-text-shadow group inline-flex items-center gap-1.5 py-1 text-white/85 transition-colors hover:text-white"
+                        className="hero-text-shadow group inline-flex items-center gap-1.5 py-1 text-white/95 transition-colors hover:text-white"
                     >
-                        <GitHubIcon className="h-3.5 w-3.5 text-white/65 transition-colors group-hover:text-aether" />
+                        <GitHubIcon className="h-3.5 w-3.5 text-white/80 transition-colors group-hover:text-aether" />
                         <span>GitHub</span>
                     </a>
-                    <span className="text-white/25" aria-hidden="true">
+                    <span className="text-white/40" aria-hidden="true">
                         ·
                     </span>
                     <a
                         href={profile.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hero-text-shadow group inline-flex items-center gap-1.5 py-1 text-white/85 transition-colors hover:text-white"
+                        className="hero-text-shadow group inline-flex items-center gap-1.5 py-1 text-white/95 transition-colors hover:text-white"
                     >
-                        <LinkedInIcon className="h-3.5 w-3.5 text-white/65 transition-colors group-hover:text-aether" />
+                        <LinkedInIcon className="h-3.5 w-3.5 text-white/80 transition-colors group-hover:text-aether" />
                         <span>LinkedIn</span>
                     </a>
-                    <span className="text-white/25" aria-hidden="true">
+                    <span className="text-white/40" aria-hidden="true">
                         ·
                     </span>
                     {/* Built by vite-plugin-resume.ts from the same content as this page. */}
                     <a
                         href="/eric-yeh-resume.pdf"
                         download
-                        className="hero-text-shadow group inline-flex items-center gap-1.5 py-1 text-white/85 transition-colors hover:text-white"
+                        className="hero-text-shadow group inline-flex items-center gap-1.5 py-1 text-white/95 transition-colors hover:text-white"
                     >
                         <FileDown
-                            className="h-3.5 w-3.5 text-white/65 transition-colors group-hover:text-aether"
+                            className="h-3.5 w-3.5 text-white/80 transition-colors group-hover:text-aether"
                             aria-hidden="true"
                         />
                         <span>Resume</span>
@@ -110,9 +110,9 @@ export default function ContactSection() {
                 </nav>
             </div>
 
-            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 font-mono text-xs text-white/65 sm:px-8 sm:py-6">
+            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 font-mono text-xs text-white/80 sm:px-8 sm:py-6">
                 <div className="hero-text-shadow flex items-center gap-2.5">
-                    <CrestMark className="h-4 w-4 text-white/85" decorative />
+                    <CrestMark className="h-4 w-4 text-white/90" decorative />
                     <span>
                         © {CURRENT_YEAR} {profile.name} ·{" "}
                         <span lang="zh-Hant-TW">{profile.nativeName}</span>
