@@ -20,7 +20,7 @@ export default function TopBar() {
     }, []);
 
     return (
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
+        <header className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-sky-deep/55 to-transparent pb-6">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
                 <a
                     href="#top"
@@ -38,7 +38,7 @@ export default function TopBar() {
                         type="button"
                         onClick={openPortal}
                         aria-label="Open portal"
-                        className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-[11px] text-white/90 transition-colors hover:border-white/45 hover:text-white"
+                        className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs text-white/90 transition-colors hover:border-white/45 hover:text-white"
                     >
                         <Command className="h-3 w-3 text-aether" />
                         <span>K</span>
@@ -49,7 +49,7 @@ export default function TopBar() {
                         // Full navigation lets Cloudflare Access renew a session that expired while this page was open.
                         <a
                             href="/admin"
-                            className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-[11px] tracking-[0.08em] text-white/90 uppercase transition-colors hover:border-aether/60 hover:text-white"
+                            className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs tracking-[0.08em] text-white/90 uppercase transition-colors hover:border-aether/60 hover:text-white"
                         >
                             <span
                                 className="h-1.5 w-1.5 rounded-full bg-signal"

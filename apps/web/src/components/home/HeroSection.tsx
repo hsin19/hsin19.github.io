@@ -41,7 +41,7 @@ export default function HeroSection() {
             <div className="cover-pin flex min-h-[100svh] flex-col justify-between pt-8">
                 <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-between px-5 pt-10 pb-10 text-center sm:px-8 sm:pt-14 sm:pb-14">
                     <div className="cover-title">
-                        <div className="hero-stagger inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-sky-deep/40 px-4 py-1.5 font-mono text-[11px] tracking-[0.18em] text-white/90 uppercase backdrop-blur-md">
+                        <div className="hero-stagger inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-sky-deep/40 px-4 py-1.5 font-mono text-xs tracking-[0.18em] text-white/90 uppercase backdrop-blur-md">
                             <span
                                 className="animate-signal h-2 w-2 rounded-full bg-aether"
                                 aria-hidden="true"
@@ -66,10 +66,10 @@ export default function HeroSection() {
                         </div>
 
                         <div className="cover-fine-print flex flex-col items-center">
-                            <p className="hero-stagger hero-text-shadow mt-4 font-mono text-xs tracking-[0.26em] text-white/90 sm:text-sm">
+                            <p className="hero-stagger hero-text-shadow mt-4 font-mono text-xs font-medium tracking-[0.26em] text-white sm:text-sm">
                                 <span lang="zh-Hant-TW">{profile.nativeName}</span>
                                 <span className="mx-3 text-white/35">/</span>
-                                <span className="text-white/75">{profile.romanizedName}</span>
+                                <span className="text-white/95">{profile.romanizedName}</span>
                             </p>
 
                             <p className="hero-stagger hero-text-shadow mt-6 max-w-xl text-base leading-relaxed font-medium text-white/95 sm:text-lg">
@@ -101,7 +101,7 @@ export default function HeroSection() {
                             <a
                                 href="/eric-yeh-resume.pdf"
                                 download
-                                className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 font-mono text-[10.5px] tracking-[0.12em] text-white/80 uppercase transition-colors hover:border-white/45 hover:text-white sm:absolute sm:top-0.5 sm:right-0"
+                                className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-2 font-mono text-xs tracking-[0.12em] text-white/80 uppercase transition-colors hover:border-white/45 hover:text-white sm:absolute sm:top-0.5 sm:right-0"
                             >
                                 <FileDown className="h-3 w-3 text-aether" aria-hidden="true" />
                                 <span>Resume</span>

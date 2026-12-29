@@ -53,7 +53,7 @@ export default function ProjectDrawer({ project, onClose }: ProjectDrawerProps) 
             >
                 <div className="flex items-start justify-between gap-4 border-b border-white/12 pb-5">
                     <div>
-                        <p className="font-mono text-[10.5px] tracking-[0.18em] text-aether uppercase">
+                        <p className="font-mono text-xs tracking-[0.18em] text-aether uppercase">
                             {project.category}
                         </p>
                         <h3 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] text-white">
@@ -73,7 +73,7 @@ export default function ProjectDrawer({ project, onClose }: ProjectDrawerProps) 
 
                 <div className="mt-6 space-y-6">
                     {project.featured && project.featured.proves.length > 0 && (
-                        <p className="flex flex-wrap items-baseline gap-2 font-mono text-[11px] tracking-[0.06em] text-signal">
+                        <p className="flex flex-wrap items-baseline gap-2 font-mono text-xs tracking-[0.06em] text-signal">
                             <span className="text-white/45 uppercase">Proves</span>
                             <span className="text-white/25">/</span>
                             <span>{project.featured.proves.join(" · ")}</span>
@@ -106,7 +106,7 @@ export default function ProjectDrawer({ project, onClose }: ProjectDrawerProps) 
                         {project.stack.map((tech) => (
                             <span
                                 key={tech}
-                                className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[10.5px] tracking-[0.06em] text-white/80 uppercase"
+                                className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-xs tracking-[0.06em] text-white/80 uppercase"
                             >
                                 {tech}
                             </span>

@@ -54,7 +54,7 @@ function ExperienceRow({
                 <h3 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
                     {item.org}
                 </h3>
-                <span className="font-mono text-[11px] tracking-[0.08em] text-aether/90 uppercase">
+                <span className="font-mono text-xs tracking-[0.08em] text-aether/90 uppercase">
                     {item.start} — {item.end ?? "Present"}
                 </span>
             </div>
@@ -71,7 +71,7 @@ function ExperienceRow({
             </div>
 
             {import.meta.env.DEV && item.todo && (
-                <p className="mt-2.5 border-t border-dashed border-seal/40 pt-2 font-mono text-[11px] text-seal">
+                <p className="mt-2.5 border-t border-dashed border-seal/40 pt-2 font-mono text-xs text-seal">
                     DEV TODO: {item.todo}
                 </p>
             )}
@@ -81,15 +81,17 @@ function ExperienceRow({
 
 function TransferMark({ to }: { to: ExperienceEntry }) {
     return (
-        <div className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-[10px] tracking-[0.14em] text-white/75 uppercase">
+        <div className="relative flex py-2 font-mono text-xs tracking-[0.14em] text-white/90 uppercase">
             {/* Transfer row has no border (padding-box at 28px / 40px); 9px diamond at -27/-39 centers at 5.5px on the spine. */}
             <span
                 data-timeline-marker
                 className="absolute top-1/2 -left-[27px] h-[9px] w-[9px] -translate-y-1/2 rotate-45 border border-aether/80 bg-sky-deep sm:-left-[39px]"
                 aria-hidden="true"
             />
-            <span className="text-aether">↑</span>
-            <span>Intra-group transfer · {to.start}</span>
+            <span className="world-glass-soft flex items-center gap-2 rounded-2xl px-3 py-1">
+                <span className="text-aether">↑</span>
+                <span>Intra-group transfer · {to.start}</span>
+            </span>
         </div>
     );
 }
@@ -145,7 +147,7 @@ export default function ExperienceSection() {
                 {/* Anchored on the left sky flank so the colossal spiraled trunk stays open on the right. */}
                 <div className="max-w-xl">
                     <div className="mb-10">
-                        <p className="hero-text-shadow font-mono text-[11px] tracking-[0.22em] text-sunlit uppercase">
+                        <p className="world-glass flex w-fit rounded-full border border-white/20 px-4 py-1.5 font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
                             Path
                         </p>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
@@ -182,9 +184,9 @@ export default function ExperienceSection() {
 
                             return (
                                 <li key={newest.id}>
-                                    <div className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10.5px] tracking-[0.16em] uppercase">
+                                    <div className="world-glass-soft mb-2 flex flex-wrap items-baseline justify-between gap-x-2 rounded-lg px-4 py-1.5 font-mono text-xs tracking-[0.16em] uppercase sm:px-5">
                                         <span className="text-white">{block.group}</span>
-                                        <span className="text-white/70">
+                                        <span className="text-white/90">
                                             {oldest.start} — {newest.end ?? "Present"}
                                         </span>
                                     </div>
