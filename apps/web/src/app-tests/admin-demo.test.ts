@@ -1,8 +1,8 @@
 import { profile } from "@hsin19/content";
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createAdminApp } from "./admin.ts";
-import { createApp } from "./harness.tsx";
+import { createApp, json } from "./harness.tsx";
 
 const openTab = async (app: ReturnType<typeof createApp>, name: string) =>
     app.user.click(await screen.findByRole("tab", { name }));
@@ -38,13 +38,10 @@ describe("admin demo", () => {
 
         await app.user.click(screen.getByRole("button", { name: /^critical/ }));
         await screen.findByRole("button", { name: /^critical/, pressed: true });
-        await expect
-            .poll(async () =>
-                (await logLines())
-                    .getAllByRole("listitem")
-                    .every((line) => /critical/.test(line.textContent)),
-            )
-            .toBe(true);
+        await waitFor(async () => {
+            for (const line of (await logLines()).getAllByRole("listitem"))
+                expect(line.textContent).toMatch(/critical/);
+        });
 
         await app.user.type(screen.getByRole("searchbox"), "no line says this");
         expect(await screen.findByText(/No log lines match these filters/)).toBeTruthy();
@@ -73,6 +70,31 @@ describe("admin demo", () => {
         await app.open("/admin");
         await openTab(app, "Workspace");
         expect(await screen.findByDisplayValue("My only copy")).toBeTruthy();
+    });
+
+    // Leaving saves what is still waiting, and nobody would see that go to the wrong place: the page is gone by then.
+    it("keeps an edit that was not saved yet to itself when the visitor leaves", async () => {
+        const app = createApp();
+        const saved = vi.fn(() => json({ ok: true }));
+        app.api("/api/workspace/note", saved);
+        app.api("/api/workspace/links", saved);
+        const homeAsked = vi.fn(() => json({ error: "Access sign-in required" }, 401));
+        await app.open("/demo");
+        await openTab(app, "Workspace");
+        fireEvent.change(await screen.findByDisplayValue(/Sample note/), {
+            target: { value: "Still waiting to be saved" },
+        });
+        expect(screen.getByText("Unsaved changes...")).toBeTruthy();
+
+        app.api("/api/session", homeAsked);
+        await app.user.click(screen.getByRole("link", { name: "Home" }));
+        // Asked by the home page, so after everything the demo did on its way out.
+        await waitFor(() => expect(homeAsked).toHaveBeenCalled());
+        expect(saved).not.toHaveBeenCalled();
+
+        window.history.back();
+        await openTab(app, "Workspace");
+        expect(await screen.findByDisplayValue("Still waiting to be saved")).toBeTruthy();
     });
 
     it("is offered on the sign-in prompt of a preview, but not on the real site", async () => {

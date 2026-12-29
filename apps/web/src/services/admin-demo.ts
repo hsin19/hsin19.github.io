@@ -368,7 +368,7 @@ const api: AdminApi = {
         const matching = inRange.filter(
             (entry) =>
                 (service ? entry.service === service : !owner || ownsLogs(owner, entry.service)) &&
-                entry.line.toLowerCase().includes(search.trim().toLowerCase()),
+                entry.line.includes(search.trim()),
         );
         return reply({
             status: "ok",
