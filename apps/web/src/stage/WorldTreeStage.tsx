@@ -89,14 +89,15 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
     const rootMistImgRef = useRef<HTMLImageElement>(null);
     const abyssRef = useRef(0);
 
+    const [startedAway] = useState(() => window.location.hash.length > 1 || window.scrollY > 0);
     const [coverState, setCoverState] = useState<"loading" | "fading" | "instant">("loading");
     const [worldState, setWorldState] = useState<"loading" | "fading" | "instant">("loading");
-    const [awayFromCover, setAwayFromCover] = useState(
-        () => window.location.hash.length > 1 || window.scrollY > 0,
-    );
+    const [awayFromCover, setAwayFromCover] = useState(startedAway);
+    const [returnedToCover, setReturnedToCover] = useState(false);
     const coverReady = coverState !== "loading";
     const worldReady = worldState !== "loading";
     const loadWorld = coverReady || awayFromCover;
+    const loadCover = !startedAway || worldReady || returnedToCover;
 
     // Wake behind-the-cover assets immediately if the visitor navigates before the cover finishes decoding.
     useEffect(() => {
@@ -114,8 +115,26 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
         };
     }, [awayFromCover]);
 
+    // When landing directly on a section hash, wake the cover immediately if the visitor returns to #top before the world finishes.
+    useEffect(() => {
+        if (loadCover) return;
+        const onScroll = () => {
+            if (window.scrollY < window.innerHeight) setReturnedToCover(true);
+        };
+        const onHash = () => {
+            if (!window.location.hash || window.location.hash === "#top") setReturnedToCover(true);
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("hashchange", onHash);
+        return () => {
+            window.removeEventListener("scroll", onScroll);
+            window.removeEventListener("hashchange", onHash);
+        };
+    }, [loadCover]);
+
     // Stage 1: reveal the three cover plates together once all are decoded, so slow links never pop sky, moon, and canopy in piecemeal.
     useEffect(() => {
+        if (!loadCover || coverReady) return;
         const images = [skyImgRef.current, moonImgRef.current, canopyImgRef.current].filter(
             (img): img is HTMLImageElement => img !== null,
         );
@@ -143,7 +162,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
             window.clearTimeout(timeout);
             for (const cleanup of cleanups) cleanup();
         };
-    }, []);
+    }, [loadCover, coverReady]);
 
     // Stage 2: wait until the behind-the-cover continent and dive plates finish decoding before revealing them and unlocking the journey.
     useEffect(() => {
@@ -707,18 +726,24 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                 <div
                     className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${coverRevealClass}`}
                 >
-                    <img ref={skyImgRef} src={skyBackdropImg} alt="" fetchPriority="high" />
-                    <img src={skyBackdropImg} alt="" />
+                    {loadCover && (
+                        <>
+                            <img ref={skyImgRef} src={skyBackdropImg} alt="" fetchPriority="high" />
+                            <img src={skyBackdropImg} alt="" />
+                        </>
+                    )}
                 </div>
                 {/* The moon stays where it is while the clouds go by. */}
                 <div className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2">
-                    <img
-                        ref={moonImgRef}
-                        src={skyMoonImg}
-                        alt=""
-                        fetchPriority="high"
-                        className={`absolute top-[14.676%] left-[70.443%] w-[13.542%] ${coverRevealClass}`}
-                    />
+                    {loadCover && (
+                        <img
+                            ref={moonImgRef}
+                            src={skyMoonImg}
+                            alt=""
+                            fetchPriority="high"
+                            className={`absolute top-[14.676%] left-[70.443%] w-[13.542%] ${coverRevealClass}`}
+                        />
+                    )}
                 </div>
             </div>
             {/* Background multiplane rig: 16:9-locked single World Tree over Rack-Focus continent */}
@@ -752,7 +777,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                             data-world-effects="ground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            {loadWorld && (
+                            {worldReady && (
                                 <Suspense fallback={null}>
                                     <LazyWorldEffectsLayer layer="ground" />
                                 </Suspense>
@@ -787,7 +812,7 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
                             data-world-effects="foreground"
                             className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
                         >
-                            {loadWorld && (
+                            {worldReady && (
                                 <Suspense fallback={null}>
                                     <LazyWorldEffectsLayer layer="foreground" />
                                 </Suspense>
@@ -800,13 +825,15 @@ export default function WorldTreeStage({ onWorldReady }: { onWorldReady?: () => 
             {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
             <div className="parallax-front absolute -inset-6">
                 <div className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full sm:h-[56vh]">
-                    <img
-                        ref={canopyImgRef}
-                        src={canopyCutoutImg}
-                        alt=""
-                        fetchPriority="high"
-                        className={`h-full w-full object-cover object-top ${coverRevealClass}`}
-                    />
+                    {loadCover && (
+                        <img
+                            ref={canopyImgRef}
+                            src={canopyCutoutImg}
+                            alt=""
+                            fetchPriority="high"
+                            className={`h-full w-full object-cover object-top ${coverRevealClass}`}
+                        />
+                    )}
                 </div>
                 {/* Over the treetop too, so that it lights up where the rays land. */}
                 <div className="cover-sun absolute inset-0">

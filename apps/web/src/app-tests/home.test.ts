@@ -106,6 +106,9 @@ describe("home page", () => {
             expect(tree).not.toBeNull();
             expect(ground.className).toContain("opacity-0");
             expect(tree.className).toContain("opacity-0");
+            // Cover plates and world effects wait so the continent plates get full bandwidth first and clouds never float over an empty backdrop.
+            expect(document.querySelector(".canopy-cutout img")).toBeNull();
+            expect(document.querySelector('[data-world-effects="ground"] canvas')).toBeNull();
 
             for (const selector of [
                 ".cloud-dive-back img",
@@ -118,6 +121,7 @@ describe("home page", () => {
             }
             await waitFor(() => expect(ground.className).toContain("opacity-100"));
             expect(tree.className).toContain("opacity-100");
+            expect(document.querySelector(".canopy-cutout img")).not.toBeNull();
         } finally {
             complete.mockRestore();
         }
