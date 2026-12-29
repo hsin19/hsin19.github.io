@@ -1,10 +1,23 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, configure, render } from "@testing-library/react";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
-import { afterEach, vi } from "vite-plus/test";
+import { afterAll, afterEach, vi } from "vite-plus/test";
 
 // The whole app mounted into happy-dom and driven only through the DOM, with the network replaced at fetch(). What needs
 // layout, real scrolling, WebGL, or the built files belongs in e2e/ instead: here every element has size 0.
+
+// GSAP looks for scrolling every 250 ms for as long as the page lives. After a file's last test the page is gone, but its
+// timers are not, and one that still goes off fails the whole run although every test passed.
+const intervals: ReturnType<typeof setInterval>[] = [];
+const startInterval = globalThis.setInterval;
+globalThis.setInterval = ((...args: Parameters<typeof setInterval>) => {
+    const interval = startInterval(...args);
+    intervals.push(interval);
+    return interval;
+}) as typeof setInterval;
+afterAll(() => {
+    for (const interval of intervals) clearInterval(interval);
+});
 
 // Compiled while the test files are still being collected, because the first time takes longer than a test may wait.
 await import("../router.tsx");
