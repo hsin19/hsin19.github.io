@@ -50,7 +50,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const [copied, setCopied] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const onAdminPage = location.pathname.startsWith("/admin");
+    const onAdminPage = /^\/(admin|demo)(\/|$)/.test(location.pathname);
 
     const scrollToSection = (id: string) => {
         document.documentElement.style.overflow = "";

@@ -197,3 +197,15 @@ export function saveRemoteNote(
 ): Promise<SaveResult> {
     return putWorkspace("/api/workspace/note", note, options);
 }
+
+export const adminApi = {
+    fetchSession,
+    fetchGitHubOverview,
+    fetchTelemetryOverview,
+    fetchMetrics,
+    fetchLogs,
+    fetchRemoteWorkspace,
+    saveRemoteLinks,
+    saveRemoteNote,
+};
+export type AdminApi = typeof adminApi;

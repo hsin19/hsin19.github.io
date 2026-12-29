@@ -9,9 +9,10 @@ import type {
     MetricUnit,
 } from "../../contracts/admin.ts";
 import { ICONS } from "../../lib/icons.ts";
-import { fetchMetrics } from "../../services/admin-api.ts";
+import type { AdminApi } from "../../services/admin-api.ts";
 
 interface MetricsPanelProps {
+    fetchMetrics: AdminApi["fetchMetrics"];
     /** Same meaning as in LogsPanel: only `ready` fetches. */
     session: "checking" | "ready" | "offline";
     /** Increases each time the page's Refresh button is pressed. */
@@ -274,6 +275,7 @@ function MetricTile({ card }: { card: MetricCard }) {
 }
 
 export default function MetricsPanel({
+    fetchMetrics,
     session,
     refreshCount,
     selected,
@@ -313,7 +315,7 @@ export default function MetricsPanel({
         return () => {
             stale = true;
         };
-    }, [enabled, refreshCount]);
+    }, [fetchMetrics, enabled, refreshCount]);
 
     const cards = data?.cards.filter((card) => !selected || card.serviceId === selected.id) ?? [];
     const hasError = Boolean(fetchError) || data?.status === "error";
