@@ -60,7 +60,7 @@ export default function WorkSection() {
                         <p className="hero-text-shadow font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
                             Work
                         </p>
-                        <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-bold tracking-[-0.03em] text-white sm:text-6xl">
+                        <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                             {site.work.title}
                         </h2>
                         <p className="hero-text-shadow mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base">
@@ -145,7 +145,7 @@ export default function WorkSection() {
                                     </span>
                                 </div>
 
-                                <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
+                                <h3 className="mt-4 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-4xl">
                                     {project.name}
                                 </h3>
 
@@ -214,7 +214,7 @@ export default function WorkSection() {
                                             <span className="font-mono text-xs text-white/75 sm:col-span-1">
                                                 {project.year}
                                             </span>
-                                            <span className="font-display text-lg font-bold tracking-tight text-white sm:col-span-3">
+                                            <span className="font-sans text-lg font-semibold tracking-tight text-white sm:col-span-3">
                                                 {project.name}
                                             </span>
                                             <span className="text-sm text-white/80 sm:col-span-5">

@@ -31,7 +31,7 @@ export default function ContactSection() {
                     <span>Contact · {profile.location} UTC+8</span>
                 </div>
 
-                <h2 className="hero-text-shadow mt-5 font-display text-4xl font-extrabold tracking-[-0.03em] text-white sm:text-6xl">
+                <h2 className="hero-text-shadow mt-5 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                     {site.contact.title}
                 </h2>
 

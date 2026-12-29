@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-    --font-display: "Syne Variable", "Syne", "Noto Sans TC", sans-serif;
+    --font-display: "Cinzel Variable", "Cinzel", "Noto Serif TC", "Songti TC", Georgia, serif;
     --font-sans:
         "Instrument Sans Variable", "Instrument Sans", "PingFang TC", "Noto Sans TC", sans-serif;
     --font-mono:

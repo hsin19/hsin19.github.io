@@ -51,7 +51,7 @@ function ExperienceRow({
             />
 
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h3 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
+                <h3 className="font-sans text-lg font-semibold tracking-tight text-white sm:text-xl">
                     {item.org}
                 </h3>
                 <span className="font-mono text-xs tracking-[0.08em] text-aether uppercase">
@@ -148,7 +148,7 @@ export default function ExperienceSection() {
                         <p className="hero-text-shadow font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
                             Path
                         </p>
-                        <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
+                        <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-5xl">
                             {site.experience.title}
                         </h2>
                     </div>

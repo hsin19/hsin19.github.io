@@ -56,7 +56,7 @@ export default function ProjectDrawer({ project, onClose }: ProjectDrawerProps) 
                         <p className="font-mono text-xs tracking-[0.18em] text-aether uppercase">
                             {project.category}
                         </p>
-                        <h3 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] text-white">
+                        <h3 className="mt-2 font-display text-3xl font-semibold tracking-[0.03em] text-white">
                             {project.name}
                         </h3>
                     </div>

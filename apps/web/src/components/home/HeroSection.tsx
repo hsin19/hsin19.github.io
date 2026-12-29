@@ -59,7 +59,7 @@ export default function HeroSection() {
                             </div>
 
                             <div className="hero-stagger">
-                                <h1 className="hero-text-shadow font-display text-[clamp(2.5rem,9.2vw,7.5rem)] font-extrabold leading-[0.92] tracking-[-0.03em] text-white uppercase">
+                                <h1 className="hero-text-shadow font-display text-[clamp(2.5rem,9.2vw,7.5rem)] font-bold leading-[0.96] tracking-[0.08em] text-white uppercase">
                                     {profile.name}
                                 </h1>
                             </div>

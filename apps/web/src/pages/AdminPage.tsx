@@ -500,7 +500,7 @@ export default function AdminPage() {
                         <div className="mx-auto flex h-11 w-11 items-center justify-center border border-white/12 bg-void">
                             <Lock className="h-5 w-5 text-signal" />
                         </div>
-                        <h2 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink">
+                        <h2 className="mt-5 font-sans text-2xl font-bold tracking-tight text-ink">
                             Sign in required
                         </h2>
                         <p className="mt-2 text-sm leading-relaxed text-ink-2">

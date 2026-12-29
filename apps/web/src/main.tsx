@@ -1,6 +1,6 @@
+import "@fontsource-variable/cinzel";
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource-variable/syne";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
