@@ -238,6 +238,61 @@ test.describe("home page", () => {
         });
     });
 
+    test("a page left open during a deploy still opens the portal and a project's details", async ({
+        page,
+    }) => {
+        await page.goto("/");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // The files of the version this page came from are gone now.
+        await page.route(/\/assets\/.+\.js$/, (route) => route.fulfill({ status: 404 }));
+
+        // Typing goes on without waiting for the portal, as people do.
+        await page.keyboard.press("Control+k");
+        await page.keyboard.type("finchie");
+        await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue("finchie");
+        await page.keyboard.press("Escape");
+
+        await page.getByRole("button", { name: "Inspect" }).first().click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+    });
+
+    test("only the home page starts out sky blue; the others are dark from the first paint", async ({
+        page,
+    }) => {
+        // What shows before any script arrives.
+        await page.route(/\/assets\/.+\.js$/, (route) => route.abort());
+        const firstPaint = async (path: string) => {
+            await page.goto(path);
+            return page.evaluate(() => ({
+                sky: [document.documentElement, document.body].some((element) =>
+                    getComputedStyle(element).backgroundImage.includes("gradient"),
+                ),
+                toolbar: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!
+                    .content,
+            }));
+        };
+        expect(await firstPaint("/")).toEqual({ sky: true, toolbar: "#1c65a6" });
+        expect(await firstPaint("/demo")).toEqual({ sky: false, toolbar: "#060708" });
+        expect(await firstPaint("/no/such/page")).toEqual({ sky: false, toolbar: "#060708" });
+    });
+
+    test("the sky stays with the home page when the visitor moves on inside the app", async ({
+        page,
+    }) => {
+        const sky = () =>
+            page.evaluate(() =>
+                getComputedStyle(document.body).backgroundImage.includes("gradient"),
+            );
+        await page.goto("/demo");
+        expect(await sky()).toBe(false);
+        await page.getByRole("link", { name: "Home" }).first().click();
+        await expect(page.getByRole("heading", { level: 1, name: /eric/i })).toBeVisible();
+        expect(await sky()).toBe(true);
+        await page.goBack();
+        await expect(page.getByRole("link", { name: "Home" }).first()).toBeVisible();
+        expect(await sky()).toBe(false);
+    });
+
     test("visitor downloads the PDF resume from the hero and the contact section", async ({
         page,
     }) => {

@@ -1,9 +1,8 @@
 import { experience, type ExperienceEntry, site } from "@hsin19/content";
 import { ArrowRight } from "lucide-react";
-import { Fragment, lazy, Suspense, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useMotion } from "../../lib/use-motion.ts";
-
-const LazyExperienceDrawer = lazy(() => import("./ExperienceDrawer.tsx"));
+import ExperienceDrawer from "./ExperienceDrawer.tsx";
 
 interface TimelineBlock {
     group?: string;
@@ -218,11 +217,7 @@ export default function ExperienceSection() {
                 </div>
             </div>
 
-            {selected && (
-                <Suspense fallback={null}>
-                    <LazyExperienceDrawer entry={selected} onClose={() => setSelected(null)} />
-                </Suspense>
-            )}
+            <ExperienceDrawer entry={selected} onClose={() => setSelected(null)} />
         </section>
     );
 }

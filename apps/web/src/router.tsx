@@ -2,11 +2,11 @@ import { site } from "@hsin19/content";
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { PortalContext } from "./components/portal-context.tsx";
+import Portal from "./components/Portal.tsx";
 import HomePage from "./pages/HomePage.tsx";
 
 const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
 const LazyDemoPage = lazy(() => import("./pages/DemoPage.tsx"));
-const LazyPortal = lazy(() => import("./components/Portal.tsx"));
 
 function AdminRouteView() {
     return (
@@ -48,11 +48,7 @@ function RootLayout() {
             }}
         >
             <Outlet />
-            {isOpen && (
-                <Suspense fallback={null}>
-                    <LazyPortal open={isOpen} onClose={() => setIsOpen(false)} />
-                </Suspense>
-            )}
+            <Portal open={isOpen} onClose={() => setIsOpen(false)} />
         </PortalContext.Provider>
     );
 }

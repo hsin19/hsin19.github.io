@@ -9,10 +9,17 @@
             content="Backend & DevOps engineer in Taiwan (8+ years). Production backends, Kubernetes, CI/CD, observability, and self-hosted GitOps infrastructure."
         />
         <meta name="author" content="Eric Yeh" />
-        <meta name="theme-color" content="#1c65a6" />
+        <meta name="theme-color" content="#060708" />
+        <!-- The home page starts out sky blue instead of dark. HomePage.tsx takes over once the app runs. -->
+        <script>
+            if (location.pathname === "/") {
+                document.documentElement.dataset.sky = "";
+                document.querySelector('meta[name="theme-color"]').content = "#1c65a6";
+            }
+        </script>
         <style>
-            html,
-            body {
+            [data-sky],
+            [data-sky] body {
                 background: #1c65a6
                     linear-gradient(
                         to bottom,
