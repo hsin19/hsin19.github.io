@@ -57,7 +57,7 @@ export default function WorkSection() {
             >
                 <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
                     <div className="max-w-2xl">
-                        <p className="world-glass flex w-fit rounded-full border border-white/20 px-4 py-1.5 font-mono text-xs tracking-[0.22em] text-sunlit uppercase">
+                        <p className="text-halo font-mono text-xs font-semibold tracking-[0.16em] text-sunlit uppercase">
                             Work
                         </p>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-bold tracking-[-0.03em] text-white sm:text-6xl">
