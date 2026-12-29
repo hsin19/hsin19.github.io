@@ -1,24 +1,12 @@
 import { profile } from "@hsin19/content";
-import { ArrowDown, FileDown, Loader2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, FileDown } from "lucide-react";
+import { useRef } from "react";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchHeroDive } from "../../lib/world-jump.ts";
 import CrestMark from "../CrestMark.tsx";
 
-const LOADING_INDICATOR_DELAY_MS = 200;
-
-export default function HeroSection({ coverLocked = false }: { coverLocked?: boolean }) {
+export default function HeroSection() {
     const sectionRef = useRef<HTMLElement>(null);
-    const [loadingElapsed, setLoadingElapsed] = useState(false);
-
-    // Wait briefly before showing a loading state so fast or cached visits never flash a spinner.
-    useEffect(() => {
-        if (!coverLocked) return;
-        const timer = window.setTimeout(() => setLoadingElapsed(true), LOADING_INDICATOR_DELAY_MS);
-        return () => window.clearTimeout(timer);
-    }, [coverLocked]);
-
-    const showLoading = coverLocked && loadingElapsed;
 
     useMotion(sectionRef, (gsap) => {
         gsap.from(".hero-stagger", {
@@ -94,34 +82,18 @@ export default function HeroSection({ coverLocked = false }: { coverLocked?: boo
                         <div className="hero-stagger relative flex w-full flex-col items-center gap-3 pb-4">
                             <button
                                 type="button"
-                                disabled={coverLocked}
-                                aria-busy={showLoading || undefined}
                                 onClick={dispatchHeroDive}
-                                className="world-glass-soft group inline-flex items-center gap-2.5 rounded-full border border-white/30 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-white uppercase shadow-[0_14px_36px_rgba(4,16,28,0.4)] transition-all duration-200 enabled:hover:border-white/60 enabled:hover:bg-sky-deep/65 disabled:cursor-wait disabled:opacity-80"
+                                className="world-glass-soft group inline-flex items-center gap-2.5 rounded-full border border-white/30 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-white uppercase shadow-[0_14px_36px_rgba(4,16,28,0.4)] transition-all duration-200 hover:border-white/60 hover:bg-sky-deep/65"
                             >
-                                {showLoading ? (
-                                    <>
-                                        <Loader2
-                                            className="h-3.5 w-3.5 animate-spin text-aether"
-                                            aria-hidden="true"
-                                        />
-                                        <span>Loading</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span>Begin Journey</span>
-                                        <ArrowDown
-                                            className="h-3.5 w-3.5 text-aether transition-transform duration-200 group-hover:translate-y-0.5"
-                                            aria-hidden="true"
-                                        />
-                                    </>
-                                )}
+                                <span>Begin Journey</span>
+                                <ArrowDown
+                                    className="h-3.5 w-3.5 text-aether transition-transform duration-200 group-hover:translate-y-0.5"
+                                    aria-hidden="true"
+                                />
                             </button>
 
                             <span
-                                className={`animate-scroll-line block h-7 w-px bg-gradient-to-b from-white/85 to-transparent transition-opacity duration-300 ${
-                                    coverLocked ? "opacity-0" : "opacity-100"
-                                }`}
+                                className="animate-scroll-line block h-7 w-px bg-gradient-to-b from-white/85 to-transparent"
                                 aria-hidden="true"
                             />
 

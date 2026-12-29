@@ -9,11 +9,8 @@ const NOTCH_PX = 100;
 async function openHome(page: Page) {
     await page.goto("/");
     await expect(page.locator("html")).toHaveClass(/lenis/);
-    // Entrance animations hold an inline opacity until they finish, and the cover unlocks once the world plates decode.
+    // Entrance animations hold an inline opacity until they finish.
     await expect(page.locator('.hero-stagger[style*="opacity"]')).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled({
-        timeout: 15_000,
-    });
     const { width, height } = page.viewportSize()!;
     await page.mouse.move(width / 2, height / 2);
 }

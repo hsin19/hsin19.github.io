@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 // Needs a real browser: layout, and the files as they are built and served. What a click does is tested in
 // apps/web/src/app-tests.
@@ -119,82 +119,100 @@ test.describe("home page", () => {
         await expect(card).toHaveCSS("backdrop-filter", /blur/);
     });
 
-    test.describe("while the cover plates are still arriving", () => {
+    test.describe("while the pictures are still arriving", () => {
+        // Visitors who prefer reduced motion never see the world behind the cover.
         test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-        test("the built page preloads the cover plates, locks the cover until ready, and defers the world behind it", async ({
-            page,
+        /** Keeps matching files from arriving until the returned function is called. The page's load event waits for them too. */
+        async function hold(page: Page, files: RegExp) {
+            let release!: () => void;
+            const released = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            await page.route(files, async (route) => {
+                await released;
+                await route.continue();
+            });
+            return release;
+        }
+
+        test("the built page asks for its cover fonts up front, and all of them are served", async ({
             request,
         }) => {
             const html = await (await request.get("/")).text();
-            const fontPreloads = [
-                ...html.matchAll(
-                    /<link[^>]+rel="preload"[^>]+as="font"[^>]+href="([^"]+)"[^>]+crossorigin[^>]*>/g,
-                ),
+            const fonts = [
+                ...html.matchAll(/<link[^>]+rel="preload"[^>]+as="font"[^>]+href="([^"]+)"/g),
             ].map((match) => match[1]!);
-            const imagePreloads = [
-                ...html.matchAll(
-                    /<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"[^>]*>/g,
-                ),
-            ].map((match) => match[1]!);
-            expect(fontPreloads).toHaveLength(3);
-            expect(imagePreloads).toHaveLength(3);
-            for (const href of [...fontPreloads, ...imagePreloads]) {
+            expect(fonts).toHaveLength(3);
+            for (const href of fonts) {
                 expect((await request.get(href)).status(), `${href} must be served`).toBe(200);
             }
+        });
 
-            // Hold one cover plate and one world plate in flight to verify the two-stage load and lock.
-            let releaseCanopy!: () => void;
-            const canopyHeld = new Promise<void>((resolve) => {
-                releaseCanopy = resolve;
-            });
-            let releaseGround!: () => void;
-            const groundHeld = new Promise<void>((resolve) => {
-                releaseGround = resolve;
-            });
-            const requestedWorld: string[] = [];
-            page.on("request", (req) => {
-                if (/\/assets\/world-(ground|tree)-/.test(req.url()))
-                    requestedWorld.push(req.url());
-            });
-            await page.route(/\/assets\/canopy-cutout-/, async (route) => {
-                await canopyHeld;
-                await route.continue();
-            });
-            await page.route(/\/assets\/world-ground-[^/]+\.webp$/, async (route) => {
-                await groundHeld;
-                await route.continue();
-            });
+        test("visitor can already scroll on to the experience", async ({ page }) => {
+            await hold(page, /\.webp$/);
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();
+
+            await page.mouse.move(400, 400);
+            await expect(async () => {
+                await page.mouse.wheel(0, 300);
+                await expect(page.locator("#path h2")).toBeInViewport({ timeout: 300 });
+            }).toPass({ timeout: 10_000 });
+        });
+
+        test("the art shows up all at once, moving parts included", async ({ page }) => {
+            const art = {
+                sky: ".plate-sky .cloud-drift img",
+                canopy: ".canopy-cutout",
+                ground: ".plate-ground",
+                clouds: '[data-world-effects="ground"] .cloud-drift img',
+            };
+            /** What the reveal leaves of each. Scrolling sets the opacity of single layers inline, which is not part of it. */
+            const shown = () =>
+                page.evaluate((selectors) => {
+                    const opacityOf = (selector: string) => {
+                        let opacity = 1;
+                        let at = document.querySelector<HTMLElement>(selector);
+                        for (; at; at = at.parentElement) {
+                            if (at.style.opacity === "")
+                                opacity *= Number(getComputedStyle(at).opacity);
+                        }
+                        return opacity;
+                    };
+                    return Object.fromEntries(
+                        Object.entries(selectors).map(([name, selector]) => [
+                            name,
+                            opacityOf(selector),
+                        ]),
+                    );
+                }, art);
+            // One of the moving parts comes last.
+            const releaseWater = await hold(page, /\/assets\/world-water-map-/);
 
             await page.goto("/", { waitUntil: "domcontentloaded" });
-            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-            await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "0");
-            await expect(page.getByRole("button", { name: "Loading" })).toBeDisabled();
-            const pathNavButton = page
-                .getByRole("navigation", { name: "Sections" })
-                .getByRole("button", { name: "Path" });
-            await expect(pathNavButton).toBeDisabled();
-            await page.mouse.wheel(0, 400);
-            await page.waitForTimeout(150);
-            expect(await page.evaluate(() => window.scrollY)).toBe(0);
-            expect(requestedWorld, "world plates must wait for the cover").toEqual([]);
-
-            // Stage 1 done: cover reveals atomically and world starts fetching, while scrolling and section jumps stay locked until the world is ready.
-            releaseCanopy();
-            await expect(page.locator(".canopy-cutout img")).toHaveCSS("opacity", "1");
+            await expect(page.locator("html")).toHaveClass(/lenis/);
             await expect
-                .poll(() => requestedWorld.length, { timeout: 10_000 })
-                .toBeGreaterThanOrEqual(2);
-            await expect(page.getByRole("button", { name: "Loading" })).toBeDisabled();
-            await expect(pathNavButton).toBeDisabled();
-            await page.mouse.wheel(0, 400);
-            await page.waitForTimeout(150);
-            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+                .poll(() =>
+                    page
+                        .locator('[aria-hidden="true"] img')
+                        .evaluateAll((images: HTMLImageElement[]) =>
+                            images.every((image) => image.complete),
+                        ),
+                )
+                .toBe(true);
+            await page.waitForTimeout(700);
+            expect(await shown()).toEqual({ sky: 0, canopy: 0, ground: 0, clouds: 0 });
 
-            // Stage 2 done: world plates decoded, journey and section rail unlock.
-            releaseGround();
-            await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();
-            await expect(pathNavButton).toBeEnabled();
+            releaseWater();
+            await expect.poll(shown).toEqual({ sky: 1, canopy: 1, ground: 1, clouds: 1 });
+        });
+
+        test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
+            await page.route(/\/assets\/world-clouds-/, (route) => route.fulfill({ status: 404 }));
+            await page.goto("/");
+            await expect(page.locator(".parallax-front")).toHaveCSS("opacity", "1");
         });
     });
 

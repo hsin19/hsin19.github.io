@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import harborBoatImg from "../assets/harbor-boat.webp";
+import worldSkyMaskImg from "../assets/world-sky-mask.webp";
+import waterMapImg from "../assets/world-water-map.webp";
 import { runEffectLoop } from "./effect-loop.ts";
+import { loadImage } from "./GroundShader.tsx";
 import SpireBeam from "./SpireBeam.tsx";
 import SunRays from "./SunRays.tsx";
 import WorldClouds from "./WorldClouds.tsx";
@@ -231,6 +234,15 @@ function getBoatImage(): HTMLImageElement {
         cachedBoatImg.src = harborBoatImg;
     }
     return cachedBoatImg;
+}
+
+/** Loads the pictures the effects use without an <img> on the stage. */
+export function loadEffectPictures(): Promise<unknown> {
+    return Promise.allSettled([
+        getBoatImage().decode(),
+        loadImage(worldSkyMaskImg),
+        loadImage(waterMapImg),
+    ]);
 }
 
 function drawBoat(ctx: CanvasRenderingContext2D, time: number) {

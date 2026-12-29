@@ -2,7 +2,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import ContactSection from "../components/home/ContactSection.tsx";
 import ExperienceSection from "../components/home/ExperienceSection.tsx";
 import HeroSection from "../components/home/HeroSection.tsx";
@@ -83,15 +83,6 @@ interface TouchGesture {
 }
 
 export default function HomePage() {
-    const [coverUnlocked, setCoverUnlocked] = useState(
-        () => window.location.hash.length > 1 || window.scrollY > 0,
-    );
-    const coverLockedRef = useRef(!coverUnlocked);
-    useEffect(() => {
-        coverLockedRef.current = !coverUnlocked;
-    }, [coverUnlocked]);
-    const handleWorldReady = () => setCoverUnlocked(true);
-
     useEffect(() => {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -109,8 +100,6 @@ export default function HomePage() {
         let gateCharge = 0;
         let gateDirection = 0;
         let touch: TouchGesture | null = null;
-        /** Absorbs a touch gesture that started while the cover was locked so unlocking mid-swipe never leaks to native scroll. */
-        let touchLocked = false;
 
         const clearSettle = () => {
             if (settleTimer !== null) {
@@ -193,11 +182,6 @@ export default function HomePage() {
 
         const onWheel = (event: WheelEvent) => {
             if (document.querySelector('[role="dialog"]')) return;
-            if (coverLockedRef.current) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return;
-            }
 
             const deltaPx = normalizeWheelPx(event);
             if (deltaPx === 0) return;
@@ -265,12 +249,7 @@ export default function HomePage() {
 
         const onTouchStart = (event: TouchEvent) => {
             touch = null;
-            touchLocked = false;
             if (document.querySelector('[role="dialog"]')) return;
-            if (coverLockedRef.current) {
-                touchLocked = true;
-                return;
-            }
             awaitingGestureEnd = false;
             clearInertiaTimer();
             const finger = event.touches[0];
@@ -291,7 +270,7 @@ export default function HomePage() {
         // Browsers coast on after a swipe and cannot be stopped at the end of a page, so the page follows the finger here.
         const onTouchMove = (event: TouchEvent) => {
             if (document.querySelector('[role="dialog"]')) return;
-            if (coverLockedRef.current || touchLocked || isLockedGlide) {
+            if (isLockedGlide) {
                 if (event.cancelable) event.preventDefault();
                 event.stopImmediatePropagation();
                 return;
@@ -337,7 +316,6 @@ export default function HomePage() {
         const onTouchEnd = (event: TouchEvent) => {
             const released = touch;
             touch = null;
-            touchLocked = false;
             if (!released || released.move === null || released.move === "native") return;
             // A finger that stopped before lifting is not a flick.
             const speed = event.timeStamp - released.lastTime > 60 ? 0 : released.speed;
@@ -365,10 +343,6 @@ export default function HomePage() {
             if (document.querySelector('[role="dialog"]')) return;
             const px = keyScrollPx(event);
             if (px === null) return;
-            if (coverLockedRef.current) {
-                event.preventDefault();
-                return;
-            }
             const move = resolveMove(collectPageStops(), window.scrollY, Math.sign(px));
             if (!move) return;
             event.preventDefault();
@@ -424,7 +398,6 @@ export default function HomePage() {
 
         // Direct camera jump: teleport scroll position immediately so intermediate pages never flash by.
         const onWorldJump = (event: Event) => {
-            setCoverUnlocked(true);
             const detail = (event as CustomEvent<WorldJumpDetail>).detail;
             const targetEl = document.getElementById(detail.targetId);
             if (!targetEl) return;
@@ -468,7 +441,6 @@ export default function HomePage() {
         };
 
         const onWorldDive = () => {
-            if (coverLockedRef.current) return;
             const pathEl = document.getElementById("path");
             if (!pathEl) return;
             const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -521,11 +493,11 @@ export default function HomePage() {
 
     return (
         <div className="relative min-h-[100svh] bg-sky-deep text-ink">
-            <WorldTreeStage onWorldReady={handleWorldReady} />
+            <WorldTreeStage />
             <TopBar />
-            <SceneRail locked={!coverUnlocked} />
+            <SceneRail />
             <main className="relative z-10">
-                <HeroSection coverLocked={!coverUnlocked} />
+                <HeroSection />
                 <ExperienceSection />
                 <WorkSection />
             </main>
