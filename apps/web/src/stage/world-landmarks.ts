@@ -5,14 +5,14 @@ export interface RealmLandmark {
     cardSide: "left" | "right";
     /** Normalized landmark position on world-ground.avif (0..1). */
     fx: number;
-    /** Optional horizontal focal point for narrow mobile viewports. */
-    mobileFx?: number;
+    /** Optional horizontal focal point for upright screens. */
+    uprightFx?: number;
     fy: number;
     /** Target viewport position for the landmark so the card sits on the opposite side. */
     sx: number;
     sy: number;
-    /** Optional height for it on narrow viewports, where the text covers the lower half. */
-    mobileSy?: number;
+    /** Optional height for it on upright screens, where the text covers the lower half. */
+    uprightSy?: number;
     scale: number;
     abyssOpacity: number;
 }
@@ -28,11 +28,11 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         id: "show-me-way",
         cardSide: "right",
         fx: 0.215,
-        mobileFx: 0.168,
+        uprightFx: 0.168,
         fy: 0.855,
         sx: 0.3,
         sy: 0.56,
-        mobileSy: 0.7,
+        uprightSy: 0.7,
         scale: 2.15,
         abyssOpacity: 0.12,
     },
@@ -61,9 +61,9 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         cardSide: "left",
         fx: 0.503,
         fy: 0.904,
-        sx: 0.6,
+        sx: 0.68,
         sy: 0.62,
-        mobileSy: 0.42,
+        uprightSy: 0.42,
         scale: 2.25,
         abyssOpacity: 0.52,
     },
@@ -71,7 +71,7 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
 
 /**
  * Computes clamped xPercent/yPercent for transform-origin 50% 50% so scaled edges never expose gaps.
- * On narrow mobile viewports (`centered = true`), clamps against the visible fraction of the 16:9 stage
+ * On upright screens (`centered = true`), clamps against the visible fraction of the 16:9 stage
  * so landmarks near the left/right flanks can still be centered without exposing edges. `shaded` is the part of the stage's
  * height at the bottom that is too dark to see where the picture ends, so a landmark low in it can move up that much further.
  */
@@ -85,7 +85,7 @@ export function cameraOffsets(
     yPercent: number;
     scale: number;
 } {
-    const fx = centered ? (landmark.mobileFx ?? landmark.fx) : landmark.fx;
+    const fx = centered ? (landmark.uprightFx ?? landmark.fx) : landmark.fx;
     const targetX = centered ? 0.5 : landmark.sx;
     const visibleW =
         centered && viewportAspect && viewportAspect < ART_ASPECT ? viewportAspect / ART_ASPECT : 1;
@@ -94,8 +94,8 @@ export function cameraOffsets(
     const maxOffsetX = ((landmark.scale - visibleW) / 2) * 100;
     const maxOffsetY = ((landmark.scale - visibleH) / 2) * 100;
     const rawX = (targetX - 0.5 - (fx - 0.5) * landmark.scale) * 100;
-    const mobileSy = centered ? landmark.mobileSy : undefined;
-    const rawY = ((mobileSy ?? landmark.sy) - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
+    const uprightSy = centered ? landmark.uprightSy : undefined;
+    const rawY = ((uprightSy ?? landmark.sy) - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
     return {
         xPercent: Math.max(-maxOffsetX, Math.min(maxOffsetX, rawX)),
         yPercent: Math.max(-maxOffsetY - shaded * 100, Math.min(maxOffsetY, rawY)),

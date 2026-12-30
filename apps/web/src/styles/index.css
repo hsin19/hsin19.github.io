@@ -310,55 +310,106 @@
 
 .realm-shade {
     display: none;
+    position: absolute;
+    opacity: 0;
+    transition: opacity 0.5s;
+}
+
+/* WorldTreeStage.tsx says which side the text on screen is on. */
+[data-left] > .realm-shade:not(.realm-shade-right),
+[data-right] > .realm-shade:not(.realm-shade-left) {
+    opacity: 1;
 }
 
 /*
- * On screens without room for a card beside the landmark, a project's text lies at the bottom without a panel, and the stage
- * gets dark behind it. Visitors who prefer reduced motion never get to see the world, so they keep the card.
+ * A project's text has no panel. It lies next to its landmark, or below it on upright screens, and the stage gets dark behind
+ * it. Visitors who prefer reduced motion never get to see the world, so they keep the card of glass.
  */
-@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
-    .realm-page {
-        align-items: flex-end;
-        padding-bottom: 1.5rem;
-
-        .realm-card {
-            max-width: 36rem;
-            padding: 0;
-            border-color: transparent;
-            background: none;
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            box-shadow: none;
-        }
+@media (prefers-reduced-motion: no-preference) {
+    .realm-page .realm-card {
+        padding: 0;
+        border-color: transparent;
+        background: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: none;
     }
 
-    /* WorldTreeStage.tsx counts on the lowest 15rem, and what lies behind the bars, being too dark to see an edge in. */
-    .realm-shade {
-        display: block;
-        height: calc(var(--bleed-bottom) + 31rem);
-        background: linear-gradient(
-            to top,
-            rgba(6, 16, 26, 0.95) calc(var(--bleed-bottom) + 15rem),
-            rgba(6, 16, 26, 0.64) calc(var(--bleed-bottom) + 21rem),
-            rgba(6, 16, 26, 0.24) calc(var(--bleed-bottom) + 26rem),
-            transparent
-        );
-    }
+    @media (orientation: portrait) {
+        .realm-page {
+            align-items: flex-end;
+            padding-bottom: 1.5rem;
 
-    /* A phone on its side is too low for that, so there the text keeps to the left. */
-    @media (orientation: landscape) {
-        .realm-page .realm-card {
-            max-width: 22rem;
+            > div {
+                justify-content: flex-start;
+            }
+
+            .realm-card {
+                max-width: 36rem;
+            }
         }
 
-        .realm-shade {
-            height: 100%;
+        /* WorldTreeStage.tsx counts on the lowest 15rem, and what lies behind the bars, being too dark to see an edge in. */
+        .realm-shade-bottom {
+            display: block;
+            inset: auto 0 0;
+            height: calc(var(--bleed-bottom) + 31rem);
             background: linear-gradient(
-                to right,
-                rgba(6, 16, 26, 0.86) 14rem,
-                rgba(6, 16, 26, 0.6) 23rem,
-                transparent 34rem
+                to top,
+                rgba(6, 16, 26, 0.95) calc(var(--bleed-bottom) + 15rem),
+                rgba(6, 16, 26, 0.64) calc(var(--bleed-bottom) + 21rem),
+                rgba(6, 16, 26, 0.24) calc(var(--bleed-bottom) + 26rem),
+                transparent
             );
+        }
+    }
+
+    @media (orientation: landscape) {
+        :root {
+            /* The page is at most 80rem wide, with 2rem of padding. */
+            --realm-gutter: calc(max(0px, 50vw - 40rem) + 2rem);
+            --realm-rail: 0px;
+
+            /* Room for the links that SceneRail.tsx shows along the right edge. */
+            @media (width >= 64rem) {
+                --realm-rail: max(0px, 8.5rem - var(--realm-gutter));
+            }
+        }
+
+        .realm-page {
+            &[data-side="right"] > div {
+                justify-content: flex-end;
+                padding-right: calc(2rem + var(--realm-rail));
+            }
+
+            .realm-card {
+                max-width: min(28rem, 42vw);
+            }
+        }
+
+        .realm-shade-left,
+        .realm-shade-right {
+            /* How far in from the window's edge the text ends. */
+            --text: calc(var(--realm-gutter) + min(28rem, 42vw));
+
+            display: block;
+            inset: 0;
+            background: linear-gradient(
+                to var(--away),
+                rgba(6, 16, 26, 0.88),
+                rgba(6, 16, 26, 0.78) calc(var(--text) * 0.7),
+                rgba(6, 16, 26, 0.6) var(--text),
+                transparent calc(var(--text) * 1.6)
+            );
+        }
+
+        .realm-shade-left {
+            --away: right;
+        }
+
+        .realm-shade-right {
+            --text: calc(var(--realm-gutter) + var(--realm-rail) + min(28rem, 42vw));
+            --away: left;
         }
     }
 }

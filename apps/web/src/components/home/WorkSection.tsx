@@ -104,6 +104,7 @@ export default function WorkSection() {
                         key={project.id}
                         id={`realm-${project.id}`}
                         data-realm={featuredMeta.visual}
+                        data-side={landmark.cardSide}
                         data-page-stop
                         className="realm-page flex min-h-[100svh] items-center py-16 sm:py-20"
                     >
