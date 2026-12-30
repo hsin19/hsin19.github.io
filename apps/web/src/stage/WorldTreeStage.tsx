@@ -146,7 +146,7 @@ export default function WorldTreeStage() {
             const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
             const shaded =
                 stageRect && isUpright
-                    ? (stageRect.bottom - window.innerHeight + 15 * rem) / stageRect.height
+                    ? (stageRect.bottom - window.innerHeight + 12.5 * rem) / stageRect.height
                     : 0;
             // Act 2 stays locked on the upper/mid braided trunk so roots never float into view during long timeline scrolling.
             const trunkStart = {

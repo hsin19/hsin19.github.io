@@ -349,18 +349,25 @@
             }
         }
 
-        /* WorldTreeStage.tsx counts on the lowest 15rem, and what lies behind the bars, being too dark to see an edge in. */
+        /* WorldTreeStage.tsx counts on the lowest 12.5rem, and what lies behind the bars, being too dark to see an edge in. */
         .realm-shade-bottom {
+            --text: calc(var(--bleed-bottom) + 15rem);
+
             display: block;
             inset: auto 0 0;
-            height: calc(var(--bleed-bottom) + 31rem);
+            height: calc(var(--text) + 16rem);
             background: linear-gradient(
                 to top,
-                rgba(6, 16, 26, 0.95) calc(var(--bleed-bottom) + 15rem),
-                rgba(6, 16, 26, 0.64) calc(var(--bleed-bottom) + 21rem),
-                rgba(6, 16, 26, 0.24) calc(var(--bleed-bottom) + 26rem),
+                rgba(6, 16, 26, 0.95) var(--text),
+                rgba(6, 16, 26, 0.64) calc(var(--text) + 6rem),
+                rgba(6, 16, 26, 0.24) calc(var(--text) + 11rem),
                 transparent
             );
+
+            /* Without the line that phones leave out. */
+            @media (width < 40rem) {
+                --text: calc(var(--bleed-bottom) + 12.5rem);
+            }
         }
     }
 

@@ -139,7 +139,8 @@ export default function WorkSection() {
                                     {project.kicker}
                                 </p>
 
-                                <p className="mt-4 font-mono text-xs leading-relaxed tracking-[0.08em] text-white/75 uppercase">
+                                {/* Phones show more of the landmark instead. Inspect lists all of it. */}
+                                <p className="mt-4 font-mono text-xs leading-relaxed tracking-[0.08em] text-white/75 uppercase max-sm:portrait:hidden">
                                     {project.stack.slice(0, 4).join(" · ")}
                                 </p>
 
