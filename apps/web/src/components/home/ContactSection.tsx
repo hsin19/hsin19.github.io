@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getClipboard } from "../../lib/browser-apis.ts";
 import { GitHubIcon, LinkedInIcon } from "../BrandIcons.tsx";
 import CrestMark from "../CrestMark.tsx";
+import SectionLabel from "./SectionLabel.tsx";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -29,13 +30,7 @@ export default function ContactSection() {
                         className="section-scrim-center pointer-events-none absolute -inset-x-10 -inset-y-12 -z-10 sm:-inset-x-24 sm:-inset-y-16"
                         aria-hidden="true"
                     />
-                    <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
-                        <span
-                            className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
-                            aria-hidden="true"
-                        />
-                        <span>Contact · {profile.location} UTC+8</span>
-                    </p>
+                    <SectionLabel>Contact · {profile.location} UTC+8</SectionLabel>
 
                     <h2 className="hero-text-shadow mt-3 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                         {site.contact.title}
