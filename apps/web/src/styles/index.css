@@ -281,7 +281,7 @@
 /* These fill the screen, so a link to one lands on its very top instead of leaving room for the top bar. */
 #path,
 #work,
-#contact {
+[data-page-stop] {
     scroll-margin-top: -5rem;
 }
 
