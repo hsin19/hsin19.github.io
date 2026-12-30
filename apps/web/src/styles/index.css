@@ -81,6 +81,27 @@
         --bleed-bottom: 6.5rem;
         --top-bar-gap: 0.5rem;
     }
+
+    /*
+     * Goes around what is fixed and reaches on behind the bars, because Safari cuts that off at them, twice. It spares what
+     * is in a layer that isn't fixed, and what has a transform. This one can't have the transform itself: what is in it
+     * would then scroll along with the page. An opacity that never moves makes it a layer all the same, and unlike
+     * will-change it lets backdrop-filter blur the page.
+     */
+    .past-bars {
+        animation: past-bars 1s paused !important;
+    }
+
+    .past-bars > * {
+        transform: translateZ(0);
+    }
+}
+
+@keyframes past-bars {
+    from,
+    to {
+        opacity: 1;
+    }
 }
 
 @layer base {
@@ -361,8 +382,8 @@
 
 /*
  * Safari on iOS draws nothing fixed above the top of the page or below its end, so there one plain colour shows behind its
- * bars: the page's background colour, which the pictures cover everywhere else. At each end it is the colour the picture
- * has there, and the picture fades into it.
+ * bars: the page's background colour. At each end it is the colour the picture has there, and the picture fades into it.
+ * Safari also tints what is behind the status bar with it, all the way down, so the blue has to go when the cover does.
  */
 @supports (-webkit-touch-callout: none) {
     :root {
@@ -374,7 +395,7 @@
         background-color: var(--page-top);
     }
 
-    [data-sky][data-page-end] body {
+    [data-sky][data-past-cover] body {
         background-color: var(--page-end);
     }
 
