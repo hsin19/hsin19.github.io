@@ -340,8 +340,11 @@
             align-items: flex-end;
             padding-bottom: 1.5rem;
 
+            /* The page leaves room for the browser's bars. When they fold away, the text follows them down. */
             > div {
                 justify-content: flex-start;
+                translate: 0 calc(100dvh - 100svh);
+                transition: translate 0.3s;
             }
 
             .realm-card {
