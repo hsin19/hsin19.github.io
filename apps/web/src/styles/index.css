@@ -308,6 +308,61 @@
     }
 }
 
+.realm-shade {
+    display: none;
+}
+
+/*
+ * On screens without room for a card beside the landmark, a project's text lies at the bottom without a panel, and the stage
+ * gets dark behind it. Visitors who prefer reduced motion never get to see the world, so they keep the card.
+ */
+@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+    .realm-page {
+        align-items: flex-end;
+        padding-bottom: 1.5rem;
+
+        .realm-card {
+            max-width: 36rem;
+            padding: 0;
+            border-color: transparent;
+            background: none;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: none;
+        }
+    }
+
+    /* WorldTreeStage.tsx counts on the lowest 15rem, and what lies behind the bars, being too dark to see an edge in. */
+    .realm-shade {
+        display: block;
+        height: calc(var(--bleed-bottom) + 31rem);
+        background: linear-gradient(
+            to top,
+            rgba(6, 16, 26, 0.95) calc(var(--bleed-bottom) + 15rem),
+            rgba(6, 16, 26, 0.64) calc(var(--bleed-bottom) + 21rem),
+            rgba(6, 16, 26, 0.24) calc(var(--bleed-bottom) + 26rem),
+            transparent
+        );
+    }
+
+    /* A phone on its side is too low for that, so there the text keeps to the left. */
+    @media (orientation: landscape) {
+        .realm-page .realm-card {
+            max-width: 22rem;
+        }
+
+        .realm-shade {
+            height: 100%;
+            background: linear-gradient(
+                to right,
+                rgba(6, 16, 26, 0.86) 14rem,
+                rgba(6, 16, 26, 0.6) 23rem,
+                transparent 34rem
+            );
+        }
+    }
+}
+
 /* Covers every animation and transition on the site, so none needs its own motion-safe: or motion-reduce: variant. */
 @media (prefers-reduced-motion: reduce) {
     *,

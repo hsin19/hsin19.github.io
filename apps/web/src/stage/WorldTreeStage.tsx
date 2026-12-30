@@ -87,6 +87,7 @@ export default function WorldTreeStage() {
     const stageRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const abyssRef = useRef(0);
+    const shadeRef = useRef<HTMLDivElement>(null);
     // The page is complete without the art, so nothing waits for it. The cover comes first; the world behind it follows, or
     // comes at once when the visitor leaves the cover.
     const [leftCover, setLeftCover] = useState(false);
@@ -104,6 +105,23 @@ export default function WorldTreeStage() {
         return () => window.removeEventListener("scroll", onScroll);
     }, [wantsWorld]);
 
+    useEffect(() => {
+        // From when a project's text comes up to the middle of the screen until it is nearly gone at the top.
+        const shown = new Set<Element>();
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const { target, isIntersecting } of entries) {
+                    if (isIntersecting) shown.add(target);
+                    else shown.delete(target);
+                }
+                shadeRef.current?.toggleAttribute("data-on", shown.size > 0);
+            },
+            { rootMargin: "-15% 0px -50%" },
+        );
+        for (const page of document.querySelectorAll("[data-realm]")) observer.observe(page);
+        return () => observer.disconnect();
+    }, []);
+
     useMotion(stageRef, (gsap) => {
         const topEl = document.getElementById("top");
         const pathEl = document.getElementById("path");
@@ -118,6 +136,12 @@ export default function WorldTreeStage() {
             stageRect && stageRect.height > 0
                 ? stageRect.width / stageRect.height
                 : window.innerWidth / window.innerHeight;
+        // On upright phones and tablets .realm-shade is nearly black from here down. The stage goes on below the window on iOS.
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const shaded =
+            stageRect && !isWide && stageAspect < 1
+                ? (stageRect.bottom - window.innerHeight + 15 * rem) / stageRect.height
+                : 0;
         // Act 2 stays locked on the upper/mid braided trunk so roots never float into view during long timeline scrolling.
         const trunkStart = {
             scale: isWide ? 3.65 : 3.25,
@@ -137,7 +161,7 @@ export default function WorldTreeStage() {
 
         const [firstLandmark, ...nextLandmarks] = REALM_LANDMARKS;
         if (!firstLandmark) return;
-        const firstCamera = cameraOffsets(firstLandmark, !isWide, stageAspect);
+        const firstCamera = cameraOffsets(firstLandmark, !isWide, stageAspect, shaded);
         const firstRealmEl = document.querySelector<HTMLElement>(
             `[data-realm="${firstLandmark.id}"]`,
         );
@@ -331,7 +355,7 @@ export default function WorldTreeStage() {
         for (const landmark of nextLandmarks) {
             const stopEl = document.querySelector<HTMLElement>(`[data-realm="${landmark.id}"]`);
             if (!stopEl) continue;
-            const target = cameraOffsets(landmark, !isWide, stageAspect);
+            const target = cameraOffsets(landmark, !isWide, stageAspect, shaded);
 
             const realmTl = gsap.timeline({
                 scrollTrigger: {
@@ -417,7 +441,7 @@ export default function WorldTreeStage() {
             let toAbyssParticles = 0;
 
             if (landmark) {
-                toCamera = cameraOffsets(landmark, !isWide, stageAspect);
+                toCamera = cameraOffsets(landmark, !isWide, stageAspect, shaded);
                 toAbyss = landmark.abyssOpacity;
                 toAbyssParticles = landmark.id === "homelab" ? 1 : 0;
             } else if (detail.targetId === "work-other") {
@@ -712,6 +736,12 @@ export default function WorldTreeStage() {
 
                 {/* Ambient leaves / sun motes / cyan root spores */}
                 <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+
+                {/* Behind the text of a project on phones. Here and not on the page, where its lower edge would scroll past. */}
+                <div
+                    ref={shadeRef}
+                    className="realm-shade absolute inset-x-0 bottom-0 opacity-0 transition-opacity duration-500 data-on:opacity-100"
+                />
             </div>
         </div>
     );

@@ -11,6 +11,8 @@ export interface RealmLandmark {
     /** Target viewport position for the landmark so the card sits on the opposite side. */
     sx: number;
     sy: number;
+    /** Optional height for it on narrow viewports, where the text covers the lower half. */
+    mobileSy?: number;
     scale: number;
     abyssOpacity: number;
 }
@@ -26,10 +28,11 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         id: "show-me-way",
         cardSide: "right",
         fx: 0.215,
-        mobileFx: 0.188,
+        mobileFx: 0.168,
         fy: 0.855,
         sx: 0.3,
         sy: 0.56,
+        mobileSy: 0.7,
         scale: 2.15,
         abyssOpacity: 0.12,
     },
@@ -60,6 +63,7 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         fy: 0.904,
         sx: 0.6,
         sy: 0.62,
+        mobileSy: 0.42,
         scale: 2.25,
         abyssOpacity: 0.52,
     },
@@ -68,12 +72,14 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
 /**
  * Computes clamped xPercent/yPercent for transform-origin 50% 50% so scaled edges never expose gaps.
  * On narrow mobile viewports (`centered = true`), clamps against the visible fraction of the 16:9 stage
- * so landmarks near the left/right flanks can still be centered without exposing edges.
+ * so landmarks near the left/right flanks can still be centered without exposing edges. `shaded` is the part of the stage's
+ * height at the bottom that is too dark to see where the picture ends, so a landmark low in it can move up that much further.
  */
 export function cameraOffsets(
     landmark: RealmLandmark,
     centered = false,
     viewportAspect?: number,
+    shaded = 0,
 ): {
     xPercent: number;
     yPercent: number;
@@ -88,10 +94,11 @@ export function cameraOffsets(
     const maxOffsetX = ((landmark.scale - visibleW) / 2) * 100;
     const maxOffsetY = ((landmark.scale - visibleH) / 2) * 100;
     const rawX = (targetX - 0.5 - (fx - 0.5) * landmark.scale) * 100;
-    const rawY = (landmark.sy - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
+    const mobileSy = centered ? landmark.mobileSy : undefined;
+    const rawY = ((mobileSy ?? landmark.sy) - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
     return {
         xPercent: Math.max(-maxOffsetX, Math.min(maxOffsetX, rawX)),
-        yPercent: Math.max(-maxOffsetY, Math.min(maxOffsetY, rawY)),
+        yPercent: Math.max(-maxOffsetY - shaded * 100, Math.min(maxOffsetY, rawY)),
         scale: landmark.scale,
     };
 }

@@ -1,5 +1,5 @@
 import { type Project, projects, site } from "@hsin19/content";
-import { ArrowDown, ArrowRight, Compass } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import { useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { useMotion } from "../../lib/use-motion.ts";
@@ -45,8 +45,6 @@ export default function WorkSection() {
     const jumpToElement = (elementId: string) => {
         dispatchWorldJump(elementId);
     };
-
-    const firstProjectId = featured[0]?.project.id;
 
     return (
         <section id="work" ref={sectionRef} className="relative">
@@ -95,22 +93,6 @@ export default function WorkSection() {
                                 </button>
                             )}
                         </div>
-
-                        {firstProjectId && (
-                            <div className="mt-6">
-                                <button
-                                    type="button"
-                                    onClick={() => jumpToElement(`realm-${firstProjectId}`)}
-                                    className="world-glass-soft inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 font-mono text-xs font-medium tracking-[0.12em] text-white uppercase transition-colors hover:border-aether/75 hover:bg-sky-deep/70"
-                                >
-                                    <span>Explore</span>
-                                    <ArrowDown
-                                        className="h-3.5 w-3.5 text-aether"
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>
@@ -123,7 +105,7 @@ export default function WorkSection() {
                         id={`realm-${project.id}`}
                         data-realm={featuredMeta.visual}
                         data-page-stop
-                        className="flex min-h-[100svh] items-center py-16 sm:py-20"
+                        className="realm-page flex min-h-[100svh] items-center py-16 sm:py-20"
                     >
                         <div
                             className={`mx-auto flex w-full max-w-7xl px-5 sm:px-8 ${
