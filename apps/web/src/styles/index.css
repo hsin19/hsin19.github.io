@@ -399,24 +399,38 @@
         background-color: var(--page-end);
     }
 
-    .cover-sky-base::after {
+    /*
+     * Parts of the page and not of the picture, so that the solid end stays at the end of the page while it scrolls, and
+     * covers the rays and the shade on the picture as well. They ease in and out, because a straight fade shows its ends.
+     */
+    #top::before,
+    #contact::after {
         content: "";
         position: absolute;
+        z-index: -1;
         inset: 0 0 auto;
-        height: calc(var(--bleed-top) + 9rem);
-        background: linear-gradient(
-            to bottom,
-            var(--page-top) calc(var(--bleed-top) + 2.5rem),
+        height: 12rem;
+        background-color: var(--page-top);
+        mask-image: linear-gradient(
+            to var(--fade-to, bottom),
+            #000,
+            rgb(0 0 0 / 0.94) 15%,
+            rgb(0 0 0 / 0.78) 30%,
+            rgb(0 0 0 / 0.5) 50%,
+            rgb(0 0 0 / 0.22) 70%,
+            rgb(0 0 0 / 0.06) 85%,
             transparent
         );
     }
 
     #contact::after {
-        content: "";
-        position: absolute;
-        z-index: -1;
+        --fade-to: top;
         inset: auto 0 0;
-        height: 8rem;
-        background: linear-gradient(to top, var(--page-end), transparent);
+        background-color: var(--page-end);
+    }
+
+    /* Would make the picture darker than the page-end colour it has to meet. */
+    .footer-shade {
+        background-image: none;
     }
 }

@@ -115,7 +115,7 @@ export default function ContactSection() {
                 </div>
             </div>
 
-            <div className="bg-gradient-to-t from-sky-deep/55 via-sky-deep/20 to-transparent pt-8">
+            <div className="footer-shade bg-gradient-to-t from-sky-deep/55 via-sky-deep/20 to-transparent pt-8">
                 <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 font-mono text-xs text-white/80 sm:px-8 sm:py-6">
                     <div className="hero-text-shadow flex items-center gap-2.5">
                         <CrestMark className="h-4 w-4 text-white/90" decorative />
