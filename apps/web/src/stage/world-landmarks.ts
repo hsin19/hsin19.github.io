@@ -5,6 +5,8 @@ export interface RealmLandmark {
     cardSide: "left" | "right";
     /** Normalized landmark position on world-ground.webp (0..1). */
     fx: number;
+    /** Optional horizontal focal point for narrow mobile viewports. */
+    mobileFx?: number;
     fy: number;
     /** Target viewport position for the landmark so the card sits on the opposite side. */
     sx: number;
@@ -12,6 +14,8 @@ export interface RealmLandmark {
     scale: number;
     abyssOpacity: number;
 }
+
+const ART_ASPECT = 16 / 9;
 
 /**
  * Geographic camera route across world-ground.webp:
@@ -22,6 +26,7 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         id: "show-me-way",
         cardSide: "right",
         fx: 0.215,
+        mobileFx: 0.188,
         fy: 0.855,
         sx: 0.3,
         sy: 0.56,
@@ -60,22 +65,33 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
     },
 ];
 
-/** Computes clamped xPercent/yPercent for transform-origin 50% 50% so scaled edges never expose gaps. */
+/**
+ * Computes clamped xPercent/yPercent for transform-origin 50% 50% so scaled edges never expose gaps.
+ * On narrow mobile viewports (`centered = true`), clamps against the visible fraction of the 16:9 stage
+ * so landmarks near the left/right flanks can still be centered without exposing edges.
+ */
 export function cameraOffsets(
     landmark: RealmLandmark,
     centered = false,
+    viewportAspect?: number,
 ): {
     xPercent: number;
     yPercent: number;
     scale: number;
 } {
+    const fx = centered ? (landmark.mobileFx ?? landmark.fx) : landmark.fx;
     const targetX = centered ? 0.5 : landmark.sx;
-    const maxOffset = ((landmark.scale - 1) / 2) * 100;
-    const rawX = (targetX - 0.5 - (landmark.fx - 0.5) * landmark.scale) * 100;
+    const visibleW =
+        centered && viewportAspect && viewportAspect < ART_ASPECT ? viewportAspect / ART_ASPECT : 1;
+    const visibleH =
+        centered && viewportAspect && viewportAspect > ART_ASPECT ? ART_ASPECT / viewportAspect : 1;
+    const maxOffsetX = ((landmark.scale - visibleW) / 2) * 100;
+    const maxOffsetY = ((landmark.scale - visibleH) / 2) * 100;
+    const rawX = (targetX - 0.5 - (fx - 0.5) * landmark.scale) * 100;
     const rawY = (landmark.sy - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
     return {
-        xPercent: Math.max(-maxOffset, Math.min(maxOffset, rawX)),
-        yPercent: Math.max(-maxOffset, Math.min(maxOffset, rawY)),
+        xPercent: Math.max(-maxOffsetX, Math.min(maxOffsetX, rawX)),
+        yPercent: Math.max(-maxOffsetY, Math.min(maxOffsetY, rawY)),
         scale: landmark.scale,
     };
 }

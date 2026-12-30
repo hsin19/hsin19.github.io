@@ -59,14 +59,14 @@ export default function WorkSection() {
                 <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
                     <div className="relative isolate max-w-2xl">
                         <div
-                            className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
+                            className="section-scrim pointer-events-none absolute -inset-x-24 -inset-y-20 -z-10 sm:-inset-x-36 sm:-inset-y-28"
                             aria-hidden="true"
                         />
                         <SectionLabel>Work</SectionLabel>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                             {site.work.title}
                         </h2>
-                        <p className="hero-text-shadow mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base">
+                        <p className="hero-text-shadow mt-4 max-w-xl text-sm leading-relaxed text-white/95 sm:text-base">
                             {site.work.intro}
                         </p>
 

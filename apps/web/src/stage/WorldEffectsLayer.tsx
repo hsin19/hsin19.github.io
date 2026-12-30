@@ -382,10 +382,14 @@ function drawCrystalCore(ctx: CanvasRenderingContext2D, time: number) {
     ctx.restore();
 }
 
-const FINCH_INK = "#3a2615";
-
 /** One wing from shoulder to tip and back; `lift` is 1 with the wing raised and -1 with it down. */
-function drawFinchWing(ctx: CanvasRenderingContext2D, lift: number, offsetY: number, fill: string) {
+function drawFinchWing(
+    ctx: CanvasRenderingContext2D,
+    lift: number,
+    offsetY: number,
+    fill: string,
+    tipShadow: string,
+) {
     const tipX = -3.2 - (1 - Math.abs(lift)) * 3.6;
     const tipY = offsetY - lift * 10.5;
     ctx.fillStyle = fill;
@@ -395,7 +399,15 @@ function drawFinchWing(ctx: CanvasRenderingContext2D, lift: number, offsetY: num
     ctx.quadraticCurveTo(-3.6, tipY * 0.42, -3.4, 0.2);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+
+    // Soft deep-brown primary tip plane for painterly volume without outlines.
+    ctx.fillStyle = tipShadow;
+    ctx.beginPath();
+    ctx.moveTo(0.4, offsetY - lift * 4.2);
+    ctx.quadraticCurveTo(-0.4, tipY * 0.72, tipX, tipY);
+    ctx.quadraticCurveTo(-3.4, tipY * 0.52, -2.9, offsetY - lift * 2.4);
+    ctx.closePath();
+    ctx.fill();
 }
 
 function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
@@ -432,14 +444,12 @@ function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
         ctx.translate(pos.x, pos.y);
         ctx.scale(dx >= 0 ? f.scale : -f.scale, f.scale);
         ctx.rotate(pitch);
-        ctx.strokeStyle = FINCH_INK;
-        ctx.lineWidth = 0.55;
-        ctx.lineJoin = "round";
 
-        drawFinchWing(ctx, lift, -2.6, "#6b4a26");
+        // Far wing in deeper umber shadow
+        drawFinchWing(ctx, lift, -2.6, "#5e3e1f", "#3f2713");
 
-        // Forked tail
-        ctx.fillStyle = "#4a321c";
+        // Forked tail in rich dark brown
+        ctx.fillStyle = "#452c16";
         ctx.beginPath();
         ctx.moveTo(-4, -1.1);
         ctx.lineTo(-11.2, -1.8);
@@ -448,10 +458,9 @@ function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
         ctx.lineTo(-4, 0.9);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        // Plump golden body with the head as one shape
-        ctx.fillStyle = "#f4b52e";
+        // Plump golden ochre body (painterly lineless color block)
+        ctx.fillStyle = "#e3a52c";
         ctx.beginPath();
         ctx.moveTo(7.6, -1.6);
         ctx.quadraticCurveTo(6.6, -4.2, 4, -3.6);
@@ -460,26 +469,35 @@ function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
         ctx.quadraticCurveTo(6.6, 1.4, 7.6, -1.6);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        // Sunlit belly, dark cap, beak
-        ctx.fillStyle = "#ffe08a";
+        // Warm deep-brown shaded lower flank & back contour
+        ctx.fillStyle = "#7a4e22";
         ctx.beginPath();
-        ctx.ellipse(1.8, 0.9, 3.6, 1.1, -0.12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = FINCH_INK;
-        ctx.beginPath();
-        ctx.ellipse(5.4, -3, 1.7, 0.9, 0.35, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e8894a";
-        ctx.beginPath();
-        ctx.moveTo(7.3, -2.2);
-        ctx.lineTo(9.6, -1.3);
-        ctx.lineTo(7.3, -0.8);
+        ctx.moveTo(-5.2, -0.5);
+        ctx.quadraticCurveTo(-1.4, 2.8, 3.4, 2.0);
+        ctx.quadraticCurveTo(0.2, 1.1, -3.8, -0.7);
         ctx.closePath();
         ctx.fill();
 
-        drawFinchWing(ctx, lift, 0.8, "#8a5f2c");
+        // Sunlit warm cream breast & crown highlight
+        ctx.fillStyle = "#f7dc8d";
+        ctx.beginPath();
+        ctx.ellipse(2.2, 0.3, 3.4, 1.15, -0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#432b16";
+        ctx.beginPath();
+        ctx.ellipse(5.3, -2.9, 1.8, 0.95, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#cf7f3a";
+        ctx.beginPath();
+        ctx.moveTo(7.2, -2.2);
+        ctx.lineTo(9.6, -1.3);
+        ctx.lineTo(7.2, -0.8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Near wing in sunlit bronze-umber with dark brown tips
+        drawFinchWing(ctx, lift, 0.8, "#7e5528", "#482e17");
 
         ctx.restore();
     }

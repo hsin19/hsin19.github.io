@@ -179,13 +179,16 @@
         0 6px 18px rgba(5, 18, 30, 0.45);
 }
 
-/* Soft radial darkening behind open-sky section headings so light text stays legible without a box or text halo. */
+/* Soft radial darkening behind open-sky section headings so light text stays legible without a box or hard edge. */
 .section-scrim {
     background: radial-gradient(
-        ellipse 62% 58% at 34% 46%,
-        rgba(6, 18, 30, 0.34) 0%,
-        rgba(6, 18, 30, 0.18) 45%,
-        transparent 78%
+        ellipse 49% 49% at 50% 50%,
+        rgba(6, 16, 26, 0.62) 0%,
+        rgba(6, 16, 26, 0.54) 36%,
+        rgba(6, 16, 26, 0.36) 58%,
+        rgba(6, 16, 26, 0.16) 76%,
+        rgba(6, 16, 26, 0.04) 90%,
+        transparent 100%
     );
 }
 

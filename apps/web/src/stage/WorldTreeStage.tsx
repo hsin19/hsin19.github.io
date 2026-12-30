@@ -113,6 +113,11 @@ export default function WorldTreeStage() {
         if (!topEl || !pathEl || !workIntroEl || !contactEl) return;
 
         const isWide = window.innerWidth >= 1024;
+        const stageRect = stageRef.current?.getBoundingClientRect();
+        const stageAspect =
+            stageRect && stageRect.height > 0
+                ? stageRect.width / stageRect.height
+                : window.innerWidth / window.innerHeight;
         // Act 2 stays locked on the upper/mid braided trunk so roots never float into view during long timeline scrolling.
         const trunkStart = {
             scale: isWide ? 3.65 : 3.25,
@@ -132,7 +137,7 @@ export default function WorldTreeStage() {
 
         const [firstLandmark, ...nextLandmarks] = REALM_LANDMARKS;
         if (!firstLandmark) return;
-        const firstCamera = cameraOffsets(firstLandmark, !isWide);
+        const firstCamera = cameraOffsets(firstLandmark, !isWide, stageAspect);
         const firstRealmEl = document.querySelector<HTMLElement>(
             `[data-realm="${firstLandmark.id}"]`,
         );
@@ -326,7 +331,7 @@ export default function WorldTreeStage() {
         for (const landmark of nextLandmarks) {
             const stopEl = document.querySelector<HTMLElement>(`[data-realm="${landmark.id}"]`);
             if (!stopEl) continue;
-            const target = cameraOffsets(landmark, !isWide);
+            const target = cameraOffsets(landmark, !isWide, stageAspect);
 
             const realmTl = gsap.timeline({
                 scrollTrigger: {
@@ -412,7 +417,7 @@ export default function WorldTreeStage() {
             let toAbyssParticles = 0;
 
             if (landmark) {
-                toCamera = cameraOffsets(landmark, !isWide);
+                toCamera = cameraOffsets(landmark, !isWide, stageAspect);
                 toAbyss = landmark.abyssOpacity;
                 toAbyssParticles = landmark.id === "homelab" ? 1 : 0;
             } else if (detail.targetId === "work-other") {
