@@ -3,7 +3,7 @@ import type { ProjectVisualId } from "@hsin19/content";
 export interface RealmLandmark {
     id: ProjectVisualId;
     cardSide: "left" | "right";
-    /** Normalized landmark position on world-ground.webp (0..1). */
+    /** Normalized landmark position on world-ground.avif (0..1). */
     fx: number;
     /** Optional horizontal focal point for narrow mobile viewports. */
     mobileFx?: number;
@@ -18,7 +18,7 @@ export interface RealmLandmark {
 const ART_ASPECT = 16 / 9;
 
 /**
- * Geographic camera route across world-ground.webp:
+ * Geographic camera route across world-ground.avif:
  * lower-left harbor bay & sailboat -> mid-left golden Treasury Vault -> eastern silver beacon spire -> center-bottom cyan crystal root core.
  */
 export const REALM_LANDMARKS: readonly RealmLandmark[] = [

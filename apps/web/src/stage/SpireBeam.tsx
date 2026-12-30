@@ -5,7 +5,7 @@ import GroundShader, {
     type ShaderTexture,
 } from "./GroundShader.tsx";
 
-/** The beam and the room its light needs to fan out, in world-ground.webp pixels. */
+/** The beam and the room its light needs to fan out, in world-ground.avif pixels. */
 const REGION: GroundRegion = { x: 2702, y: 0, w: 800, h: 860 };
 const BEAM_X = 3102;
 /** The light starts in a glowing core between the prongs and comes into the open at their tips. */
@@ -331,7 +331,7 @@ const refractAtPointer: ShaderSetup = (canvas, region) => {
 
 /**
  * The beam above the Teams Gateway spire: pulses climb it until it fades into the sky, near it the pointer becomes a
- * crystal ball that refracts it, and near the spire's core the pointer makes that flare up. None of its light is in world-ground.webp, where it would stay behind when the beam
+ * crystal ball that refracts it, and near the spire's core the pointer makes that flare up. None of its light is in world-ground.avif, where it would stay behind when the beam
  * goes elsewhere; new ground art should show the spire unlit too.
  */
 export default function SpireBeam() {

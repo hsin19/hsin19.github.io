@@ -1,8 +1,8 @@
-import worldCloudsImg from "../assets/world-clouds.webp";
+import worldCloudsImg from "../assets/world-clouds.avif";
 import worldSkyMaskImg from "../assets/world-sky-mask.webp";
 
 /**
- * The clouds over the continent. They are not in world-ground.webp, which has plain sky there. The mask lets them pass
+ * The clouds over the continent. They are not in world-ground.avif, which has plain sky there. The mask lets them pass
  * behind the spire and sink below the horizon. Both pictures cover rows 260 to 1010 of the ground's 2160.
  */
 export default function WorldClouds() {

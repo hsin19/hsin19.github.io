@@ -1,4 +1,4 @@
-import worldGroundImg from "../assets/world-ground.webp";
+import worldGroundImg from "../assets/world-ground.avif";
 import waterMapImg from "../assets/world-water-map.webp";
 import GroundShader, {
     type GroundRegion,
@@ -175,7 +175,7 @@ const WATERS: readonly { id: string; region: GroundRegion; setup: ShaderSetup }[
 ];
 
 /**
- * Makes the water painted into world-ground.webp flow. world-water-map.webp marks where that water is and which way
+ * Makes the water painted into world-ground.avif flow. world-water-map.webp marks where that water is and which way
  * it runs, so it has to be redrawn whenever the rivers, falls or harbor in the ground art move.
  */
 export default function WorldWater() {

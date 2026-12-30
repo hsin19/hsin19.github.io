@@ -173,7 +173,7 @@ test.describe("home page", () => {
         });
 
         test("visitor can already scroll on to the experience", async ({ page }) => {
-            await hold(page, /\.webp$/);
+            await hold(page, /\.(avif|webp)$/);
             await page.goto("/", { waitUntil: "domcontentloaded" });
             await expect(page.locator("html")).toHaveClass(/lenis/);
             await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();

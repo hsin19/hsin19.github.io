@@ -1,11 +1,11 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
-import canopyCutoutImg from "../assets/canopy-cutout.webp";
-import cloudsBankImg from "../assets/clouds-bank.webp";
+import canopyCutoutImg from "../assets/canopy-cutout.avif";
+import cloudsBankImg from "../assets/clouds-bank.avif";
 import rootMistFgImg from "../assets/root-mist-fg.webp";
-import skyBackdropImg from "../assets/sky-backdrop.webp";
-import worldGroundBlurImg from "../assets/world-ground-blur.webp";
-import worldGroundImg from "../assets/world-ground.webp";
-import worldTreeImg from "../assets/world-tree.webp";
+import skyBackdropImg from "../assets/sky-backdrop.avif";
+import worldGroundBlurImg from "../assets/world-ground-blur.avif";
+import worldGroundImg from "../assets/world-ground.avif";
+import worldTreeImg from "../assets/world-tree.avif";
 import { useMotion } from "../lib/use-motion.ts";
 import { WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import SunRays from "./SunRays.tsx";
@@ -78,7 +78,7 @@ function useArrival(
  * Single-tree four-act World Tree stage:
  * - Act 1 (#top): 4K azure sky + domed emerald summit canopy + 2-layer cloud dive.
  * - Act 2 (#path): Colossal standalone trunk locked in close-up over a softly out-of-focus
- *   horizon (world-ground-blur.webp) — roots remain below frame while scrolling the experience list.
+ *   horizon (world-ground-blur.avif) — roots remain below frame while scrolling the experience list.
  * - Act 2 -> Act 3 (#work-intro): Zero-cloud optical Rack Focus + Pull-Back; the blurred horizon
  *   snaps to 4K clarity while the exact same tree scales down and plants into foreground root mist.
  * - Act 3 -> Act 4 (#work -> #contact): Camera glides across all four landmarks to the full horizon.

@@ -207,7 +207,7 @@
     container-type: size;
 }
 
-/* Matches sky-backdrop.webp's azure zenith to sunlit cloud horizon so the cover never flashes dark while loading. */
+/* Matches sky-backdrop.avif's azure zenith to sunlit cloud horizon so the cover never flashes dark while loading. */
 .cover-sky-base {
     background: linear-gradient(
         to bottom,
