@@ -24,6 +24,16 @@ export default function WorkSection() {
     const archive = projects.filter((project) => project.featured === undefined);
 
     useMotion(sectionRef, (gsap) => {
+        // Gone by the time the next page stops: on a phone the text would still show behind the status bar above it.
+        for (const page of gsap.utils.toArray<HTMLElement>(".realm-page")) {
+            gsap.to(page.firstElementChild, {
+                opacity: 0,
+                pointerEvents: "none",
+                ease: "none",
+                scrollTrigger: { trigger: page, start: "top -10%", end: "top -50%", scrub: true },
+            });
+        }
+
         const cards = gsap.utils.toArray<HTMLElement>(".realm-card");
         for (const card of cards) {
             if (card.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
