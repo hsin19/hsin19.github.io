@@ -153,16 +153,6 @@ describe("repository hygiene", () => {
         expect(html).toContain('"https://hsin19.com"');
     });
 
-    it("keeps the vite version in step with vite-plus", () => {
-        const { dependencies } = JSON.parse(read("node_modules/vite-plus/package.json")) as {
-            dependencies: { vite: string };
-        };
-        expect(
-            read("pnpm-workspace.yaml"),
-            "Each vite-plus release needs an exact vite version. Upgrade both with the vp migrate command in README.md.",
-        ).toContain(`\n  vite: ${dependencies.vite}\n`);
-    });
-
     it.each([
         {
             readme: "README.md",

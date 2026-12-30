@@ -29,7 +29,7 @@ pnpm run check:slim  # After every change: format, lint + typecheck, shared chec
 pnpm run check       # Before a pull request: that and E2E, which is everything CI runs
 ```
 
-[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the Git hooks: format and lint before a commit, repo convention tests before a push, since a pushed commit is already public. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`; `lint-rules.ts` holds the lint rules written for this repo, and `vite.shared.ts` the formatting and lint rules that are the same in all my TypeScript repositories. Upgrade Vite+ with `pnpm dlx --package=vite-plus@latest vp migrate --no-interactive`, not by bumping `vite-plus` alone: each release is tied to an exact `vite` version, which the catalog in `pnpm-workspace.yaml` has to match.
+[Vite+](https://viteplus.dev) provides the dev server, build, formatting (Oxfmt), linting and type checking (Oxlint), tests (Vitest), and the Git hooks: format and lint before a commit, repo convention tests before a push, since a pushed commit is already public. The root `vite.config.ts` configures everything except the site build, which is in `apps/web/vite.config.ts`; `lint-rules.ts` holds the lint rules written for this repo, and `vite.shared.ts` the formatting and lint rules that are the same in all my TypeScript repositories.
 
 The original of `vite.shared.ts` is in [hsin19/repolint](https://github.com/hsin19/repolint), which compares the copy here, and also lints the workflows and documents. `pnpm run lint:repo` runs it, which takes [uv](https://docs.astral.sh/uv/).
 

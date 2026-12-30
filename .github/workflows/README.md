@@ -34,4 +34,4 @@ Every pull request from a branch of this repository, except Dependabot's, is dep
 3. **Dependabot auto-merge** (Settings -> Secrets and variables -> **Dependabot**, not Actions):
    - Secret `AUTOMERGE_TOKEN`, made as [hsin19/actions](https://github.com/hsin19/actions#token) says, so merged Dependabot PRs trigger `deploy.yml`.
    - Deploy-only actions (`actions/deploy-pages`, `actions/download-artifact`, `actions/upload-pages-artifact`) live in `-manual` groups in `.github/dependabot.yml` so `hsin19/actions` leaves them for human review.
-   - Vite+ is in `-manual` groups too: it must move together with the `vite` version in the `pnpm-workspace.yaml` catalog, so run the upgrade command in the root README instead of merging those PRs.
+   - Vite+ is in `-manual` groups too: it must move together with the `vite` version in the `pnpm-workspace.yaml` catalog. Where Dependabot left that behind, `check` fails, and `pnpm run lint:repo --fix` and then `pnpm install` on the PR repair it.
