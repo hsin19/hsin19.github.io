@@ -105,6 +105,29 @@ test.describe("home page", () => {
         });
     }
 
+    test.describe("a direct link to a project on a phone", () => {
+        test.use({
+            viewport: { width: 412, height: 839 },
+            isMobile: true,
+            hasTouch: true,
+            contextOptions: { reducedMotion: "no-preference" },
+        });
+
+        test("lands on that project's page with its actions in view and the previous project off-screen", async ({
+            page,
+        }) => {
+            await page.goto("/#realm-finchie");
+
+            const inspect = page.locator("#realm-finchie").getByRole("button", { name: "Inspect" });
+            const previousInspect = page
+                .locator("#realm-show-me-way")
+                .getByRole("button", { name: "Inspect" });
+
+            await expect(inspect).toBeInViewport({ ratio: 1 });
+            await expect(previousInspect).not.toBeInViewport();
+        });
+    });
+
     test("browser finds the icons the page names for its tab and the iOS home screen", async ({
         page,
     }) => {
@@ -173,7 +196,7 @@ test.describe("home page", () => {
         });
 
         test("visitor can already scroll on to the experience", async ({ page }) => {
-            await hold(page, /\.webp$/);
+            await hold(page, /\.(avif|webp)$/);
             await page.goto("/", { waitUntil: "domcontentloaded" });
             await expect(page.locator("html")).toHaveClass(/lenis/);
             await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();

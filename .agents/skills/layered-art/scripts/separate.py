@@ -149,9 +149,9 @@ def main() -> None:
     ground = erase(lama, master, LAYOUT["erase"])
     ground.save(OUT / "ground-small.png")
 
-    # 2. The same upscale for ground and tree, so that their line weight matches.
-    url = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth"
-    model = ModelLoader().load_from_file(download(url)).eval().to(DEVICE)
+    # 2. The same brushwork-preserving upscale for ground and tree, avoiding cartoon black lines.
+    url = "https://huggingface.co/Phips/4xNomos2_hq_dat2/resolve/main/4xNomos2_hq_dat2.safetensors"
+    model = ModelLoader(device="cpu").load_from_file(download(url)).eval().to(DEVICE)
     ground = upscale(model, ground).resize((3840, 2160), Image.Resampling.LANCZOS)
     ground.save(OUT / "world-ground.png")
     tree = upscale(model, master.crop(LAYOUT["subject"]))

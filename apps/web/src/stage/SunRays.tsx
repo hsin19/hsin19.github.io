@@ -85,7 +85,7 @@ const COVER = shine(1);
 const CONTINENT = shine(0.55);
 
 /**
- * Sunlight from the upper left that sweeps slowly from side to side and breathes. None of it is in sky-backdrop.webp,
+ * Sunlight from the upper left that sweeps slowly from side to side and breathes. None of it is in sky-backdrop.avif,
  * where still rays would show behind the moving ones.
  */
 export default function SunRays({ over }: { over: "cover" | "continent" }) {

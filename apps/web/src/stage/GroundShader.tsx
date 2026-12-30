@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { runEffectLoop, visibleStage } from "./effect-loop.ts";
 
-/** Pixel size of world-ground.webp; regions are in these pixels. */
+/** Pixel size of world-ground.avif; regions are in these pixels. */
 const GROUND_W = 3840;
 const GROUND_H = 2160;
 
@@ -154,7 +154,7 @@ function createDraw(
 }
 
 /**
- * Lays a fragment shader over one region of world-ground.webp. The shader gets `uv` (0..1, y down), `size` (region
+ * Lays a fragment shader over one region of world-ground.avif. The shader gets `uv` (0..1, y down), `size` (region
  * pixels), and whatever `textures` and `setup` add, and outputs premultiplied colour. Where it outputs nothing, or
  * where WebGL is missing, the still painting shows. Every prop has to keep its identity.
  */

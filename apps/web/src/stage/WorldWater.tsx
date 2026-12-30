@@ -1,4 +1,4 @@
-import worldGroundImg from "../assets/world-ground.webp";
+import worldGroundImg from "../assets/world-ground.avif";
 import waterMapImg from "../assets/world-water-map.webp";
 import GroundShader, {
     type GroundRegion,
@@ -158,24 +158,24 @@ const flow =
 const WATERS: readonly { id: string; region: GroundRegion; setup: ShaderSetup }[] = [
     {
         id: "water-harbor",
-        region: { x: 0, y: 1140, w: 1240, h: 1020 },
+        region: { x: 360, y: 1646, w: 1040, h: 514 },
         setup: flow(0.93, 1, 1),
     },
     {
         id: "water-falls",
-        region: { x: 1370, y: 1290, w: 1430, h: 870 },
+        region: { x: 1520, y: 1360, w: 1120, h: 800 },
         setup: flow(0.95, 0.99, 1),
     },
-    // The aqueducts carry gold into Finchie's vault.
+    // The open sea down to the bridge, whose arches show the harbor. Ends where that starts, so that the two never overlap.
     {
-        id: "water-aqueduct",
-        region: { x: 790, y: 1110, w: 830, h: 160 },
-        setup: flow(1, 0.93, 0.68),
+        id: "water-sea",
+        region: { x: 0, y: 1030, w: 880, h: 616 },
+        setup: flow(0.97, 0.99, 1),
     },
 ];
 
 /**
- * Makes the water painted into world-ground.webp flow. world-water-map.webp marks where that water is and which way
+ * Makes the water painted into world-ground.avif flow. world-water-map.webp marks where that water is and which way
  * it runs, so it has to be redrawn whenever the rivers, falls or harbor in the ground art move.
  */
 export default function WorldWater() {

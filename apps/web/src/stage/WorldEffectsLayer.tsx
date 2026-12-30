@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import harborBoatOutImg from "../assets/harbor-boat-outbound.webp";
 import harborBoatImg from "../assets/harbor-boat.webp";
 import worldSkyMaskImg from "../assets/world-sky-mask.webp";
 import waterMapImg from "../assets/world-water-map.webp";
@@ -27,37 +28,39 @@ interface FinchSpec {
     figureEight: boolean;
 }
 
-// Round-trip harbor routes: outbound glides down-left to open sea; inbound sails back up-right into the pier.
+// Round-trip harbor routes: depart the stone pier berth south-southwest out the bottom edge to open sea, then return to dock.
 const BOAT_OUTBOUND_PATH: readonly Point[] = [
-    [0.198, 0.835],
-    [0.184, 0.88],
-    [0.15, 0.925],
-    [0.098, 0.962],
-    [0.026, 0.988],
+    [0.318, 0.88],
+    [0.292, 0.892],
+    [0.262, 0.916],
+    [0.23, 0.954],
+    [0.204, 0.994],
+    [0.186, 1.028],
 ];
 
 const BOAT_INBOUND_PATH: readonly Point[] = [
-    [0.028, 0.958],
-    [0.118, 0.934],
-    [0.196, 0.896],
-    [0.214, 0.858],
-    [0.198, 0.835],
+    [0.168, 1.028],
+    [0.194, 0.99],
+    [0.226, 0.948],
+    [0.262, 0.912],
+    [0.294, 0.89],
+    [0.318, 0.88],
 ];
 
 const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
 
 /** Where each waterfall lands. */
 const PLUNGE_POOLS: readonly Point[] = [
-    [0.453, 0.956],
-    [0.575, 0.956],
+    [0.453, 0.965],
+    [0.549, 0.965],
 ];
 
 const FINCHES: readonly FinchSpec[] = [
     {
-        cx: 0.305,
-        cy: 0.482,
-        rx: 0.088,
-        ry: 0.036,
+        cx: 0.255,
+        cy: 0.375,
+        rx: 0.082,
+        ry: 0.032,
         speed: 0.34,
         phase: 0.4,
         scale: 0.98,
@@ -65,10 +68,10 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: true,
     },
     {
-        cx: 0.338,
-        cy: 0.502,
-        rx: 0.072,
-        ry: 0.028,
+        cx: 0.285,
+        cy: 0.395,
+        rx: 0.068,
+        ry: 0.025,
         speed: 0.38,
         phase: 2.35,
         scale: 0.88,
@@ -76,10 +79,10 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: false,
     },
     {
-        cx: 0.278,
-        cy: 0.464,
-        rx: 0.078,
-        ry: 0.032,
+        cx: 0.228,
+        cy: 0.358,
+        rx: 0.072,
+        ry: 0.028,
         speed: 0.31,
         phase: 4.1,
         scale: 0.8,
@@ -87,10 +90,10 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: true,
     },
     {
-        cx: 0.354,
-        cy: 0.456,
-        rx: 0.068,
-        ry: 0.026,
+        cx: 0.3,
+        cy: 0.356,
+        rx: 0.062,
+        ry: 0.023,
         speed: 0.42,
         phase: 1.45,
         scale: 0.74,
@@ -98,9 +101,9 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: false,
     },
     {
-        cx: 0.316,
-        cy: 0.522,
-        rx: 0.056,
+        cx: 0.268,
+        cy: 0.412,
+        rx: 0.054,
         ry: 0.02,
         speed: 0.36,
         phase: 5.2,
@@ -197,7 +200,7 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
             alpha: u > 0.86 ? Math.max(0, (1 - u) / 0.14) : 1,
             wakeStrength: Math.sin(u * Math.PI),
             inwardMix: 0,
-            depthScale: 0.85 + progress * 0.24,
+            depthScale: 0.78 + progress * 0.28,
         };
     }
     if (cycle < 0.45) {
@@ -212,7 +215,7 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
             alpha: u < 0.14 ? Math.min(1, u / 0.14) : 1,
             wakeStrength: Math.sin(u * Math.PI),
             inwardMix: 1,
-            depthScale: 1.08 - progress * 0.23,
+            depthScale: 1.06 - progress * 0.28,
         };
     }
     const u = (cycle - 0.86) / 0.14;
@@ -222,32 +225,49 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
         alpha: 1,
         wakeStrength: 0,
         inwardMix: u < 0.35 ? 1 : u > 0.72 ? 0 : 1 - (u - 0.35) / 0.37,
-        depthScale: 0.85,
+        depthScale: 0.78,
     };
 }
 
-let cachedBoatImg: HTMLImageElement | null = null;
+let cachedBoatInImg: HTMLImageElement | null = null;
+let cachedBoatOutImg: HTMLImageElement | null = null;
 
-function getBoatImage(): HTMLImageElement {
-    if (!cachedBoatImg) {
-        cachedBoatImg = new Image();
-        cachedBoatImg.src = harborBoatImg;
+function getBoatImage(facingInward: boolean): HTMLImageElement {
+    if (facingInward) {
+        if (!cachedBoatInImg) {
+            cachedBoatInImg = new Image();
+            cachedBoatInImg.src = harborBoatImg;
+        }
+        return cachedBoatInImg;
     }
-    return cachedBoatImg;
+    if (!cachedBoatOutImg) {
+        cachedBoatOutImg = new Image();
+        cachedBoatOutImg.src = harborBoatOutImg;
+    }
+    return cachedBoatOutImg;
 }
 
 /** Loads the pictures the effects use without an <img> on the stage. */
 export function loadEffectPictures(): Promise<unknown> {
     return Promise.allSettled([
-        getBoatImage().decode(),
+        getBoatImage(true).decode(),
+        getBoatImage(false).decode(),
         loadImage(worldSkyMaskImg),
         loadImage(waterMapImg),
     ]);
 }
 
 function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
-    const boatImg = getBoatImage();
-    if (!boatImg.complete || boatImg.naturalWidth === 0) return;
+    const boatInImg = getBoatImage(true);
+    const boatOutImg = getBoatImage(false);
+    if (
+        !boatInImg.complete ||
+        boatInImg.naturalWidth === 0 ||
+        !boatOutImg.complete ||
+        boatOutImg.naturalWidth === 0
+    ) {
+        return;
+    }
     const voyage = resolveBoatVoyage(time);
     if (!voyage) return;
     ctx.save();
@@ -257,8 +277,7 @@ function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
     const pose = samplePolyline(path, progress);
     const bobY = Math.sin(time * 2.1) * 2.1;
     const rockRad = Math.sin(time * 1.45 + 0.6) * 0.034;
-    const drawW = 84 * depthScale;
-    const drawH = drawW * (boatImg.naturalHeight / boatImg.naturalWidth);
+    const drawW = 68 * depthScale;
 
     // Animated V-shaped white foam wake trailing behind the stern while under sail.
     if (boatAlpha > 0.05 && wakeStrength > 0.06) {
@@ -297,13 +316,14 @@ function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
 
     const drawSprite = (facingInward: boolean, alpha: number) => {
         if (alpha <= 0.01) return;
+        const img = facingInward ? boatInImg : boatOutImg;
+        const drawH = drawW * (img.naturalHeight / img.naturalWidth);
         ctx.save();
         ctx.translate(pose.x, pose.y + bobY);
-        ctx.rotate((facingInward ? 0.06 : -0.34) + rockRad);
-        if (!facingInward) ctx.scale(-1, 1);
+        ctx.rotate((facingInward ? 0.05 : 0) + rockRad);
         ctx.globalAlpha = boatAlpha * alpha;
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(boatImg, -drawW * 0.5, -drawH * 0.88, drawW, drawH);
+        ctx.drawImage(img, -drawW * 0.5, -drawH * 0.88, drawW, drawH);
         ctx.restore();
     };
 
@@ -317,8 +337,8 @@ function drawSpireCrown(ctx: CanvasRenderingContext2D, time: number) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    const sx = 0.7915 * STAGE_W;
-    const crownY = 0.312 * STAGE_H;
+    const sx = 0.8078 * STAGE_W;
+    const crownY = 0.3491 * STAGE_H;
 
     // Faint ascending energy rings radiating out of the spire crown.
     for (let r = 0; r < 2; r += 1) {
@@ -340,8 +360,8 @@ function drawCrystalCore(ctx: CanvasRenderingContext2D, time: number) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    const cx = 0.512 * STAGE_W;
-    const cy = 0.888 * STAGE_H;
+    const cx = 0.503 * STAGE_W;
+    const cy = 0.904 * STAGE_H;
     const pulse = 0.5 + 0.5 * Math.sin(time * 1.9);
 
     // Breathing bioluminescent cyan aura around the cavern crystal.
@@ -382,10 +402,14 @@ function drawCrystalCore(ctx: CanvasRenderingContext2D, time: number) {
     ctx.restore();
 }
 
-const FINCH_INK = "#3a2615";
-
 /** One wing from shoulder to tip and back; `lift` is 1 with the wing raised and -1 with it down. */
-function drawFinchWing(ctx: CanvasRenderingContext2D, lift: number, offsetY: number, fill: string) {
+function drawFinchWing(
+    ctx: CanvasRenderingContext2D,
+    lift: number,
+    offsetY: number,
+    fill: string,
+    tipShadow: string,
+) {
     const tipX = -3.2 - (1 - Math.abs(lift)) * 3.6;
     const tipY = offsetY - lift * 10.5;
     ctx.fillStyle = fill;
@@ -395,7 +419,15 @@ function drawFinchWing(ctx: CanvasRenderingContext2D, lift: number, offsetY: num
     ctx.quadraticCurveTo(-3.6, tipY * 0.42, -3.4, 0.2);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+
+    // Soft deep-brown primary tip plane for painterly volume without outlines.
+    ctx.fillStyle = tipShadow;
+    ctx.beginPath();
+    ctx.moveTo(0.4, offsetY - lift * 4.2);
+    ctx.quadraticCurveTo(-0.4, tipY * 0.72, tipX, tipY);
+    ctx.quadraticCurveTo(-3.4, tipY * 0.52, -2.9, offsetY - lift * 2.4);
+    ctx.closePath();
+    ctx.fill();
 }
 
 function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
@@ -432,14 +464,12 @@ function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
         ctx.translate(pos.x, pos.y);
         ctx.scale(dx >= 0 ? f.scale : -f.scale, f.scale);
         ctx.rotate(pitch);
-        ctx.strokeStyle = FINCH_INK;
-        ctx.lineWidth = 0.55;
-        ctx.lineJoin = "round";
 
-        drawFinchWing(ctx, lift, -2.6, "#6b4a26");
+        // Far wing in deeper umber shadow
+        drawFinchWing(ctx, lift, -2.6, "#5e3e1f", "#3f2713");
 
-        // Forked tail
-        ctx.fillStyle = "#4a321c";
+        // Forked tail in rich dark brown
+        ctx.fillStyle = "#452c16";
         ctx.beginPath();
         ctx.moveTo(-4, -1.1);
         ctx.lineTo(-11.2, -1.8);
@@ -448,10 +478,9 @@ function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
         ctx.lineTo(-4, 0.9);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        // Plump golden body with the head as one shape
-        ctx.fillStyle = "#f4b52e";
+        // Plump golden ochre body (painterly lineless color block)
+        ctx.fillStyle = "#e3a52c";
         ctx.beginPath();
         ctx.moveTo(7.6, -1.6);
         ctx.quadraticCurveTo(6.6, -4.2, 4, -3.6);
@@ -460,26 +489,35 @@ function drawFinches(ctx: CanvasRenderingContext2D, time: number) {
         ctx.quadraticCurveTo(6.6, 1.4, 7.6, -1.6);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        // Sunlit belly, dark cap, beak
-        ctx.fillStyle = "#ffe08a";
+        // Warm deep-brown shaded lower flank & back contour
+        ctx.fillStyle = "#7a4e22";
         ctx.beginPath();
-        ctx.ellipse(1.8, 0.9, 3.6, 1.1, -0.12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = FINCH_INK;
-        ctx.beginPath();
-        ctx.ellipse(5.4, -3, 1.7, 0.9, 0.35, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e8894a";
-        ctx.beginPath();
-        ctx.moveTo(7.3, -2.2);
-        ctx.lineTo(9.6, -1.3);
-        ctx.lineTo(7.3, -0.8);
+        ctx.moveTo(-5.2, -0.5);
+        ctx.quadraticCurveTo(-1.4, 2.8, 3.4, 2.0);
+        ctx.quadraticCurveTo(0.2, 1.1, -3.8, -0.7);
         ctx.closePath();
         ctx.fill();
 
-        drawFinchWing(ctx, lift, 0.8, "#8a5f2c");
+        // Sunlit warm cream breast & crown highlight
+        ctx.fillStyle = "#f7dc8d";
+        ctx.beginPath();
+        ctx.ellipse(2.2, 0.3, 3.4, 1.15, -0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#432b16";
+        ctx.beginPath();
+        ctx.ellipse(5.3, -2.9, 1.8, 0.95, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#cf7f3a";
+        ctx.beginPath();
+        ctx.moveTo(7.2, -2.2);
+        ctx.lineTo(9.6, -1.3);
+        ctx.lineTo(7.2, -0.8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Near wing in sunlit bronze-umber with dark brown tips
+        drawFinchWing(ctx, lift, 0.8, "#7e5528", "#482e17");
 
         ctx.restore();
     }
@@ -499,14 +537,14 @@ const SCENES: readonly EffectScene[] = [
     {
         id: "harbor",
         layer: "ground",
-        bounds: { x: 0, y: 0.7, w: 0.28, h: 0.3 },
-        density: 3,
+        bounds: { x: 0.1, y: 0.76, w: 0.27, h: 0.24 },
+        density: 4,
         draw: drawBoat,
     },
     {
         id: "chasm",
         layer: "ground",
-        bounds: { x: 0.4, y: 0.76, w: 0.23, h: 0.24 },
+        bounds: { x: 0.39, y: 0.76, w: 0.23, h: 0.24 },
         density: 2,
         draw: (ctx, time) => {
             drawFallMist(ctx, time);
@@ -516,14 +554,14 @@ const SCENES: readonly EffectScene[] = [
     {
         id: "spire",
         layer: "ground",
-        bounds: { x: 0.755, y: 0.22, w: 0.073, h: 0.14 },
+        bounds: { x: 0.768, y: 0.23, w: 0.08, h: 0.17 },
         density: 2,
         draw: drawSpireCrown,
     },
     {
         id: "finches",
         layer: "foreground",
-        bounds: { x: 0.17, y: 0.39, w: 0.28, h: 0.18 },
+        bounds: { x: 0.11, y: 0.28, w: 0.28, h: 0.2 },
         density: 4,
         draw: drawFinches,
     },

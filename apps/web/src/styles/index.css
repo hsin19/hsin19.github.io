@@ -179,13 +179,16 @@
         0 6px 18px rgba(5, 18, 30, 0.45);
 }
 
-/* Soft radial darkening behind open-sky section headings so light text stays legible without a box or text halo. */
+/* Soft radial darkening behind open-sky section headings so light text stays legible without a box or hard edge. */
 .section-scrim {
     background: radial-gradient(
-        ellipse 62% 58% at 34% 46%,
-        rgba(6, 18, 30, 0.34) 0%,
-        rgba(6, 18, 30, 0.18) 45%,
-        transparent 78%
+        ellipse 49% 49% at 50% 50%,
+        rgba(6, 16, 26, 0.62) 0%,
+        rgba(6, 16, 26, 0.54) 36%,
+        rgba(6, 16, 26, 0.36) 58%,
+        rgba(6, 16, 26, 0.16) 76%,
+        rgba(6, 16, 26, 0.04) 90%,
+        transparent 100%
     );
 }
 
@@ -204,15 +207,15 @@
     container-type: size;
 }
 
-/* Matches sky-backdrop.webp's azure zenith to sunlit cloud horizon so the cover never flashes dark while loading. */
+/* Matches sky-backdrop.avif's azure zenith to sunlit cloud horizon so the cover never flashes dark while loading. */
 .cover-sky-base {
     background: linear-gradient(
         to bottom,
-        #1c65a6 0%,
-        #2f83c3 38%,
-        #67add3 64%,
-        #c9dde6 82%,
-        #ebd8ba 100%
+        #0c5fab 0%,
+        #2277be 38%,
+        #5ba5d1 64%,
+        #c5dae4 82%,
+        #e9d6b8 100%
     );
 }
 
@@ -278,7 +281,7 @@
 /* These fill the screen, so a link to one lands on its very top instead of leaving room for the top bar. */
 #path,
 #work,
-#contact {
+[data-page-stop] {
     scroll-margin-top: -5rem;
 }
 
@@ -301,6 +304,119 @@
             --overrun: 5rem;
             position: sticky;
             top: 0;
+        }
+    }
+}
+
+.realm-shade {
+    display: none;
+    position: absolute;
+    opacity: 0;
+    transition: opacity 0.5s;
+}
+
+/* WorldTreeStage.tsx says which side the text on screen is on. */
+[data-left] > .realm-shade:not(.realm-shade-right),
+[data-right] > .realm-shade:not(.realm-shade-left) {
+    opacity: 1;
+}
+
+/*
+ * A project's text has no panel. It lies next to its landmark, or below it on upright screens, and the stage gets dark behind
+ * it. Visitors who prefer reduced motion never get to see the world, so they keep the card of glass.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .realm-page .realm-card {
+        padding: 0;
+        border-color: transparent;
+        background: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: none;
+    }
+
+    @media (orientation: portrait) {
+        .realm-page {
+            align-items: flex-end;
+            padding-bottom: 1.5rem;
+
+            > div {
+                justify-content: flex-start;
+            }
+
+            .realm-card {
+                max-width: 36rem;
+            }
+        }
+
+        /* WorldTreeStage.tsx counts on the lowest 12.5rem, and what lies behind the bars, being too dark to see an edge in. */
+        .realm-shade-bottom {
+            --text: calc(var(--bleed-bottom) + 15rem);
+
+            display: block;
+            inset: auto 0 0;
+            height: calc(var(--text) + 16rem);
+            background: linear-gradient(
+                to top,
+                rgba(6, 16, 26, 0.95) var(--text),
+                rgba(6, 16, 26, 0.64) calc(var(--text) + 6rem),
+                rgba(6, 16, 26, 0.24) calc(var(--text) + 11rem),
+                transparent
+            );
+
+            /* Without the line that phones leave out. */
+            @media (width < 40rem) {
+                --text: calc(var(--bleed-bottom) + 12.5rem);
+            }
+        }
+    }
+
+    @media (orientation: landscape) {
+        :root {
+            /* The page is at most 80rem wide, with 2rem of padding. */
+            --realm-gutter: calc(max(0px, 50vw - 40rem) + 2rem);
+            --realm-rail: 0px;
+
+            /* Room for the links that SceneRail.tsx shows along the right edge. */
+            @media (width >= 64rem) {
+                --realm-rail: max(0px, 8.5rem - var(--realm-gutter));
+            }
+        }
+
+        .realm-page {
+            &[data-side="right"] > div {
+                justify-content: flex-end;
+                padding-right: calc(2rem + var(--realm-rail));
+            }
+
+            .realm-card {
+                max-width: min(28rem, 42vw);
+            }
+        }
+
+        .realm-shade-left,
+        .realm-shade-right {
+            /* How far in from the window's edge the text ends. */
+            --text: calc(var(--realm-gutter) + min(28rem, 42vw));
+
+            display: block;
+            inset: 0;
+            background: linear-gradient(
+                to var(--away),
+                rgba(6, 16, 26, 0.88),
+                rgba(6, 16, 26, 0.78) calc(var(--text) * 0.7),
+                rgba(6, 16, 26, 0.6) var(--text),
+                transparent calc(var(--text) * 1.6)
+            );
+        }
+
+        .realm-shade-left {
+            --away: right;
+        }
+
+        .realm-shade-right {
+            --text: calc(var(--realm-gutter) + var(--realm-rail) + min(28rem, 42vw));
+            --away: left;
         }
     }
 }
@@ -371,8 +487,8 @@
  */
 @supports (-webkit-touch-callout: none) {
     :root {
-        --page-top: #1c65a6;
-        --page-end: #2d3f44;
+        --page-top: #0c5fab;
+        --page-end: #34464a;
     }
 
     [data-sky] body {

@@ -7,17 +7,20 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /**
  * The only way components get GSAP, so an animation cannot leak past unmount, select outside `scope`,
- * or play for visitors who prefer reduced motion: `animate` never runs for them.
+ * or play for visitors who prefer reduced motion: `animate` never runs for them. It may return its own cleanup. Pass
+ * `layout`, a media query, when what it does depends on that: it then starts over when the answer changes.
  */
 export function useMotion(
     scope: RefObject<HTMLElement | null>,
-    animate: (motion: typeof gsap) => void,
+    animate: (motion: typeof gsap) => unknown,
+    layout = "all",
 ): void {
     useGSAP(
         () => {
-            gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-                animate(gsap);
-            });
+            gsap.matchMedia().add(
+                { motion: "(prefers-reduced-motion: no-preference)", layout },
+                ({ conditions }) => (conditions?.motion ? animate(gsap) : undefined),
+            );
         },
         { scope },
     );

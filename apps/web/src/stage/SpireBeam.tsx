@@ -5,14 +5,14 @@ import GroundShader, {
     type ShaderTexture,
 } from "./GroundShader.tsx";
 
-/** The beam and the room its light needs to fan out, in world-ground.webp pixels. */
-const REGION: GroundRegion = { x: 2637, y: 0, w: 800, h: 700 };
-const BEAM_X = 3037;
+/** The beam and the room its light needs to fan out, in world-ground.avif pixels. */
+const REGION: GroundRegion = { x: 2702, y: 0, w: 800, h: 860 };
+const BEAM_X = 3102;
 /** The light starts in a glowing core between the prongs and comes into the open at their tips. */
-const CORE_Y = 612;
-const ROOT_Y = 545;
+const CORE_Y = 754;
+const ROOT_Y = 550;
 /** Where the beam has faded into the sky. */
-const TIP_Y = 290;
+const TIP_Y = 260;
 
 /** The crystal ball around the pointer: art pixels, but never smaller than this on screen. */
 const BALL_PX = 30;
@@ -49,8 +49,8 @@ const FLARED_RATE = 1.5;
  * gets through.
  */
 const PRONGS = [
-    { tip: [3018, 543], base: [3018, 652] },
-    { tip: [3057, 538], base: [3049, 648] },
+    { tip: [3087, 550], base: [3075, 776] },
+    { tip: [3114, 550], base: [3134, 776] },
 ] as const;
 
 const N = RAYS.length;
@@ -128,7 +128,7 @@ vec4 beam(vec2 p, vec2 q) {
     vec2 c = fromCore / (vec2(9.0, 21.0) * (1.0 + 0.75 * flare));
     vec2 wide = fromCore / vec2(62.0, 74.0);
     float breath = mix(0.5 + 0.5 * sin(time * 2.6), 1.0, flare);
-    light = over(light, vec3(0.5, 0.95, 1.0), exp(-dot(wide, wide) * 1.6) * 0.8 * flare * (1.0 - smoothstep(640.0, size.y, p.y)));
+    light = over(light, vec3(0.5, 0.95, 1.0), exp(-dot(wide, wide) * 1.6) * 0.8 * flare * (1.0 - smoothstep(CORE_Y + 28.0, size.y, p.y)));
     light = over(light, vec3(0.45, 0.92, 1.0), exp(-dot(c, c) * 0.22) * (0.3 + 0.25 * breath) * (1.0 - smoothstep(20.0, 34.0, abs(d))));
     light = over(light, vec3(0.92, 1.0, 1.0), exp(-dot(c, c) * 1.1) * (0.85 + 0.15 * breath));
 
@@ -331,7 +331,7 @@ const refractAtPointer: ShaderSetup = (canvas, region) => {
 
 /**
  * The beam above the Teams Gateway spire: pulses climb it until it fades into the sky, near it the pointer becomes a
- * crystal ball that refracts it, and near the spire's core the pointer makes that flare up. None of its light is in world-ground.webp, where it would stay behind when the beam
+ * crystal ball that refracts it, and near the spire's core the pointer makes that flare up. None of its light is in world-ground.avif, where it would stay behind when the beam
  * goes elsewhere; new ground art should show the spire unlit too.
  */
 export default function SpireBeam() {

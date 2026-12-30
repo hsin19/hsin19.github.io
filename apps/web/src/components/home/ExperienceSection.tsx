@@ -147,7 +147,7 @@ export default function ExperienceSection() {
                 <div className="max-w-xl">
                     <div className="relative isolate mb-10">
                         <div
-                            className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
+                            className="section-scrim pointer-events-none absolute -inset-x-24 -inset-y-20 -z-10 sm:-inset-x-36 sm:-inset-y-28"
                             aria-hidden="true"
                         />
                         <SectionLabel>Path</SectionLabel>
