@@ -27,21 +27,23 @@ interface FinchSpec {
     figureEight: boolean;
 }
 
-// Round-trip harbor routes: outbound glides south-southwest out the bottom edge to open sea; inbound returns to the inner bay.
+// Round-trip harbor routes: depart the stone pier berth south-southwest out the bottom edge to open sea, then return to dock.
 const BOAT_OUTBOUND_PATH: readonly Point[] = [
-    [0.258, 0.884],
-    [0.244, 0.922],
-    [0.224, 0.96],
-    [0.202, 0.996],
+    [0.318, 0.88],
+    [0.292, 0.892],
+    [0.262, 0.916],
+    [0.23, 0.954],
+    [0.204, 0.994],
     [0.186, 1.028],
 ];
 
 const BOAT_INBOUND_PATH: readonly Point[] = [
     [0.168, 1.028],
-    [0.19, 0.992],
-    [0.218, 0.954],
-    [0.244, 0.916],
-    [0.258, 0.884],
+    [0.194, 0.99],
+    [0.226, 0.948],
+    [0.262, 0.912],
+    [0.294, 0.89],
+    [0.318, 0.88],
 ];
 
 const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
@@ -197,7 +199,7 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
             alpha: u > 0.86 ? Math.max(0, (1 - u) / 0.14) : 1,
             wakeStrength: Math.sin(u * Math.PI),
             inwardMix: 0,
-            depthScale: 0.85 + progress * 0.24,
+            depthScale: 0.78 + progress * 0.28,
         };
     }
     if (cycle < 0.45) {
@@ -212,7 +214,7 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
             alpha: u < 0.14 ? Math.min(1, u / 0.14) : 1,
             wakeStrength: Math.sin(u * Math.PI),
             inwardMix: 1,
-            depthScale: 1.08 - progress * 0.23,
+            depthScale: 1.06 - progress * 0.28,
         };
     }
     const u = (cycle - 0.86) / 0.14;
@@ -222,7 +224,7 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
         alpha: 1,
         wakeStrength: 0,
         inwardMix: u < 0.35 ? 1 : u > 0.72 ? 0 : 1 - (u - 0.35) / 0.37,
-        depthScale: 0.85,
+        depthScale: 0.78,
     };
 }
 
@@ -517,8 +519,8 @@ const SCENES: readonly EffectScene[] = [
     {
         id: "harbor",
         layer: "ground",
-        bounds: { x: 0.1, y: 0.76, w: 0.24, h: 0.24 },
-        density: 3,
+        bounds: { x: 0.1, y: 0.76, w: 0.27, h: 0.24 },
+        density: 4,
         draw: drawBoat,
     },
     {

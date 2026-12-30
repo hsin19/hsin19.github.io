@@ -14,6 +14,8 @@ export interface RealmLandmark {
     /** Optional height for it on upright screens, where the text covers the lower half. */
     uprightSy?: number;
     scale: number;
+    /** Optional zoom level on upright screens when a landmark and its motion need a wider frame. */
+    uprightScale?: number;
     abyssOpacity: number;
 }
 
@@ -28,12 +30,13 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         id: "show-me-way",
         cardSide: "right",
         fx: 0.215,
-        uprightFx: 0.168,
+        uprightFx: 0.19,
         fy: 0.855,
         sx: 0.3,
         sy: 0.56,
-        uprightSy: 0.7,
+        uprightSy: 0.52,
         scale: 2.15,
+        uprightScale: 1.62,
         abyssOpacity: 0.12,
     },
     {
@@ -86,19 +89,20 @@ export function cameraOffsets(
     scale: number;
 } {
     const fx = centered ? (landmark.uprightFx ?? landmark.fx) : landmark.fx;
+    const scale = centered ? (landmark.uprightScale ?? landmark.scale) : landmark.scale;
     const targetX = centered ? 0.5 : landmark.sx;
     const visibleW =
         centered && viewportAspect && viewportAspect < ART_ASPECT ? viewportAspect / ART_ASPECT : 1;
     const visibleH =
         centered && viewportAspect && viewportAspect > ART_ASPECT ? ART_ASPECT / viewportAspect : 1;
-    const maxOffsetX = ((landmark.scale - visibleW) / 2) * 100;
-    const maxOffsetY = ((landmark.scale - visibleH) / 2) * 100;
-    const rawX = (targetX - 0.5 - (fx - 0.5) * landmark.scale) * 100;
+    const maxOffsetX = ((scale - visibleW) / 2) * 100;
+    const maxOffsetY = ((scale - visibleH) / 2) * 100;
+    const rawX = (targetX - 0.5 - (fx - 0.5) * scale) * 100;
     const uprightSy = centered ? landmark.uprightSy : undefined;
-    const rawY = ((uprightSy ?? landmark.sy) - 0.5 - (landmark.fy - 0.5) * landmark.scale) * 100;
+    const rawY = ((uprightSy ?? landmark.sy) - 0.5 - (landmark.fy - 0.5) * scale) * 100;
     return {
         xPercent: Math.max(-maxOffsetX, Math.min(maxOffsetX, rawX)),
         yPercent: Math.max(-maxOffsetY - shaded * 100, Math.min(maxOffsetY, rawY)),
-        scale: landmark.scale,
+        scale,
     };
 }
