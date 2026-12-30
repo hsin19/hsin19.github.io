@@ -158,7 +158,7 @@ const flow =
 const WATERS: readonly { id: string; region: GroundRegion; setup: ShaderSetup }[] = [
     {
         id: "water-harbor",
-        region: { x: 380, y: 1680, w: 1040, h: 480 },
+        region: { x: 360, y: 1646, w: 1040, h: 514 },
         setup: flow(0.93, 1, 1),
     },
     {
@@ -166,10 +166,10 @@ const WATERS: readonly { id: string; region: GroundRegion; setup: ShaderSetup }[
         region: { x: 1520, y: 1360, w: 1120, h: 800 },
         setup: flow(0.95, 0.99, 1),
     },
-    // Sunlit open western ocean and outer bay north of the lighthouse bridge.
+    // The open sea down to the bridge, whose arches show the harbor. Ends where that starts, so that the two never overlap.
     {
         id: "water-sea",
-        region: { x: 0, y: 1004, w: 880, h: 560 },
+        region: { x: 0, y: 1030, w: 880, h: 616 },
         setup: flow(0.97, 0.99, 1),
     },
 ];
