@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import harborBoatOutImg from "../assets/harbor-boat-outbound.webp";
 import harborBoatImg from "../assets/harbor-boat.webp";
 import worldSkyMaskImg from "../assets/world-sky-mask.webp";
 import waterMapImg from "../assets/world-water-map.webp";
@@ -228,28 +229,45 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
     };
 }
 
-let cachedBoatImg: HTMLImageElement | null = null;
+let cachedBoatInImg: HTMLImageElement | null = null;
+let cachedBoatOutImg: HTMLImageElement | null = null;
 
-function getBoatImage(): HTMLImageElement {
-    if (!cachedBoatImg) {
-        cachedBoatImg = new Image();
-        cachedBoatImg.src = harborBoatImg;
+function getBoatImage(facingInward: boolean): HTMLImageElement {
+    if (facingInward) {
+        if (!cachedBoatInImg) {
+            cachedBoatInImg = new Image();
+            cachedBoatInImg.src = harborBoatImg;
+        }
+        return cachedBoatInImg;
     }
-    return cachedBoatImg;
+    if (!cachedBoatOutImg) {
+        cachedBoatOutImg = new Image();
+        cachedBoatOutImg.src = harborBoatOutImg;
+    }
+    return cachedBoatOutImg;
 }
 
 /** Loads the pictures the effects use without an <img> on the stage. */
 export function loadEffectPictures(): Promise<unknown> {
     return Promise.allSettled([
-        getBoatImage().decode(),
+        getBoatImage(true).decode(),
+        getBoatImage(false).decode(),
         loadImage(worldSkyMaskImg),
         loadImage(waterMapImg),
     ]);
 }
 
 function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
-    const boatImg = getBoatImage();
-    if (!boatImg.complete || boatImg.naturalWidth === 0) return;
+    const boatInImg = getBoatImage(true);
+    const boatOutImg = getBoatImage(false);
+    if (
+        !boatInImg.complete ||
+        boatInImg.naturalWidth === 0 ||
+        !boatOutImg.complete ||
+        boatOutImg.naturalWidth === 0
+    ) {
+        return;
+    }
     const voyage = resolveBoatVoyage(time);
     if (!voyage) return;
     ctx.save();
@@ -260,7 +278,6 @@ function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
     const bobY = Math.sin(time * 2.1) * 2.1;
     const rockRad = Math.sin(time * 1.45 + 0.6) * 0.034;
     const drawW = 68 * depthScale;
-    const drawH = drawW * (boatImg.naturalHeight / boatImg.naturalWidth);
 
     // Animated V-shaped white foam wake trailing behind the stern while under sail.
     if (boatAlpha > 0.05 && wakeStrength > 0.06) {
@@ -299,13 +316,14 @@ function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
 
     const drawSprite = (facingInward: boolean, alpha: number) => {
         if (alpha <= 0.01) return;
+        const img = facingInward ? boatInImg : boatOutImg;
+        const drawH = drawW * (img.naturalHeight / img.naturalWidth);
         ctx.save();
         ctx.translate(pose.x, pose.y + bobY);
-        ctx.rotate((facingInward ? 0.05 : -0.18) + rockRad);
-        if (!facingInward) ctx.scale(-1, 1);
+        ctx.rotate((facingInward ? 0.05 : 0) + rockRad);
         ctx.globalAlpha = boatAlpha * alpha;
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(boatImg, -drawW * 0.5, -drawH * 0.88, drawW, drawH);
+        ctx.drawImage(img, -drawW * 0.5, -drawH * 0.88, drawW, drawH);
         ctx.restore();
     };
 
