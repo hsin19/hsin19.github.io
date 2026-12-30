@@ -12,7 +12,7 @@ updates:
         update-types: ['version-update:semver-major']
     groups:
       # Each vite-plus release is tied to exact vite (vite-plus-core) and vitest versions in the
-      # pnpm-workspace.yaml catalog. `vp migrate` moves them together, so these are never auto-merged.
+      # pnpm-workspace.yaml catalog. Dependabot can leave those behind, so these are never auto-merged.
       # Listed first: a package joins the first group that matches it.
       vite-plus-manual:
         patterns:
