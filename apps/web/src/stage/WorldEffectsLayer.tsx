@@ -27,37 +27,37 @@ interface FinchSpec {
     figureEight: boolean;
 }
 
-// Round-trip harbor routes: outbound glides down-left to open sea; inbound sails back up-right into the pier.
+// Round-trip harbor routes: outbound glides south-southwest out the bottom edge to open sea; inbound returns to the inner bay.
 const BOAT_OUTBOUND_PATH: readonly Point[] = [
-    [0.222, 0.896],
-    [0.195, 0.928],
-    [0.145, 0.958],
-    [0.085, 0.976],
-    [0.024, 0.988],
+    [0.258, 0.884],
+    [0.244, 0.922],
+    [0.224, 0.96],
+    [0.202, 0.996],
+    [0.186, 1.028],
 ];
 
 const BOAT_INBOUND_PATH: readonly Point[] = [
-    [0.026, 0.962],
-    [0.095, 0.956],
-    [0.168, 0.942],
-    [0.216, 0.916],
-    [0.222, 0.896],
+    [0.168, 1.028],
+    [0.19, 0.992],
+    [0.218, 0.954],
+    [0.244, 0.916],
+    [0.258, 0.884],
 ];
 
 const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
 
 /** Where each waterfall lands. */
 const PLUNGE_POOLS: readonly Point[] = [
-    [0.503, 0.963],
-    [0.586, 0.963],
+    [0.453, 0.965],
+    [0.549, 0.965],
 ];
 
 const FINCHES: readonly FinchSpec[] = [
     {
-        cx: 0.285,
-        cy: 0.425,
+        cx: 0.255,
+        cy: 0.375,
         rx: 0.082,
-        ry: 0.034,
+        ry: 0.032,
         speed: 0.34,
         phase: 0.4,
         scale: 0.98,
@@ -65,10 +65,10 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: true,
     },
     {
-        cx: 0.315,
-        cy: 0.445,
+        cx: 0.285,
+        cy: 0.395,
         rx: 0.068,
-        ry: 0.026,
+        ry: 0.025,
         speed: 0.38,
         phase: 2.35,
         scale: 0.88,
@@ -76,10 +76,10 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: false,
     },
     {
-        cx: 0.258,
-        cy: 0.408,
-        rx: 0.074,
-        ry: 0.03,
+        cx: 0.228,
+        cy: 0.358,
+        rx: 0.072,
+        ry: 0.028,
         speed: 0.31,
         phase: 4.1,
         scale: 0.8,
@@ -87,10 +87,10 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: true,
     },
     {
-        cx: 0.332,
-        cy: 0.402,
-        rx: 0.064,
-        ry: 0.024,
+        cx: 0.3,
+        cy: 0.356,
+        rx: 0.062,
+        ry: 0.023,
         speed: 0.42,
         phase: 1.45,
         scale: 0.74,
@@ -98,8 +98,8 @@ const FINCHES: readonly FinchSpec[] = [
         figureEight: false,
     },
     {
-        cx: 0.296,
-        cy: 0.462,
+        cx: 0.268,
+        cy: 0.412,
         rx: 0.054,
         ry: 0.02,
         speed: 0.36,
@@ -299,7 +299,7 @@ function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
         if (alpha <= 0.01) return;
         ctx.save();
         ctx.translate(pose.x, pose.y + bobY);
-        ctx.rotate((facingInward ? 0.06 : -0.34) + rockRad);
+        ctx.rotate((facingInward ? 0.05 : -0.18) + rockRad);
         if (!facingInward) ctx.scale(-1, 1);
         ctx.globalAlpha = boatAlpha * alpha;
         ctx.imageSmoothingQuality = "high";
@@ -317,8 +317,8 @@ function drawSpireCrown(ctx: CanvasRenderingContext2D, time: number) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    const sx = 0.807 * STAGE_W;
-    const crownY = 0.3407 * STAGE_H;
+    const sx = 0.8078 * STAGE_W;
+    const crownY = 0.3491 * STAGE_H;
 
     // Faint ascending energy rings radiating out of the spire crown.
     for (let r = 0; r < 2; r += 1) {
@@ -340,8 +340,8 @@ function drawCrystalCore(ctx: CanvasRenderingContext2D, time: number) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    const cx = 0.546 * STAGE_W;
-    const cy = 0.863 * STAGE_H;
+    const cx = 0.503 * STAGE_W;
+    const cy = 0.904 * STAGE_H;
     const pulse = 0.5 + 0.5 * Math.sin(time * 1.9);
 
     // Breathing bioluminescent cyan aura around the cavern crystal.
@@ -499,14 +499,14 @@ const SCENES: readonly EffectScene[] = [
     {
         id: "harbor",
         layer: "ground",
-        bounds: { x: 0, y: 0.72, w: 0.3, h: 0.28 },
+        bounds: { x: 0.1, y: 0.76, w: 0.24, h: 0.24 },
         density: 3,
         draw: drawBoat,
     },
     {
         id: "chasm",
         layer: "ground",
-        bounds: { x: 0.44, y: 0.76, w: 0.23, h: 0.24 },
+        bounds: { x: 0.39, y: 0.76, w: 0.23, h: 0.24 },
         density: 2,
         draw: (ctx, time) => {
             drawFallMist(ctx, time);
@@ -516,14 +516,14 @@ const SCENES: readonly EffectScene[] = [
     {
         id: "spire",
         layer: "ground",
-        bounds: { x: 0.768, y: 0.23, w: 0.08, h: 0.16 },
+        bounds: { x: 0.768, y: 0.23, w: 0.08, h: 0.17 },
         density: 2,
         draw: drawSpireCrown,
     },
     {
         id: "finches",
         layer: "foreground",
-        bounds: { x: 0.15, y: 0.33, w: 0.28, h: 0.2 },
+        bounds: { x: 0.11, y: 0.28, w: 0.28, h: 0.2 },
         density: 4,
         draw: drawFinches,
     },

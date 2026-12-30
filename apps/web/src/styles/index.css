@@ -208,11 +208,11 @@
 .cover-sky-base {
     background: linear-gradient(
         to bottom,
-        #1c65a6 0%,
-        #2f83c3 38%,
-        #67add3 64%,
-        #c9dde6 82%,
-        #ebd8ba 100%
+        #0c5fab 0%,
+        #2277be 38%,
+        #5ba5d1 64%,
+        #c5dae4 82%,
+        #e9d6b8 100%
     );
 }
 
@@ -371,8 +371,8 @@
  */
 @supports (-webkit-touch-callout: none) {
     :root {
-        --page-top: #1c65a6;
-        --page-end: #2d3f44;
+        --page-top: #0c5fab;
+        --page-end: #34464a;
     }
 
     [data-sky] body {

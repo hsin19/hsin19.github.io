@@ -158,19 +158,19 @@ const flow =
 const WATERS: readonly { id: string; region: GroundRegion; setup: ShaderSetup }[] = [
     {
         id: "water-harbor",
-        region: { x: 0, y: 1380, w: 1240, h: 780 },
+        region: { x: 380, y: 1680, w: 1040, h: 480 },
         setup: flow(0.93, 1, 1),
     },
     {
         id: "water-falls",
-        region: { x: 1560, y: 1340, w: 1140, h: 820 },
+        region: { x: 1520, y: 1360, w: 1120, h: 800 },
         setup: flow(0.95, 0.99, 1),
     },
-    // Upper cascade tumbling off the World Tree's eastern highland cliff into the valley mist.
+    // Sunlit open western ocean and outer bay north of the lighthouse bridge.
     {
-        id: "water-plateau",
-        region: { x: 2240, y: 1120, w: 180, h: 260 },
-        setup: flow(0.95, 0.99, 1),
+        id: "water-sea",
+        region: { x: 0, y: 1004, w: 880, h: 560 },
+        setup: flow(0.97, 0.99, 1),
     },
 ];
 

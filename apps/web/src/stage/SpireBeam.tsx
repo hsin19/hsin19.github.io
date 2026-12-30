@@ -6,11 +6,11 @@ import GroundShader, {
 } from "./GroundShader.tsx";
 
 /** The beam and the room its light needs to fan out, in world-ground.webp pixels. */
-const REGION: GroundRegion = { x: 2699, y: 0, w: 800, h: 840 };
-const BEAM_X = 3099;
+const REGION: GroundRegion = { x: 2702, y: 0, w: 800, h: 860 };
+const BEAM_X = 3102;
 /** The light starts in a glowing core between the prongs and comes into the open at their tips. */
-const CORE_Y = 736;
-const ROOT_Y = 549;
+const CORE_Y = 754;
+const ROOT_Y = 550;
 /** Where the beam has faded into the sky. */
 const TIP_Y = 260;
 
@@ -49,8 +49,8 @@ const FLARED_RATE = 1.5;
  * gets through.
  */
 const PRONGS = [
-    { tip: [3086, 549], base: [3077, 777] },
-    { tip: [3111, 549], base: [3120, 777] },
+    { tip: [3087, 550], base: [3075, 776] },
+    { tip: [3114, 550], base: [3134, 776] },
 ] as const;
 
 const N = RAYS.length;

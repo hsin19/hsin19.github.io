@@ -154,12 +154,12 @@ test.describe("motion", () => {
 
             // Beside the core, outside the prongs, there is only light when it flares up.
             await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(736, 55)).amount).toBeLessThan(5);
-            await pointAt(-60, 760);
-            await poll(async () => (await readRow(736, 55)).amount).toBeGreaterThan(40);
+            await poll(async () => (await readRow(754, 55)).amount).toBeLessThan(5);
+            await pointAt(-60, 775);
+            await poll(async () => (await readRow(754, 55)).amount).toBeGreaterThan(40);
 
             await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(736, 55)).amount).toBeLessThan(5);
+            await poll(async () => (await readRow(754, 55)).amount).toBeLessThan(5);
             await poll(() => straight(385)).toBe(true);
         });
 
