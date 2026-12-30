@@ -2,10 +2,10 @@ import { instructions } from "@vite-pwa/assets-generator/api/instructions";
 import type { Plugin } from "vite-plus";
 import { CREST_OUTLINE } from "./src/crest.ts";
 
-/** The crest alone, so that it fills the few pixels of a tab. */
-const TAB_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 7 357 357">
-<style>path { fill: #2b83b8 } @media (prefers-color-scheme: dark) { path { fill: #64b9ee } }</style>
-<path fill="#2b83b8" fill-rule="evenodd" d="${CREST_OUTLINE}"/>
+/** On white, because Safari paints its tabs in the blue of the cover, and other browsers have light or dark ones. */
+const TAB_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<rect width="128" height="128" rx="28" fill="#fff"/>
+<path fill="#1c65a6" fill-rule="evenodd" transform="translate(10.6 9.5) scale(.294)" d="${CREST_OUTLINE}"/>
 </svg>`;
 
 /** iOS cuts the corners itself and turns see-through parts black, so this fills the whole square. */

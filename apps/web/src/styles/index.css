@@ -255,22 +255,6 @@
     aspect-ratio: 3480 / 2160;
 }
 
-@keyframes signal-pulse {
-    0%,
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.45;
-        transform: scale(0.88);
-    }
-}
-
-.animate-signal {
-    animation: signal-pulse 2.6s ease-in-out infinite;
-}
-
 @keyframes scroll-line {
     0% {
         opacity: 0.35;

@@ -3,6 +3,7 @@ import { ArrowDown } from "lucide-react";
 import { useRef } from "react";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchHeroDive } from "../../lib/world-jump.ts";
+import SectionLabel from "./SectionLabel.tsx";
 
 export default function HeroSection() {
     const sectionRef = useRef<HTMLElement>(null);
@@ -40,14 +41,11 @@ export default function HeroSection() {
             <div className="cover-pin flex min-h-[100svh] flex-col justify-between pt-8">
                 <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-between px-5 pt-10 pb-10 text-center sm:px-8 sm:pt-14 sm:pb-14">
                     <div className="cover-title">
-                        <div className="hero-stagger inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-sky-deep/40 px-4 py-1.5 font-mono text-xs tracking-[0.18em] text-white/90 uppercase backdrop-blur-md">
-                            <span
-                                className="animate-signal h-2 w-2 rounded-full bg-aether"
-                                aria-hidden="true"
-                            />
-                            <span>
+                        <div className="hero-stagger">
+                            {/* Closer together on phones, so that it stays on one line. */}
+                            <SectionLabel className="max-sm:tracking-[0.14em]">
                                 {profile.role} · {profile.location}
-                            </span>
+                            </SectionLabel>
                         </div>
                     </div>
 

@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Fragment, useRef, useState } from "react";
 import { useMotion } from "../../lib/use-motion.ts";
 import ExperienceDrawer from "./ExperienceDrawer.tsx";
+import SectionLabel from "./SectionLabel.tsx";
 
 interface TimelineBlock {
     group?: string;
@@ -149,13 +150,7 @@ export default function ExperienceSection() {
                             className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
                             aria-hidden="true"
                         />
-                        <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
-                            <span
-                                className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
-                                aria-hidden="true"
-                            />
-                            <span>Path</span>
-                        </p>
+                        <SectionLabel>Path</SectionLabel>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-5xl">
                             {site.experience.title}
                         </h2>

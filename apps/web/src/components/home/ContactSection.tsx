@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getClipboard } from "../../lib/browser-apis.ts";
 import { GitHubIcon, LinkedInIcon } from "../BrandIcons.tsx";
 import CrestMark from "../CrestMark.tsx";
+import SectionLabel from "./SectionLabel.tsx";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -29,13 +30,7 @@ export default function ContactSection() {
                         className="section-scrim-center pointer-events-none absolute -inset-x-10 -inset-y-12 -z-10 sm:-inset-x-24 sm:-inset-y-16"
                         aria-hidden="true"
                     />
-                    <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
-                        <span
-                            className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
-                            aria-hidden="true"
-                        />
-                        <span>Contact · {profile.location} UTC+8</span>
-                    </p>
+                    <SectionLabel>Contact · {profile.location} UTC+8</SectionLabel>
 
                     <h2 className="hero-text-shadow mt-3 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                         {site.contact.title}
@@ -73,7 +68,7 @@ export default function ContactSection() {
 
                     <nav
                         aria-label="Links"
-                        className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 font-mono text-xs tracking-[0.14em] uppercase"
+                        className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5 font-mono text-xs tracking-[0.14em] uppercase sm:gap-x-5"
                     >
                         <a
                             href={profile.github}
@@ -116,19 +111,19 @@ export default function ContactSection() {
             </div>
 
             <div className="footer-shade bg-gradient-to-t from-sky-deep/55 via-sky-deep/20 to-transparent pt-8">
-                <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 font-mono text-xs text-white/80 sm:px-8 sm:py-6">
+                <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-2.5 font-mono text-xs text-white/80 sm:px-8 sm:py-6">
                     <div className="hero-text-shadow flex items-center gap-2.5">
-                        <CrestMark className="h-4 w-4 text-white/90" decorative />
+                        <CrestMark className="h-4 w-4 text-white/90 max-sm:hidden" decorative />
                         <span>
-                            © {CURRENT_YEAR} {profile.name} ·{" "}
-                            <span lang="zh-Hant-TW">{profile.nativeName}</span>
+                            <span className="max-sm:hidden">© {CURRENT_YEAR} </span>
+                            {profile.name} · <span lang="zh-Hant-TW">{profile.nativeName}</span>
                         </span>
                     </div>
                     <div className="hero-text-shadow flex items-center gap-5">
                         {/* Full navigation, because Cloudflare Access gates /admin at the edge. */}
                         <a
                             href="/admin"
-                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:py-2.5"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             <span>Admin</span>
@@ -138,7 +133,7 @@ export default function ContactSection() {
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Site source on GitHub"
-                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:py-2.5"
                         >
                             <GitHubIcon className="h-3.5 w-3.5" />
                             <span>Source</span>
