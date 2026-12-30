@@ -1,3 +1,11 @@
+/** The part of the stage the visitor can see. On iOS that is more than the window: it goes on behind Safari's bars. */
+export function visibleStage(canvas: HTMLCanvasElement): DOMRect {
+    const stage = canvas.closest("[data-stage]");
+    return stage
+        ? stage.getBoundingClientRect()
+        : new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+}
+
 /**
  * Runs `draw` every frame, but only while its canvas can be seen: the stage keeps every scene mounted, and most
  * of them are transparent or outside the camera at any time. The clock stops too, so a scene resumes where it left off.
@@ -26,11 +34,12 @@ export function runEffectLoop(
         lastTs = now;
         if (isHidden()) return;
         const rect = canvas.getBoundingClientRect();
+        const seen = visibleStage(canvas);
         if (
-            rect.right <= 0 ||
-            rect.bottom <= 0 ||
-            rect.left >= window.innerWidth ||
-            rect.top >= window.innerHeight
+            rect.right <= seen.left ||
+            rect.bottom <= seen.top ||
+            rect.left >= seen.right ||
+            rect.top >= seen.bottom
         ) {
             return;
         }

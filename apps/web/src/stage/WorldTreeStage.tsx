@@ -535,8 +535,8 @@ export default function WorldTreeStage() {
 
         const resize = () => {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.floor(window.innerWidth * dpr);
-            canvas.height = Math.floor(window.innerHeight * dpr);
+            canvas.width = Math.floor(canvas.clientWidth * dpr);
+            canvas.height = Math.floor(canvas.clientHeight * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resize();
@@ -546,8 +546,8 @@ export default function WorldTreeStage() {
         let time = 0;
         const frame = () => {
             time += 0.016;
-            const width = window.innerWidth;
-            const height = window.innerHeight;
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
             ctx.clearRect(0, 0, width, height);
 
             const cyanMix = abyssRef.current;
@@ -604,115 +604,121 @@ export default function WorldTreeStage() {
     }, []);
 
     return (
-        <div
-            ref={stageRef}
-            className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-(image:--world-haze)"
-            aria-hidden="true"
-        >
-            {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}
-            <div className="plate-sky cover-sky-base world-frame absolute inset-0 overflow-hidden">
-                {/* Its left and right ends meet, so two of them side by side drift on forever. */}
-                <div
-                    data-art="cover"
-                    className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${REVEAL[cover]}`}
-                >
-                    <img src={skyBackdropImg} alt="" fetchPriority="high" />
-                    <img src={skyBackdropImg} alt="" />
+        <div className="past-bars relative z-0">
+            <div
+                ref={stageRef}
+                data-stage
+                className="pointer-events-none fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) overflow-hidden bg-(image:--world-haze)"
+                aria-hidden="true"
+            >
+                {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}
+                <div className="plate-sky cover-sky-base world-frame absolute inset-0 overflow-hidden">
+                    {/* Its left and right ends meet, so two of them side by side drift on forever. */}
+                    <div
+                        data-art="cover"
+                        className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${REVEAL[cover]}`}
+                    >
+                        <img src={skyBackdropImg} alt="" fetchPriority="high" />
+                        <img src={skyBackdropImg} alt="" />
+                    </div>
+                    {/* The moon stays where it is while the clouds go by. */}
+                    <div
+                        data-art="cover"
+                        className={`absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2 ${REVEAL[cover]}`}
+                    >
+                        <img
+                            src={skyMoonImg}
+                            alt=""
+                            className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
+                        />
+                    </div>
                 </div>
-                {/* The moon stays where it is while the clouds go by. */}
+                {/* Background multiplane rig: 16:9-locked single World Tree over Rack-Focus continent */}
                 <div
-                    data-art="cover"
-                    className={`absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2 ${REVEAL[cover]}`}
+                    data-art="world"
+                    className={`parallax-back absolute -inset-4 ${REVEAL[world]}`}
                 >
-                    <img
-                        src={skyMoonImg}
-                        alt=""
-                        className="absolute top-[14.676%] left-[70.443%] w-[13.542%]"
-                    />
-                </div>
-            </div>
-            {/* Background multiplane rig: 16:9-locked single World Tree over Rack-Focus continent */}
-            <div data-art="world" className={`parallax-back absolute -inset-4 ${REVEAL[world]}`}>
-                <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
-                    <div className="world-camera relative opacity-0">
-                        {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
-                        <img
-                            src={wantsWorld ? worldGroundBlurImg : undefined}
-                            alt=""
-                            className="plate-ground-blur absolute inset-0 h-full w-full"
-                        />
-                        {/* Act 3 & Act 4 sharp 4K treeless continent */}
-                        <img
-                            src={wantsWorld ? worldGroundImg : undefined}
-                            alt=""
-                            className="plate-ground absolute inset-0 h-full w-full opacity-0"
-                        />
-                        {/* 16:9 world-aligned ground effects (rivers, waterfalls, departing sailboat, beacon beam, crystal core). */}
-                        <div
-                            data-world-effects="ground"
-                            className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
-                        >
-                            {wantsWorld && <WorldEffectsLayer layer="ground" />}
-                        </div>
-                        {/* Grounding contact shadow directly beneath the World Tree roots */}
-                        <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
-                        {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
-                        <img
-                            src={wantsWorld ? worldTreeImg : undefined}
-                            alt=""
-                            className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]"
-                        />
-                        {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
-                        <img
-                            src={wantsWorld ? rootMistFgImg : undefined}
-                            alt=""
-                            className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0"
-                        />
-                        {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
-                        <div
-                            data-world-effects="foreground"
-                            className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
-                        >
-                            {wantsWorld && <WorldEffectsLayer layer="foreground" />}
+                    <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
+                        <div className="world-camera relative opacity-0">
+                            {/* Act 2 Rack-Focus out-of-focus horizon (cross-fades cleanly into 4K ground at 60fps) */}
+                            <img
+                                src={wantsWorld ? worldGroundBlurImg : undefined}
+                                alt=""
+                                className="plate-ground-blur absolute inset-0 h-full w-full"
+                            />
+                            {/* Act 3 & Act 4 sharp 4K treeless continent */}
+                            <img
+                                src={wantsWorld ? worldGroundImg : undefined}
+                                alt=""
+                                className="plate-ground absolute inset-0 h-full w-full opacity-0"
+                            />
+                            {/* 16:9 world-aligned ground effects (rivers, waterfalls, departing sailboat, beacon beam, crystal core). */}
+                            <div
+                                data-world-effects="ground"
+                                className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
+                            >
+                                {wantsWorld && <WorldEffectsLayer layer="ground" />}
+                            </div>
+                            {/* Grounding contact shadow directly beneath the World Tree roots */}
+                            <div className="tree-shadow pointer-events-none absolute top-[53%] left-[33%] h-[13%] w-[34%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
+                            {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
+                            <img
+                                src={wantsWorld ? worldTreeImg : undefined}
+                                alt=""
+                                className="plate-tree absolute top-[3.0423%] left-[29.4643%] h-[60.4497%] w-[41.0714%]"
+                            />
+                            {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
+                            <img
+                                src={wantsWorld ? rootMistFgImg : undefined}
+                                alt=""
+                                className="root-mist-fg absolute top-[48%] left-[32%] h-[20%] w-[38%] opacity-0"
+                            />
+                            {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
+                            <div
+                                data-world-effects="foreground"
+                                className="world-effects-layer pointer-events-none absolute inset-0 opacity-0"
+                            >
+                                {wantsWorld && <WorldEffectsLayer layer="foreground" />}
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
-            <div className="parallax-front absolute -inset-6">
-                <div data-art="cover" className={`absolute inset-0 ${REVEAL[cover]}`}>
-                    <img
-                        src={canopyCutoutImg}
-                        alt=""
-                        fetchPriority="high"
-                        className="canopy-cutout absolute inset-x-0 -bottom-8 h-[52vh] min-h-[290px] w-full object-cover object-top sm:h-[56vh]"
-                    />
-                    {/* Over the treetop too, so that it lights up where the rays land. */}
-                    <div className="cover-sun absolute inset-0">
-                        <SunRays over="cover" />
+                {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
+                <div className="parallax-front absolute -inset-6">
+                    <div data-art="cover" className={`absolute inset-0 ${REVEAL[cover]}`}>
+                        <img
+                            src={canopyCutoutImg}
+                            alt=""
+                            fetchPriority="high"
+                            className="canopy-cutout absolute inset-x-0 -bottom-8 h-[calc(52vh+var(--bleed-bottom))] min-h-[calc(290px+var(--bleed-bottom))] w-full object-cover object-top sm:h-[calc(56vh+var(--bleed-bottom))]"
+                        />
+                        {/* Over the treetop too, so that it lights up where the rays land. */}
+                        <div className="cover-sun absolute inset-0">
+                            <SunRays over="cover" />
+                        </div>
+                        <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
                     </div>
-                    <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
+                    <div data-art="world" className={`absolute inset-0 ${REVEAL[world]}`}>
+                        <img
+                            src={wantsWorld ? cloudsBankImg : undefined}
+                            alt=""
+                            className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[calc(124vh+var(--bleed-top)+var(--bleed-bottom))] w-full object-cover opacity-0"
+                        />
+                        <img
+                            src={wantsWorld ? cloudsBankImg : undefined}
+                            alt=""
+                            className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[calc(124vh+var(--bleed-top)+var(--bleed-bottom))] w-full object-cover opacity-0"
+                        />
+                    </div>
                 </div>
-                <div data-art="world" className={`absolute inset-0 ${REVEAL[world]}`}>
-                    <img
-                        src={wantsWorld ? cloudsBankImg : undefined}
-                        alt=""
-                        className="cloud-dive-back absolute inset-x-0 -top-[12vh] h-[124vh] w-full object-cover opacity-0"
-                    />
-                    <img
-                        src={wantsWorld ? cloudsBankImg : undefined}
-                        alt=""
-                        className="cloud-dive-front absolute inset-x-0 -top-[6vh] h-[124vh] w-full object-cover opacity-0"
-                    />
-                </div>
+
+                {/* Subtle sky readability & root-cavern depth veil */}
+                <div className="abyss-veil pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_44%,rgba(8,24,40,0.08)_18%,rgba(5,14,24,0.72)_100%)] opacity-20" />
+
+                {/* Ambient leaves / sun motes / cyan root spores */}
+                <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
             </div>
-
-            {/* Subtle sky readability & root-cavern depth veil */}
-            <div className="abyss-veil pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_44%,rgba(8,24,40,0.08)_18%,rgba(5,14,24,0.72)_100%)] opacity-20" />
-
-            {/* Ambient leaves / sun motes / cyan root spores */}
-            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
         </div>
     );
 }

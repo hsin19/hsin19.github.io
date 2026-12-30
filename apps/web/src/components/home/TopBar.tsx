@@ -20,8 +20,8 @@ export default function TopBar() {
     }, []);
 
     return (
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
+        <header className="pointer-events-none fixed inset-x-0 top-(--top-bar-gap) z-40">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 pt-[calc(1rem-var(--top-bar-gap))] pb-4 sm:px-8 sm:pt-[calc(1.25rem-var(--top-bar-gap))] sm:pb-5">
                 <a
                     href="#top"
                     className="pointer-events-auto group inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.18em] text-white uppercase transition-opacity hover:opacity-90"
