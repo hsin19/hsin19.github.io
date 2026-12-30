@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { runEffectLoop } from "./effect-loop.ts";
+import { runEffectLoop, visibleStage } from "./effect-loop.ts";
 
 /** Pixel size of world-ground.webp; regions are in these pixels. */
 const GROUND_W = 3840;
@@ -136,21 +136,16 @@ function createDraw(
     return {
         gl,
         draw: (frame) => {
-            // Only the part inside the window: up close, most of a region is off screen.
+            // Only the part that can be seen: up close, most of a region is off screen.
             const rect = canvas.getBoundingClientRect();
+            const seen = visibleStage(canvas);
             // Two scales, because the cover stretches its canvas to the shape of the window.
             const scale = canvas.width / rect.width;
             const scaleY = canvas.height / rect.height;
-            const left = Math.max(0, Math.floor(-rect.left * scale));
-            const right = Math.min(
-                canvas.width,
-                Math.ceil((window.innerWidth - rect.left) * scale),
-            );
-            const top = Math.max(0, Math.floor(-rect.top * scaleY));
-            const bottom = Math.min(
-                canvas.height,
-                Math.ceil((window.innerHeight - rect.top) * scaleY),
-            );
+            const left = Math.max(0, Math.floor((seen.left - rect.left) * scale));
+            const right = Math.min(canvas.width, Math.ceil((seen.right - rect.left) * scale));
+            const top = Math.max(0, Math.floor((seen.top - rect.top) * scaleY));
+            const bottom = Math.min(canvas.height, Math.ceil((seen.bottom - rect.top) * scaleY));
             gl.scissor(left, canvas.height - bottom, right - left, bottom - top);
             frame(set);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

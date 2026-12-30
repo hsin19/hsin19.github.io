@@ -6,6 +6,7 @@ import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchWorldJump } from "../../lib/world-jump.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
 import ProjectDrawer, { ProjectLinkIcon } from "./ProjectDrawer.tsx";
+import SectionLabel from "./SectionLabel.tsx";
 
 export default function WorkSection() {
     const sectionRef = useRef<HTMLElement>(null);
@@ -61,13 +62,7 @@ export default function WorkSection() {
                             className="section-scrim pointer-events-none absolute -inset-x-12 -inset-y-14 -z-10 sm:-inset-x-20"
                             aria-hidden="true"
                         />
-                        <p className="hero-text-shadow inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.24em] text-white uppercase">
-                            <span
-                                className="h-[7px] w-[7px] shrink-0 rotate-45 border-[1.5px] border-sunlit bg-sunlit/30 shadow-[0_1px_6px_rgba(6,20,34,0.45)]"
-                                aria-hidden="true"
-                            />
-                            <span>Work</span>
-                        </p>
+                        <SectionLabel>Work</SectionLabel>
                         <h2 className="hero-text-shadow mt-2.5 font-display text-4xl font-semibold tracking-[0.03em] text-white sm:text-6xl">
                             {site.work.title}
                         </h2>
