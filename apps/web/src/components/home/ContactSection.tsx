@@ -113,21 +113,17 @@ export default function ContactSection() {
             <div className="footer-shade bg-gradient-to-t from-sky-deep/55 via-sky-deep/20 to-transparent pt-8">
                 <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-2.5 font-mono text-xs text-white/80 sm:px-8 sm:py-6">
                     <div className="hero-text-shadow flex items-center gap-2.5">
-                        <CrestMark className="h-4 w-4 text-white/90" decorative />
+                        <CrestMark className="h-4 w-4 text-white/90 max-sm:hidden" decorative />
                         <span>
-                            © {CURRENT_YEAR} {profile.name}
-                            <span className="max-sm:hidden">
-                                {" · "}
-                                <span lang="zh-Hant-TW">{profile.nativeName}</span>
-                            </span>
+                            <span className="max-sm:hidden">© {CURRENT_YEAR} </span>
+                            {profile.name} · <span lang="zh-Hant-TW">{profile.nativeName}</span>
                         </span>
                     </div>
                     <div className="hero-text-shadow flex items-center gap-5">
-                        {/* Full navigation, because Cloudflare Access gates /admin at the edge. Phones have little room, and the
-                            portal has it too. */}
+                        {/* Full navigation, because Cloudflare Access gates /admin at the edge. */}
                         <a
                             href="/admin"
-                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:hidden"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:py-2.5"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             <span>Admin</span>
