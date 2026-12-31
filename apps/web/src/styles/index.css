@@ -422,7 +422,7 @@
         .project-details-shade {
             --fade: 8rem;
 
-            inset: calc(var(--top) - var(--fade)) 0 0;
+            inset: calc(var(--top) - 1.25rem - var(--fade)) 0 0;
             transform-origin: bottom;
         }
 
@@ -481,10 +481,9 @@
         }
 
         .realm-shade-left,
-        .realm-shade-right,
-        .project-details-shade {
+        .realm-shade-right {
             /* How far in from the window's edge the text ends. */
-            --text: calc(var(--realm-gutter) + var(--width, var(--realm-text)));
+            --text: calc(var(--realm-gutter) + var(--realm-text));
 
             display: block;
             inset: 0;
@@ -497,23 +496,38 @@
             );
         }
 
-        .project-details-shade {
-            --width: var(--details-text);
-        }
-
-        .realm-shade-left,
-        [data-side="left"] > .project-details-shade {
+        .realm-shade-left {
             --away: right;
-
-            transform-origin: left;
         }
 
-        .realm-shade-right,
-        [data-side="right"] > .project-details-shade {
-            --text: calc(var(--realm-gutter) + var(--realm-rail) + var(--width, var(--realm-text)));
+        .realm-shade-right {
+            --text: calc(var(--realm-gutter) + var(--realm-rail) + var(--realm-text));
             --away: left;
+        }
 
-            transform-origin: right;
+        /* There is much to read here, so all of the text lies in the dark, and the fade only starts beside it. */
+        .project-details-shade {
+            --text: calc(var(--realm-gutter) + var(--details-text) + 2rem);
+            --away: right;
+            --fade: 20vw;
+
+            inset: 0;
+            transform-origin: left;
+            background: linear-gradient(
+                to var(--away),
+                rgba(6, 16, 26, 0.9),
+                rgba(6, 16, 26, 0.86) var(--text),
+                rgba(6, 16, 26, 0.58) calc(var(--text) + var(--fade) * 0.3),
+                rgba(6, 16, 26, 0.2) calc(var(--text) + var(--fade) * 0.65),
+                transparent calc(var(--text) + var(--fade))
+            );
+
+            [data-side="right"] > & {
+                --text: calc(var(--realm-gutter) + var(--realm-rail) + var(--details-text) + 2rem);
+                --away: left;
+
+                transform-origin: right;
+            }
         }
     }
 }
