@@ -88,6 +88,42 @@ test.describe("scrolling the home page with a wheel", () => {
     });
 });
 
+test.describe("reading about an experience beside the list", () => {
+    // Too low for all of the longest one.
+    test.use({ viewport: { width: 1440, height: 700 } });
+
+    test("visitor goes from one to the next, scrolls the details, and leaves them behind with the page", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await goTo(page, "path");
+        const entry = (org: string) => page.locator("#path").getByRole("button", { name: org });
+        const details = (org: string) => page.getByRole("region", { name: org });
+
+        // While it is still coming in, Playwright scrolls the page to get at it.
+        await expect(entry("Chroma ATE")).not.toHaveAttribute("style", /opacity/);
+        await entry("Chroma ATE").click();
+        await expect(details("Chroma ATE")).toBeVisible();
+        await entry("AscentisTech").click();
+        await expect(details("AscentisTech")).toBeVisible();
+        await expect(details("Chroma ATE")).toHaveCount(0);
+
+        const lastTag = details("AscentisTech").getByText("ELK", { exact: true });
+        await expect(lastTag).not.toBeInViewport();
+        await details("AscentisTech").getByText("zero rollbacks").hover();
+        await page.mouse.wheel(0, 1000);
+        await expect(lastTag).toBeInViewport({ ratio: 1 });
+        await expectParkedOn(page, "path");
+
+        await entry("AscentisTech").hover();
+        await page.mouse.wheel(0, 1000);
+        await page.waitForTimeout(1000);
+        await page.mouse.wheel(0, NOTCH_PX);
+        await expectParkedOn(page, "work-intro");
+        await expect(details("AscentisTech")).toBeHidden();
+    });
+});
+
 test.describe("scrolling the home page on a small phone", () => {
     test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 

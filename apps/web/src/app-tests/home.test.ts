@@ -24,6 +24,19 @@ describe("home page", () => {
         await app.user.keyboard("{Escape}");
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
+
+    it("opens an experience's details from the list, or lists all of it when there is little to say", async () => {
+        const app = createApp();
+        await app.open("/");
+        await app.user.click(await screen.findByRole("button", { name: /^Chroma ATE/ }));
+        const details = within(await screen.findByRole("dialog", { name: "Chroma ATE Inc." }));
+        expect(details.getByText(/BootstrapBlazor/)).toBeTruthy();
+        await app.user.click(details.getByRole("button", { name: "Close details" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        expect(screen.queryByRole("button", { name: /^Immense/ })).toBeNull();
+        expect(screen.getByText(/ERP relational schemas/)).toBeTruthy();
+    });
 });
 
 describe("admin page", () => {

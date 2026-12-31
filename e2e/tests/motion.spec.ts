@@ -76,7 +76,7 @@ test.describe("motion", () => {
 
                 await page.mouse.click(landmarkX, height / 2);
                 await expect(dialog).toHaveCount(0);
-                await expect(realm.locator("[data-project-heading]")).toHaveCSS("opacity", "1");
+                await expect(realm.locator("[data-heading]")).toHaveCSS("opacity", "1");
             }
         });
 
