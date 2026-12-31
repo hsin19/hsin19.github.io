@@ -326,6 +326,39 @@
  * it. Visitors who prefer reduced motion never get to see the world, so they keep the card of glass.
  */
 @media (prefers-reduced-motion: no-preference) {
+    /* A project's details open out of its text, so they have no panel either. Their own shade lies over the one below. */
+    .project-details {
+        background: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .project-details-shade {
+        display: block;
+        position: absolute;
+    }
+
+    .project-details-text {
+        padding-inline: 0;
+        border: 0;
+        background: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: none;
+    }
+
+    .project-details-body {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            #000 1.5rem,
+            #000 calc(100% - 3rem),
+            transparent
+        );
+    }
+
     .realm-page .realm-card {
         padding: 0;
         border-color: transparent;
@@ -352,24 +385,53 @@
             }
         }
 
+        .realm-shade-bottom,
+        .project-details-shade {
+            --fade: 16rem;
+
+            background: linear-gradient(
+                to bottom,
+                transparent,
+                rgba(6, 16, 26, 0.24) calc(var(--fade) * 0.3125),
+                rgba(6, 16, 26, 0.64) calc(var(--fade) * 0.625),
+                rgba(6, 16, 26, 0.95) var(--fade)
+            );
+        }
+
         /* WorldTreeStage.tsx counts on the lowest 12.5rem, and what lies behind the bars, being too dark to see an edge in. */
         .realm-shade-bottom {
             --text: calc(var(--bleed-bottom) + 15rem);
 
             display: block;
             inset: auto 0 0;
-            height: calc(var(--text) + 16rem);
-            background: linear-gradient(
-                to top,
-                rgba(6, 16, 26, 0.95) var(--text),
-                rgba(6, 16, 26, 0.64) calc(var(--text) + 6rem),
-                rgba(6, 16, 26, 0.24) calc(var(--text) + 11rem),
-                transparent
-            );
+            height: calc(var(--text) + var(--fade));
 
             /* Without the line that phones leave out. */
             @media (width < 40rem) {
                 --text: calc(var(--bleed-bottom) + 12.5rem);
+            }
+        }
+
+        .project-details {
+            /* Leaves a strip of the picture, for the landmark that ProjectDetails.tsx moves up into it. */
+            --top: calc(var(--bleed-top) + 22svh);
+
+            justify-content: flex-start;
+        }
+
+        .project-details-shade {
+            --fade: 8rem;
+
+            inset: calc(var(--top) - 1.25rem - var(--fade)) 0 0;
+            transform-origin: bottom;
+        }
+
+        .project-details-text {
+            max-width: 40rem;
+            padding: var(--top) 1.25rem 0;
+
+            @media (width >= 40rem) {
+                padding-inline: 2rem;
             }
         }
     }
@@ -378,6 +440,8 @@
         :root {
             /* The page is at most 80rem wide, with 2rem of padding. */
             --realm-gutter: calc(max(0px, 50vw - 40rem) + 2rem);
+            --realm-text: min(28rem, 42vw);
+            --details-text: min(34rem, 52vw);
             --realm-rail: 0px;
 
             /* Room for the links that SceneRail.tsx shows along the right edge. */
@@ -393,14 +457,33 @@
             }
 
             .realm-card {
-                max-width: min(28rem, 42vw);
+                max-width: var(--realm-text);
+            }
+        }
+
+        .project-details[data-side="left"] {
+            justify-content: flex-start;
+        }
+
+        .project-details-text {
+            width: var(--details-text);
+            margin-inline: var(--realm-gutter);
+            padding-top: calc(var(--bleed-top) + clamp(1.5rem, 11svh, 6rem));
+
+            [data-side="right"] > & {
+                margin-right: calc(var(--realm-gutter) + var(--realm-rail));
+            }
+
+            /* Its lines break where they do on the page, so nothing jumps when the details open. */
+            [data-project-heading] p {
+                max-width: var(--realm-text);
             }
         }
 
         .realm-shade-left,
         .realm-shade-right {
             /* How far in from the window's edge the text ends. */
-            --text: calc(var(--realm-gutter) + min(28rem, 42vw));
+            --text: calc(var(--realm-gutter) + var(--realm-text));
 
             display: block;
             inset: 0;
@@ -418,8 +501,33 @@
         }
 
         .realm-shade-right {
-            --text: calc(var(--realm-gutter) + var(--realm-rail) + min(28rem, 42vw));
+            --text: calc(var(--realm-gutter) + var(--realm-rail) + var(--realm-text));
             --away: left;
+        }
+
+        /* There is much to read here, so all of the text lies in the dark, and the fade only starts beside it. */
+        .project-details-shade {
+            --text: calc(var(--realm-gutter) + var(--details-text) + 2rem);
+            --away: right;
+            --fade: 20vw;
+
+            inset: 0;
+            transform-origin: left;
+            background: linear-gradient(
+                to var(--away),
+                rgba(6, 16, 26, 0.9),
+                rgba(6, 16, 26, 0.86) var(--text),
+                rgba(6, 16, 26, 0.58) calc(var(--text) + var(--fade) * 0.3),
+                rgba(6, 16, 26, 0.2) calc(var(--text) + var(--fade) * 0.65),
+                transparent calc(var(--text) + var(--fade))
+            );
+
+            [data-side="right"] > & {
+                --text: calc(var(--realm-gutter) + var(--realm-rail) + var(--details-text) + 2rem);
+                --away: left;
+
+                transform-origin: right;
+            }
         }
     }
 }

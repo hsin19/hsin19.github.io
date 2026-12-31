@@ -54,6 +54,32 @@ test.describe("motion", () => {
             expect(motion.smoothScroll).toBe(true);
         });
 
+        test("a project's details open on the side its text is on, and a click on its landmark brings the text back", async ({
+            page,
+        }) => {
+            const { width, height } = page.viewportSize()!;
+            for (const [id, landmarkX] of [
+                ["teams-gateway", width * 0.75],
+                ["finchie", width * 0.25],
+            ] as const) {
+                await page.goto(`/#realm-${id}`);
+                const realm = page.locator(`#realm-${id}`);
+                await realm.getByRole("button", { name: "Inspect" }).click();
+
+                const dialog = page.getByRole("dialog");
+                const closeButton = dialog.getByRole("button", { name: "Close details" });
+                await expect(closeButton).toHaveCSS("opacity", "1");
+                const { x } = (await closeButton.boundingBox())!;
+                expect(x < width / 2, `${id}'s landmark must stay clear`).toBe(
+                    landmarkX > width / 2,
+                );
+
+                await page.mouse.click(landmarkX, height / 2);
+                await expect(dialog).toHaveCount(0);
+                await expect(realm.locator("[data-project-heading]")).toHaveCSS("opacity", "1");
+            }
+        });
+
         test("the world animates only the scenes on screen, and none behind the cover", async ({
             page,
         }) => {
