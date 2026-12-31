@@ -1,5 +1,4 @@
 import type { FeaturedProjectMeta } from "@hsin19/content";
-import { useRef } from "react";
 import { ICONS } from "../../lib/icons.ts";
 
 interface ProjectVisualProps {
@@ -288,38 +287,9 @@ function HomelabSchematic({ tint }: { tint: string }) {
 }
 
 export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
-    const spotRef = useRef<HTMLDivElement>(null);
-
-    const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-        const spotEl = spotRef.current;
-        if (!spotEl) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / rect.width) * 100;
-        const y = ((event.clientY - rect.top) / rect.height) * 100;
-        spotEl.style.background = `radial-gradient(280px circle at ${x}% ${y}%, ${meta.tint}24, transparent 70%)`;
-        spotEl.style.opacity = "1";
-    };
-
-    const onPointerLeave = () => {
-        if (spotRef.current) spotRef.current.style.opacity = "0.45";
-    };
-
     return (
-        <div
-            onPointerMove={onPointerMove}
-            onPointerLeave={onPointerLeave}
-            className="group relative flex flex-col justify-between overflow-hidden border border-white/12 p-5 transition-colors duration-300 hover:border-white/20 sm:p-6"
-        >
-            <div
-                ref={spotRef}
-                className="pointer-events-none absolute inset-0 opacity-45 transition-opacity duration-300"
-                style={{
-                    background: `radial-gradient(280px circle at 65% 35%, ${meta.tint}24, transparent 70%)`,
-                }}
-                aria-hidden="true"
-            />
-
-            <div className="relative z-10 mb-5 flex items-center justify-between gap-3">
+        <div className="border border-white/12 p-5 sm:p-6">
+            <div className="mb-5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 items-center justify-center border border-white/12 p-2">
                         <img
@@ -342,12 +312,10 @@ export default function ProjectVisual({ name, meta }: ProjectVisualProps) {
                 />
             </div>
 
-            <div className="relative z-10">
-                {meta.visual === "finchie" && <FinchieSchematic tint={meta.tint} />}
-                {meta.visual === "homelab" && <HomelabSchematic tint={meta.tint} />}
-                {meta.visual === "show-me-way" && <ShowMeWaySchematic tint={meta.tint} />}
-                {meta.visual === "teams-gateway" && <TeamsGatewaySchematic tint={meta.tint} />}
-            </div>
+            {meta.visual === "finchie" && <FinchieSchematic tint={meta.tint} />}
+            {meta.visual === "homelab" && <HomelabSchematic tint={meta.tint} />}
+            {meta.visual === "show-me-way" && <ShowMeWaySchematic tint={meta.tint} />}
+            {meta.visual === "teams-gateway" && <TeamsGatewaySchematic tint={meta.tint} />}
         </div>
     );
 }
