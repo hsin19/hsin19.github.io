@@ -54,6 +54,46 @@ test.describe("motion", () => {
             expect(motion.smoothScroll).toBe(true);
         });
 
+        test("the button on the cover is glass from the moment it shows up until it has scrolled away", async ({
+            page,
+        }) => {
+            // Browsers blur nothing behind glass that is inside something see-through, so it has to fade by itself.
+            await page.addInitScript(() => {
+                const seen = { fading: false, blurless: false };
+                Object.assign(window, { seen });
+                const look = () => {
+                    const glass = document.querySelector("#top .world-glass-soft");
+                    const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
+                    if (glass && opacity(glass) < 1) seen.fading = true;
+                    for (let at = glass?.parentElement; at; at = at.parentElement) {
+                        if (opacity(at) < 1) seen.blurless = true;
+                    }
+                    requestAnimationFrame(look);
+                };
+                look();
+            });
+            const readSeen = () =>
+                page.evaluate(() => {
+                    const { seen } = window as unknown as { seen: Record<string, boolean> };
+                    const copy = { ...seen };
+                    seen.fading = false;
+                    return copy;
+                });
+
+            await page.goto("/");
+            const button = page.getByRole("button", { name: "Begin Journey" });
+            await expect(page.locator('.hero-stagger[style*="--arrived"]')).toHaveCount(0);
+            await expect(button).toHaveCSS("opacity", "1");
+            expect(await readSeen(), "on arrival").toEqual({ fading: true, blurless: false });
+
+            await page.evaluate(() => {
+                const cover = document.getElementById("top")!;
+                window.scrollTo(0, cover.offsetHeight - window.innerHeight);
+            });
+            await expect(button).toHaveCSS("opacity", "0");
+            expect(await readSeen(), "on leaving").toEqual({ fading: true, blurless: false });
+        });
+
         test("a project's details open on the side its text is on, and a click on its landmark brings the text back", async ({
             page,
         }) => {
@@ -198,7 +238,7 @@ test.describe("motion", () => {
             }) => {
                 await page.goto("/");
                 await expect(page.locator("html")).toHaveClass(/lenis/);
-                await expect(page.locator('.hero-stagger[style*="opacity"]')).toHaveCount(0);
+                await expect(page.locator('.hero-stagger[style*="--arrived"]')).toHaveCount(0);
                 await page.evaluate(() => document.fonts.ready);
 
                 const jump = (hash: string) =>

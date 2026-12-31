@@ -153,6 +153,20 @@
     backdrop-filter: blur(14px) saturate(130%);
 }
 
+/*
+ * The words on the cover fade in as the page opens and out as it scrolls away. HeroSection.tsx only moves these numbers,
+ * which reach whatever has .cover-fade. It can't fade the box around the button: backdrop-filter sees nothing of the page
+ * from inside something see-through, so the glass would stay clear until the fade is over, and then turn frosted at once.
+ */
+.cover-pin {
+    --arrived: 1;
+    --staying: 1;
+}
+
+.cover-fade {
+    opacity: calc(var(--arrived) * var(--staying));
+}
+
 .hero-text-shadow {
     text-shadow:
         0 4px 22px rgba(6, 20, 34, 0.36),

@@ -11,11 +11,11 @@ export default function HeroSection() {
     useMotion(sectionRef, (gsap) => {
         gsap.from(".hero-stagger", {
             y: 24,
-            opacity: 0,
+            "--arrived": 0,
             duration: 0.9,
             stagger: 0.09,
             ease: "power3.out",
-            clearProps: "transform,opacity",
+            clearProps: "transform,--arrived",
         });
 
         const pin = sectionRef.current?.querySelector(".cover-pin");
@@ -29,7 +29,7 @@ export default function HeroSection() {
                 end: "bottom bottom",
                 scrub: 0.2,
             },
-            defaults: { opacity: 0, ease: "none" },
+            defaults: { "--staying": 0, ease: "none" },
         })
             // The small lines are hard to read over leaves, so they leave before the canopy reaches them.
             .to(".cover-fine-print", { duration: 0.32 }, 0.2)
@@ -41,7 +41,7 @@ export default function HeroSection() {
             <div className="cover-pin flex min-h-[100svh] flex-col justify-between pt-8">
                 <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-between px-5 pt-10 pb-10 text-center sm:px-8 sm:pt-14 sm:pb-14">
                     <div className="cover-title">
-                        <div className="hero-stagger">
+                        <div className="hero-stagger cover-fade">
                             {/* Closer together on phones, so that it stays on one line. */}
                             <SectionLabel className="max-sm:tracking-[0.14em]">
                                 {profile.role} · {profile.location}
@@ -51,7 +51,7 @@ export default function HeroSection() {
 
                     <div className="my-auto flex flex-col items-center py-6 sm:py-8">
                         <div className="cover-title flex flex-col items-center">
-                            <div className="hero-stagger hero-storybook-depth">
+                            <div className="hero-stagger cover-fade hero-storybook-depth">
                                 <h1 className="font-display text-[clamp(2.5rem,9vw,7rem)] font-bold leading-[0.96] tracking-[0.09em] uppercase">
                                     {profile.name.split(" ").map((word, index) => (
                                         <span key={word}>
@@ -68,7 +68,7 @@ export default function HeroSection() {
 
                         <div className="cover-fine-print flex flex-col items-center">
                             <div
-                                className="hero-stagger mt-3.5 flex w-48 items-center justify-center gap-3 sm:mt-4 sm:w-64"
+                                className="hero-stagger cover-fade mt-3.5 flex w-48 items-center justify-center gap-3 sm:mt-4 sm:w-64"
                                 aria-hidden="true"
                             >
                                 <span className="h-px flex-1 bg-gradient-to-r from-transparent via-sunlit/65 to-sunlit/90" />
@@ -76,13 +76,13 @@ export default function HeroSection() {
                                 <span className="h-px flex-1 bg-gradient-to-l from-transparent via-sunlit/65 to-sunlit/90" />
                             </div>
 
-                            <p className="hero-stagger hero-sub-shadow mt-3.5 font-mono text-xs tracking-[0.26em] text-white/95 sm:text-sm">
+                            <p className="hero-stagger cover-fade hero-sub-shadow mt-3.5 font-mono text-xs tracking-[0.26em] text-white/95 sm:text-sm">
                                 <span lang="zh-Hant-TW">{profile.nativeName}</span>
                                 <span className="mx-3 text-white/45">/</span>
                                 <span className="text-white/90">{profile.romanizedName}</span>
                             </p>
 
-                            <p className="hero-stagger hero-sub-shadow mt-5 max-w-xl text-base leading-relaxed font-medium text-white/95 sm:text-lg">
+                            <p className="hero-stagger cover-fade hero-sub-shadow mt-5 max-w-xl text-base leading-relaxed font-medium text-white/95 sm:text-lg">
                                 {profile.lead}
                             </p>
                         </div>
@@ -93,7 +93,7 @@ export default function HeroSection() {
                             <button
                                 type="button"
                                 onClick={dispatchHeroDive}
-                                className="world-glass-soft group inline-flex items-center gap-2.5 rounded-full border border-white/30 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-white uppercase shadow-[0_14px_36px_rgba(4,16,28,0.4)] transition-all duration-200 hover:border-white/60 hover:bg-sky-deep/65"
+                                className="cover-fade world-glass-soft group inline-flex items-center gap-2.5 rounded-full border border-white/30 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-white uppercase shadow-[0_14px_36px_rgba(4,16,28,0.4)] transition-colors duration-200 hover:border-white/60 hover:bg-sky-deep/65"
                             >
                                 <span>Begin Journey</span>
                                 <ArrowDown
@@ -102,10 +102,9 @@ export default function HeroSection() {
                                 />
                             </button>
 
-                            <span
-                                className="animate-scroll-line block h-7 w-px bg-gradient-to-b from-white/85 to-transparent"
-                                aria-hidden="true"
-                            />
+                            <span className="cover-fade" aria-hidden="true">
+                                <span className="animate-scroll-line block h-7 w-px bg-gradient-to-b from-white/85 to-transparent" />
+                            </span>
                         </div>
                     </div>
                 </div>
