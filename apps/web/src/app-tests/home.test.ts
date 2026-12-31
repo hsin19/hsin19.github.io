@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createAdminApp } from "./admin.ts";
-import { createApp } from "./harness.tsx";
+import { createApp, json } from "./harness.tsx";
 
 describe("home page", () => {
     it("shows the admin link in the top bar only to the signed-in owner", async () => {
@@ -36,6 +36,33 @@ describe("home page", () => {
 
         expect(screen.queryByRole("button", { name: /^Immense/ })).toBeNull();
         expect(screen.getByText(/ERP relational schemas/)).toBeTruthy();
+    });
+
+    it("shows how the projects are doing, and leaves out what is not known", async () => {
+        const card = (name: string) =>
+            within(screen.getByRole("heading", { level: 3, name }).closest("article")!);
+        const app = createApp();
+        app.api("/stats.json", () =>
+            json({ appsOnline: 3, appsTotal: 4, uptimeDays: 33, finchieJobs: 1284 }),
+        );
+        await app.open("/");
+
+        expect(await screen.findByText(/3\/4 apps online · up 33d/)).toBeTruthy();
+        expect(card("Homelab").queryByText(/backup/)).toBeNull();
+        expect(card("Finchie").getByText(/1,284 jobs/)).toBeTruthy();
+        expect(card("Teams Gateway").queryByText("Live")).toBeNull();
+    });
+
+    it("says nothing about the projects' state when it can't be looked up", async () => {
+        const app = createApp();
+        const reply = vi.fn(() => new Response("<!doctype html>"));
+        app.api("/stats.json", reply);
+        await app.open("/");
+        await waitFor(() => expect(reply).toHaveBeenCalled());
+
+        expect(await screen.findByText(/No tracking/)).toBeTruthy();
+        expect(screen.queryByText("Live")).toBeNull();
+        expect(screen.queryByText(/\{|undefined|NaN/)).toBeNull();
     });
 });
 

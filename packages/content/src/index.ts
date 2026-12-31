@@ -15,6 +15,7 @@ import type {
     SiteCopy,
 } from "./types.ts";
 
+export { STAT_NAMES, type StatName, type Stats } from "./stats.ts";
 export type * from "./types.ts";
 
 export const profile: Profile = profileData;

@@ -3,10 +3,12 @@ import type { MetricCard, MetricPoint, MetricsResponse, MetricTone } from "./con
 import type { WorkerEnv } from "./env.ts";
 import {
     describePromFailure,
+    instantValue,
     isGrafanaConfigured,
     PROM_UNCONFIGURED_MESSAGE,
     type PromSeries,
     queryPrometheus,
+    toNumber,
 } from "./prometheus.ts";
 
 const HOUR = 3_600;
@@ -22,7 +24,7 @@ const DISK_PERCENT = { warn: 85, critical: 90 };
 const BACKUP_HOURS = { warn: 26, critical: 26 };
 
 // The Mac mini itself, pushed by the OpenTelemetry Collector (homelab's otelcol/).
-const HOST = 'job="macos"';
+export const HOST = 'job="macos"';
 const DATA_VOLUME = `${HOST}, mountpoint="/System/Volumes/Data"`;
 const SCOUT_COST = "scout_agent_cost_usd_total";
 
@@ -108,16 +110,6 @@ function buckets(query: string, count: number, size: number): RangeQuerySpec {
 function counterBuckets(selector: string, count: number, size: number): RangeQuerySpec {
     const window = size + SAMPLE_INTERVAL;
     return buckets(`sum(increase(${selector}[${window}s])) * ${size} / ${window}`, count, size);
-}
-
-function toNumber(raw: string | undefined): number | null {
-    if (raw === undefined) return null;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
-function instantValue(series: PromSeries | undefined): number | null {
-    return toNumber(series?.value?.[1]);
 }
 
 function toPoints(series: PromSeries | undefined): MetricPoint[] {

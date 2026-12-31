@@ -164,6 +164,27 @@ describe("content catalog integrity", () => {
         );
     });
 
+    it("rejects a project status with a number nobody looks up", () => {
+        const withStatus = (status: unknown) =>
+            validateContent(
+                createCatalog({
+                    projects: [
+                        {
+                            ...validProjects[0],
+                            featured: { ...validProjects[0]!.featured, status },
+                        },
+                    ],
+                }),
+            ).errors;
+        expect(withStatus(["{appsOnline} / {appsTotal} online", "No tracking"])).toEqual([]);
+        expect(withStatus(["{appOnline} online"])[0]).toContain(
+            'projects[0].featured.status[0] uses unknown number "{appOnline}"',
+        );
+        expect(withStatus([])).toContain(
+            "projects[0].featured.status must be a non-empty string array when provided",
+        );
+    });
+
     it("requires links on public projects while allowing linkless closed-source entries", () => {
         const closedSource = validateContent(
             createCatalog({

@@ -113,18 +113,36 @@ test.describe("home page", () => {
             contextOptions: { reducedMotion: "no-preference" },
         });
 
-        test("lands on that project's page with its actions in view and the previous project off-screen", async ({
+        test("lands on that project's page, and stays there when its numbers arrive", async ({
             page,
         }) => {
+            let sendNumbers = () => {};
+            const landed = new Promise<void>((resolve) => {
+                sendNumbers = resolve;
+            });
+            await page.route("**/stats.json", async (route) => {
+                await landed;
+                await route.fulfill({ json: { finchieJobs: 436, finchieFailures: 0 } });
+            });
             await page.goto("/#realm-finchie");
 
-            const inspect = page.locator("#realm-finchie").getByRole("button", { name: "Inspect" });
+            const finchie = page.locator("#realm-finchie");
+            const inspect = finchie.getByRole("button", { name: "Inspect" });
             const previousInspect = page
                 .locator("#realm-show-me-way")
                 .getByRole("button", { name: "Inspect" });
 
             await expect(inspect).toBeInViewport({ ratio: 1 });
             await expect(previousInspect).not.toBeInViewport();
+
+            // The text comes in with a movement of its own.
+            await expect(finchie.locator(".realm-card")).not.toHaveAttribute("style", /transform/);
+            const place = await inspect.boundingBox();
+            sendNumbers();
+            await expect(finchie.getByText("436 jobs")).toBeInViewport({ ratio: 1 });
+            // The browser would move the page along with the text to make up for the extra line, a few frames later.
+            await page.waitForTimeout(500);
+            expect(await inspect.boundingBox()).toEqual(place);
         });
     });
 

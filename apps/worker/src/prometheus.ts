@@ -66,3 +66,13 @@ export async function queryPrometheus(
 export function describePromFailure(error: unknown): string {
     return error instanceof PromError ? error.message : `Grafana request failed: ${String(error)}`;
 }
+
+export function toNumber(raw: string | undefined): number | null {
+    if (raw === undefined) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function instantValue(series: PromSeries | undefined): number | null {
+    return toNumber(series?.value?.[1]);
+}
