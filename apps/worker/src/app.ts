@@ -1,7 +1,12 @@
 import { Hono } from "hono";
 import { createCloudflareKvWorkspaceStore } from "./adapters/cloudflare-kv.ts";
 import { type VerifiedIdentity, verifyAccessRequest } from "./auth.ts";
-import type { SessionResponse, WorkspaceResponse } from "./contracts.ts";
+import {
+    isQuickLink,
+    isScratchpadNote,
+    type SessionResponse,
+    type WorkspaceResponse,
+} from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
 import { fetchGitHubOverview } from "./github.ts";
 import { fetchLogs, parseLogsQuery } from "./logs.ts";
@@ -9,8 +14,6 @@ import { fetchMetrics } from "./metrics.ts";
 import { isGrafanaConfigured } from "./prometheus.ts";
 import { fetchTelemetryOverview } from "./telemetry.ts";
 import {
-    isQuickLink,
-    isScratchpadNote,
     sanitizeQuickLink,
     sanitizeScratchpadNote,
     WorkspaceRateLimitError,
