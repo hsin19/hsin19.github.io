@@ -11,7 +11,7 @@ import {
     Terminal,
     X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { getClipboard } from "../lib/browser-apis.ts";
 import { ICONS } from "../lib/icons.ts";
 import { scrollBehavior } from "../lib/scroll-behavior.ts";
@@ -48,7 +48,6 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
     const [copied, setCopied] = useState(false);
-    const inputRef = useRef<HTMLInputElement>(null);
 
     const onAdminPage = /^\/(admin|demo)(\/|$)/.test(location.pathname);
 
@@ -205,10 +204,8 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     useEffect(() => {
         const prevOverflow = document.documentElement.style.overflow;
         document.documentElement.style.overflow = "hidden";
-        const frame = requestAnimationFrame(() => inputRef.current?.focus());
         return () => {
             document.documentElement.style.overflow = prevOverflow;
-            cancelAnimationFrame(frame);
         };
     }, []);
 
@@ -256,7 +253,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                     <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
                         <Search className="h-4 w-4 shrink-0 text-ink-3" />
                         <input
-                            ref={inputRef}
+                            autoFocus
                             type="text"
                             value={query}
                             onChange={(event) => {
