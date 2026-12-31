@@ -1,12 +1,6 @@
 import { Hono } from "hono";
-import { createCloudflareKvWorkspaceStore } from "./adapters/cloudflare-kv.ts";
 import { type VerifiedIdentity, verifyAccessRequest } from "./auth.ts";
-import {
-    isQuickLink,
-    isScratchpadNote,
-    type SessionResponse,
-    type WorkspaceResponse,
-} from "./contracts.ts";
+import type { SessionResponse } from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
 import { fetchGitHubOverview } from "./github.ts";
 import { fetchLogs, parseLogsQuery } from "./logs.ts";
@@ -14,12 +8,6 @@ import { fetchMetrics } from "./metrics.ts";
 import { isGrafanaConfigured } from "./prometheus.ts";
 import { fetchStats } from "./stats.ts";
 import { fetchTelemetryOverview } from "./telemetry.ts";
-import {
-    sanitizeQuickLink,
-    sanitizeScratchpadNote,
-    WorkspaceRateLimitError,
-    type WorkspaceStore,
-} from "./workspace.ts";
 
 const GITHUB_CACHE_TTL_SECONDS = 60;
 const METRICS_CACHE_TTL_SECONDS = 60;
@@ -40,7 +28,6 @@ export interface CreateAppOptions {
     fetchImpl?: typeof fetch;
     nowMs?: () => number;
     cache?: CacheLike;
-    workspaceStore?: WorkspaceStore;
 }
 
 function getDefaultCache(): CacheLike | null {
@@ -65,17 +52,8 @@ export function createApp(options?: CreateAppOptions) {
     const app = new Hono<{ Bindings: WorkerEnv; Variables: AppVariables }>();
     const nowMs = options?.nowMs ?? (() => Date.now());
 
-    function resolveWorkspaceStore(env: WorkerEnv): WorkspaceStore | null {
-        if (options?.workspaceStore) return options.workspaceStore;
-        if (env.ADMIN_KV) return createCloudflareKvWorkspaceStore(env.ADMIN_KV);
-        return null;
-    }
-
     // Ensure every unhandled API exception still returns JSON so clients can parse error details.
-    app.onError((error, c) => {
-        if (error instanceof WorkspaceRateLimitError) {
-            return c.json({ error: error.message }, 429, { "Cache-Control": "no-store" });
-        }
+    app.onError((_error, c) => {
         return c.json({ error: "Internal server error" }, 500, { "Cache-Control": "no-store" });
     });
 
@@ -122,7 +100,6 @@ export function createApp(options?: CreateAppOptions) {
             integrations: {
                 github: Boolean(c.env.GITHUB_TOKEN?.trim()),
                 grafana: isGrafanaConfigured(c.env),
-                workspace: resolveWorkspaceStore(c.env) !== null,
             },
             checkedAt: new Date(nowMs()).toISOString(),
         };
@@ -218,73 +195,6 @@ export function createApp(options?: CreateAppOptions) {
             nowMs: nowMs(),
         });
         return c.json(data, 200, { "Cache-Control": "no-store" });
-    });
-
-    app.get("/api/workspace", async (c) => {
-        const store = resolveWorkspaceStore(c.env);
-        if (!store) {
-            const body: WorkspaceResponse = {
-                storage: "unconfigured",
-                quickLinks: [],
-                note: { content: "", updatedAt: "" },
-            };
-            return c.json(body, 200, { "Cache-Control": "no-store" });
-        }
-
-        const data = await store.load();
-        const body: WorkspaceResponse = {
-            storage: "remote",
-            quickLinks: data.quickLinks,
-            note: data.note,
-        };
-        return c.json(body, 200, { "Cache-Control": "no-store" });
-    });
-
-    app.put("/api/workspace/links", async (c) => {
-        const store = resolveWorkspaceStore(c.env);
-        if (!store) {
-            return c.json({ error: "Remote workspace storage is not configured" }, 501, {
-                "Cache-Control": "no-store",
-            });
-        }
-        let body: unknown;
-        try {
-            body = await c.req.json();
-        } catch {
-            return c.json({ error: "Invalid JSON payload" }, 400, { "Cache-Control": "no-store" });
-        }
-        if (!Array.isArray(body) || !body.every(isQuickLink)) {
-            return c.json(
-                { error: "Expected an array of QuickLink items with http(s) URLs" },
-                400,
-                { "Cache-Control": "no-store" },
-            );
-        }
-        const sanitized = body.map(sanitizeQuickLink);
-        await store.saveLinks(sanitized);
-        return c.json({ ok: true, count: sanitized.length }, 200, { "Cache-Control": "no-store" });
-    });
-
-    app.put("/api/workspace/note", async (c) => {
-        const store = resolveWorkspaceStore(c.env);
-        if (!store) {
-            return c.json({ error: "Remote workspace storage is not configured" }, 501, {
-                "Cache-Control": "no-store",
-            });
-        }
-        let body: unknown;
-        try {
-            body = await c.req.json();
-        } catch {
-            return c.json({ error: "Invalid JSON payload" }, 400, { "Cache-Control": "no-store" });
-        }
-        if (!isScratchpadNote(body)) {
-            return c.json({ error: "Expected a ScratchpadNote object" }, 400, {
-                "Cache-Control": "no-store",
-            });
-        }
-        await store.saveNote(sanitizeScratchpadNote(body));
-        return c.json({ ok: true }, 200, { "Cache-Control": "no-store" });
     });
 
     app.all("/api/*", (c) => c.json({ error: "Not found" }, 404, { "Cache-Control": "no-store" }));

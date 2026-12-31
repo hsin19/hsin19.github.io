@@ -69,7 +69,7 @@ export function createAdminApp(integrations: Partial<SessionResponse["integratio
         json({
             email: "owner@example.com",
             authMode: "cloudflare-access",
-            integrations: { github: false, grafana: false, workspace: false, ...integrations },
+            integrations: { github: false, grafana: false, ...integrations },
             checkedAt: FETCHED_AT,
         } satisfies SessionResponse),
     );

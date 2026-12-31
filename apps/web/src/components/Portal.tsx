@@ -93,8 +93,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             group: "Navigation",
             label: onAdminPage ? "Home" : "Admin",
             detail: onAdminPage ? "/" : "/admin — Sign in via Cloudflare Access",
-            keywords:
-                "admin dashboard control room desk console login signin workspace home public",
+            keywords: "admin dashboard control room desk console login signin home public",
             badge: onAdminPage ? "PUBLIC" : "ACCESS",
             kind: "route",
             run: () => {

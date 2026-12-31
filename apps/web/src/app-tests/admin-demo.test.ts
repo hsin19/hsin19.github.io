@@ -1,12 +1,10 @@
 import { profile } from "@hsin19/content";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
-import { createAdminApp } from "./admin.ts";
-import { createApp, json } from "./harness.tsx";
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
+import { createApp } from "./harness.tsx";
 
 const openTab = async (app: ReturnType<typeof createApp>, name: string) =>
     app.user.click(await screen.findByRole("tab", { name }));
-const stored = () => Object.entries(window.localStorage);
 const logLines = async () => within(await screen.findByRole("list", { name: "Log lines" }));
 
 describe("admin demo", () => {
@@ -25,8 +23,6 @@ describe("admin demo", () => {
         await openTab(app, "Logs");
         expect((await logLines()).getAllByRole("listitem").length).toBeGreaterThan(20);
 
-        await openTab(app, "Workspace");
-        expect(await screen.findByDisplayValue(/Sample note/)).toBeTruthy();
         expect(screen.queryByText("Sign in required")).toBeNull();
     });
 
@@ -45,56 +41,6 @@ describe("admin demo", () => {
 
         await app.user.type(screen.getByRole("searchbox"), "no line says this");
         expect(await screen.findByText(/No log lines match these filters/)).toBeTruthy();
-    });
-
-    it("never touches the owner's own bookmarks and notes, which live in the same browser", async () => {
-        const app = createAdminApp();
-        await app.open("/admin");
-        await openTab(app, "Workspace");
-        fireEvent.change(await screen.findByDisplayValue(/Scratchpad/), {
-            target: { value: "My only copy" },
-        });
-        const kept = stored();
-        expect(JSON.stringify(kept)).toContain("My only copy");
-
-        await app.open("/demo");
-        await openTab(app, "Workspace");
-        for (const button of await screen.findAllByRole("button", { name: /^Remove / }))
-            await app.user.click(button);
-        fireEvent.change(await screen.findByDisplayValue(/Sample note/), {
-            target: { value: "Scribbled in the demo" },
-        });
-        expect(await screen.findByText(/^Saved /)).toBeTruthy();
-        expect(stored()).toEqual(kept);
-
-        await app.open("/admin");
-        await openTab(app, "Workspace");
-        expect(await screen.findByDisplayValue("My only copy")).toBeTruthy();
-    });
-
-    // Leaving saves what is still waiting, and nobody would see that go to the wrong place: the page is gone by then.
-    it("keeps an edit that was not saved yet to itself when the visitor leaves", async () => {
-        const app = createApp();
-        const saved = vi.fn(() => json({ ok: true }));
-        app.api("/api/workspace/note", saved);
-        app.api("/api/workspace/links", saved);
-        const homeAsked = vi.fn(() => json({ error: "Access sign-in required" }, 401));
-        await app.open("/demo");
-        await openTab(app, "Workspace");
-        fireEvent.change(await screen.findByDisplayValue(/Sample note/), {
-            target: { value: "Still waiting to be saved" },
-        });
-        expect(screen.getByText("Unsaved changes...")).toBeTruthy();
-
-        app.api("/api/session", homeAsked);
-        await app.user.click(screen.getByRole("link", { name: "Home" }));
-        // Asked by the home page, so after everything the demo did on its way out.
-        await waitFor(() => expect(homeAsked).toHaveBeenCalled());
-        expect(saved).not.toHaveBeenCalled();
-
-        window.history.back();
-        await openTab(app, "Workspace");
-        expect(await screen.findByDisplayValue("Still waiting to be saved")).toBeTruthy();
     });
 
     it("is offered on the sign-in prompt of a preview, but not on the real site", async () => {

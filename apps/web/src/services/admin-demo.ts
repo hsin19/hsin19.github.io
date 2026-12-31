@@ -6,12 +6,9 @@ import {
     type LogLevel,
     type LogRange,
     type MetricPoint,
-    type QuickLink,
-    type ScratchpadNote,
     type TelemetryServiceState,
 } from "../contracts/admin.ts";
 import type { AdminApi, ApiResult } from "./admin-api.ts";
-import type { AdminStore } from "./admin-store.ts";
 
 // What /demo shows: the admin page over made-up data, for looking at its design without signing in. Anyone can open it,
 // so nothing here may come from the real services. It covers the states that are rare in real data on purpose.
@@ -163,25 +160,7 @@ const RANGE_MS: Record<LogRange, number> = {
     "24h": DAY,
 };
 
-let quickLinks: QuickLink[] = [
-    ["Dashboards", "https://example.com/dashboards", "Infra"],
-    ["A bookmark whose name is much longer than the tile it has to fit in", "https://example.com"],
-    ["Reading list", "https://example.com/reading", "Personal"],
-].map(([label = "", href = "", group], index) => ({
-    id: `demo-${index}`,
-    label,
-    href,
-    group,
-    createdAt: ago(DAY),
-}));
-
-let note: ScratchpadNote = {
-    content:
-        "// Sample note\n- Type anything: it is gone after a reload\n- Check the backup volume\n",
-    updatedAt: ago(3 * HOUR),
-};
-
-const api: AdminApi = {
+export const adminDemo: AdminApi = {
     fetchSession: async () => {
         await wait();
         return {
@@ -189,7 +168,7 @@ const api: AdminApi = {
             session: {
                 email: "demo@example.com",
                 authMode: "cloudflare-access",
-                integrations: { github: true, grafana: true, workspace: true },
+                integrations: { github: true, grafana: true },
                 checkedAt: now(),
             },
         };
@@ -388,31 +367,4 @@ const api: AdminApi = {
                 .slice(0, LOG_ENTRY_LIMIT),
         });
     },
-
-    fetchRemoteWorkspace: () => reply({ storage: "remote", quickLinks, note }),
-    saveRemoteLinks: async (links) => {
-        await wait();
-        quickLinks = links;
-        return { ok: true };
-    },
-    saveRemoteNote: async (updated) => {
-        await wait();
-        note = updated;
-        return { ok: true };
-    },
 };
-
-/** Keeps nothing: the real store shares its browser storage with /admin, and there it can hold the only copy. */
-const store: AdminStore = {
-    mode: "local",
-    load: () =>
-        Promise.resolve({
-            mode: "local",
-            quickLinks: [],
-            note: { content: "", updatedAt: "" },
-        }),
-    saveQuickLinks: () => Promise.resolve(),
-    saveNote: () => Promise.resolve(),
-};
-
-export const adminDemo = { api, store };
