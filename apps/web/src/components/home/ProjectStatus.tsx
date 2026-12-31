@@ -19,7 +19,10 @@ export default function ProjectStatus({ parts, stats }: { parts: string[]; stats
         <p className="mt-4 font-mono text-xs leading-relaxed text-white/85">
             {live && (
                 <span className="mr-2.5 inline-flex items-center gap-1.5 tracking-[0.16em] text-signal uppercase">
-                    <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
+                    <span className="relative h-1.5 w-1.5" aria-hidden="true">
+                        <span className="absolute inset-0 rounded-full bg-signal opacity-75 [animation-duration:2.8s] animate-ping" />
+                        <span className="absolute inset-0 rounded-full bg-signal" />
+                    </span>
                     <span>Live</span>
                 </span>
             )}
