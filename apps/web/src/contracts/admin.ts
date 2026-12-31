@@ -30,6 +30,8 @@ export type {
     WorkspaceResponse,
 } from "@hsin19/worker/contracts";
 export {
+    isQuickLink,
+    isScratchpadNote,
     LOG_ENTRY_LIMIT,
     LOG_LEVELS,
     LOG_RANGES,

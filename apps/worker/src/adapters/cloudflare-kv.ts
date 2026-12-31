@@ -1,7 +1,10 @@
-import type { QuickLink, ScratchpadNote } from "../contracts.ts";
 import {
     isQuickLink,
     isScratchpadNote,
+    type QuickLink,
+    type ScratchpadNote,
+} from "../contracts.ts";
+import {
     sanitizeQuickLink,
     sanitizeScratchpadNote,
     type WorkspaceData,

@@ -69,6 +69,20 @@ describe("admin workspace kept in the browser", () => {
         await defaultLink();
         expect((await scratchpad()).value).toContain("Scratchpad");
     });
+
+    it("leaves out a kept bookmark that is not a web address", async () => {
+        window.localStorage.setItem(
+            "hsin19:admin:links:v1",
+            JSON.stringify([
+                savedLink("Kept"),
+                { ...savedLink("Unsafe"), href: "javascript:alert(1)" },
+            ]),
+        );
+        await openWorkspace(createAdminApp());
+
+        expect(await screen.findByRole("link", { name: /Kept/ })).toBeTruthy();
+        expect(screen.queryByText("Unsafe")).toBeNull();
+    });
 });
 
 describe("admin workspace kept on the server", () => {

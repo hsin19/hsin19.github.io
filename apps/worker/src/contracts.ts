@@ -145,6 +145,36 @@ export interface ScratchpadNote {
     updatedAt: string;
 }
 
+function isSafeHttpUrl(raw: string): boolean {
+    try {
+        const parsed = new URL(raw);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
+export function isQuickLink(value: unknown): value is QuickLink {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const item = value as Record<string, unknown>;
+    return (
+        typeof item.id === "string" &&
+        item.id.length > 0 &&
+        typeof item.label === "string" &&
+        item.label.length > 0 &&
+        typeof item.href === "string" &&
+        isSafeHttpUrl(item.href) &&
+        typeof item.createdAt === "string" &&
+        (item.group === undefined || typeof item.group === "string")
+    );
+}
+
+export function isScratchpadNote(value: unknown): value is ScratchpadNote {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const item = value as Record<string, unknown>;
+    return typeof item.content === "string" && typeof item.updatedAt === "string";
+}
+
 export interface WorkspaceResponse {
     storage: "remote" | "unconfigured";
     quickLinks: QuickLink[];

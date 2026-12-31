@@ -1,4 +1,11 @@
-import type { AdminSnapshot, BackendMode, QuickLink, ScratchpadNote } from "../contracts/admin.ts";
+import {
+    type AdminSnapshot,
+    type BackendMode,
+    isQuickLink,
+    isScratchpadNote,
+    type QuickLink,
+    type ScratchpadNote,
+} from "../contracts/admin.ts";
 
 export interface AdminStore {
     readonly mode: BackendMode;
@@ -33,36 +40,6 @@ const DEFAULT_NOTE: ScratchpadNote = {
     updatedAt: "",
 };
 
-function isSafeHttpUrl(raw: string): boolean {
-    try {
-        const parsed = new URL(raw);
-        return parsed.protocol === "http:" || parsed.protocol === "https:";
-    } catch {
-        return false;
-    }
-}
-
-function isValidQuickLink(value: unknown): value is QuickLink {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const item = value as Record<string, unknown>;
-    return (
-        typeof item.id === "string" &&
-        item.id.length > 0 &&
-        typeof item.label === "string" &&
-        item.label.length > 0 &&
-        typeof item.href === "string" &&
-        isSafeHttpUrl(item.href) &&
-        typeof item.createdAt === "string" &&
-        (item.group === undefined || typeof item.group === "string")
-    );
-}
-
-function isValidScratchpadNote(value: unknown): value is ScratchpadNote {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const item = value as Record<string, unknown>;
-    return typeof item.content === "string" && typeof item.updatedAt === "string";
-}
-
 function readStorage<T>(key: string, fallback: T, validate: (value: unknown) => T | null): T {
     try {
         const raw = window.localStorage.getItem(key);
@@ -90,10 +67,10 @@ export class LocalStorageAdminStore implements AdminStore {
             mode: this.mode,
             quickLinks: readStorage<QuickLink[]>(LINKS_KEY, DEFAULT_LINKS, (raw) => {
                 if (!Array.isArray(raw)) return null;
-                return raw.filter(isValidQuickLink);
+                return raw.filter(isQuickLink);
             }),
             note: readStorage<ScratchpadNote>(NOTE_KEY, DEFAULT_NOTE, (raw) =>
-                isValidScratchpadNote(raw) ? raw : null,
+                isScratchpadNote(raw) ? raw : null,
             ),
         });
     }
