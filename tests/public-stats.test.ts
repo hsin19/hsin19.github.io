@@ -101,21 +101,29 @@ describe("numbers about the projects that anyone can see", () => {
     });
 
     it("ask Grafana once for many visitors, also while it is failing", async () => {
-        for (const [replies, cacheControl] of [
-            [HEALTHY, "public, max-age=300"],
-            [{ ...HEALTHY, system_uptime_seconds: "fail" }, "public, max-age=60"],
+        for (const [replies, keptFor] of [
+            [HEALTHY, "public, s-maxage=300"],
+            [{ ...HEALTHY, system_uptime_seconds: "fail" }, "public, s-maxage=60"],
         ] as const) {
             const kept = new Map<string, Response>();
             const site = createSite(replies, {
-                match: (request) => Promise.resolve(kept.get(request.url)?.clone()),
+                // Cloudflare hands out what it kept with the zone's own time for browsers, four hours.
+                match: (request) => {
+                    const hit = kept.get(request.url)?.clone();
+                    hit?.headers.set("Cache-Control", "public, max-age=14400");
+                    return Promise.resolve(hit);
+                },
                 put: (request, response) => Promise.resolve(void kept.set(request.url, response)),
             });
             const first = await site.get();
-            expect(first.headers.get("Cache-Control")).toBe(cacheControl);
+            expect([...kept.values()][0]?.headers.get("Cache-Control")).toBe(keptFor);
             const asked = site.queries();
             const second = await site.get("/stats.json?again=1");
             expect(await second.json()).toEqual(await first.json());
             expect(site.queries()).toBe(asked);
+            // Browsers have to come back soon, or they show old numbers as live.
+            for (const res of [first, second])
+                expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
         }
     });
 
