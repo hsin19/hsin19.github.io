@@ -1,16 +1,17 @@
-import { type Project, projects, site } from "@hsin19/content";
+import { projects, site } from "@hsin19/content";
 import { ArrowRight, Compass } from "lucide-react";
 import { useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchWorldJump } from "../../lib/world-jump.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
-import ProjectDrawer, { ProjectLinkIcon } from "./ProjectDrawer.tsx";
+import ProjectDetails, { ProjectLinkIcon } from "./ProjectDetails.tsx";
+import ProjectHeading from "./ProjectHeading.tsx";
 import SectionLabel from "./SectionLabel.tsx";
 
 export default function WorkSection() {
     const sectionRef = useRef<HTMLElement>(null);
-    const [inspected, setInspected] = useState<Project | null>(null);
+    const [inspected, setInspected] = useState<number | null>(null);
 
     const featuredByVisual = new Map(
         projects.flatMap((project) =>
@@ -126,28 +127,19 @@ export default function WorkSection() {
                             }`}
                         >
                             <div className="realm-card world-glass w-full max-w-md rounded-2xl border border-white/20 p-6 sm:p-8">
-                                <div className="flex items-center justify-between gap-3">
-                                    <div className="flex items-center gap-2.5 font-mono text-xs tracking-[0.16em] text-sunlit uppercase">
-                                        <span>{String(index + 1).padStart(2, "0")}</span>
-                                        <span className="text-white/25">/</span>
-                                        <span>{project.category}</span>
-                                    </div>
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-sky-deep/70 p-2">
-                                        <img
-                                            src={ICONS[featuredMeta.icon]}
-                                            alt=""
-                                            className="h-full w-full object-contain"
-                                        />
-                                    </span>
-                                </div>
-
-                                <h3 className="mt-4 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-4xl">
-                                    {project.name}
-                                </h3>
-
-                                <p className="mt-2.5 text-sm leading-relaxed text-white/85 sm:text-[15px]">
-                                    {project.kicker}
-                                </p>
+                                <ProjectHeading
+                                    project={project}
+                                    number={index + 1}
+                                    corner={
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-sky-deep/70 p-2">
+                                            <img
+                                                src={ICONS[featuredMeta.icon]}
+                                                alt=""
+                                                className="h-full w-full object-contain"
+                                            />
+                                        </span>
+                                    }
+                                />
 
                                 {/* Phones show more of the landmark instead. Inspect lists all of it. */}
                                 <p className="mt-4 font-mono text-xs leading-relaxed tracking-[0.08em] text-white/75 uppercase max-sm:portrait:hidden">
@@ -157,7 +149,7 @@ export default function WorkSection() {
                                 <div className="mt-6 flex flex-wrap items-center gap-2.5">
                                     <button
                                         type="button"
-                                        onClick={() => setInspected(project)}
+                                        onClick={() => setInspected(index)}
                                         className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/92 px-4 py-2 font-mono text-xs font-medium tracking-[0.08em] text-sky-deep uppercase transition-colors hover:bg-white"
                                     >
                                         <span>Inspect</span>
@@ -237,7 +229,15 @@ export default function WorkSection() {
                 </div>
             )}
 
-            <ProjectDrawer project={inspected} onClose={() => setInspected(null)} />
+            {inspected !== null && featured[inspected] && (
+                <ProjectDetails
+                    project={featured[inspected].project}
+                    meta={featured[inspected].featuredMeta}
+                    number={inspected + 1}
+                    side={featured[inspected].landmark.cardSide}
+                    onClose={() => setInspected(null)}
+                />
+            )}
         </section>
     );
 }
