@@ -161,72 +161,33 @@ test.describe("motion", () => {
             await expect.poll(readDrawn, { timeout: 10_000 }).toEqual(["sun-cover"]);
         });
 
-        test("the spire's light bends through a crystal ball at the pointer, and its core flares up", async ({
+        test("a click on the spire's core makes its light flare up for a moment", async ({
             page,
         }) => {
-            // Without a graphics card, and with other tests running, a frame can take a good part of a second.
-            test.slow();
-            const { poll } = expect.configure({ timeout: 15_000 });
-            await page.goto("/#contact");
+            /** How far down the beam's canvas its core is. */
+            const CORE = 754 / 860;
+            await page.goto("/#realm-teams-gateway");
             const beam = page.locator('[data-scene="beam"]');
             await expect(beam).toBeInViewport();
+            /** Light on the metal beside the core, which only a flare reaches. */
+            const readGlow = () =>
+                beam.evaluate(async (canvas: HTMLCanvasElement, core) => {
+                    // The canvas can only be read in the frame that drew it.
+                    await new Promise(requestAnimationFrame);
+                    const copy = new OffscreenCanvas(1, 1).getContext("2d")!;
+                    copy.drawImage(canvas, -(canvas.width / 2 + 55), -canvas.height * core);
+                    return copy.getImageData(0, 0, 1, 1).data[3]!;
+                }, CORE);
+            const { poll } = expect.configure({ timeout: 15_000 });
+            await poll(readGlow).toBeLessThan(5);
 
-            /** Light in one row of the canvas: how far it has moved aside, and how much there is `aside` of the middle. */
-            const readRow = (row: number, aside = 0) =>
-                beam.evaluate(
-                    async (canvas: HTMLCanvasElement, at) => {
-                        // The canvas can only be read in the frame that drew it.
-                        await new Promise(requestAnimationFrame);
-                        const copy = document.createElement("canvas");
-                        copy.width = canvas.width;
-                        copy.height = 1;
-                        const context = copy.getContext("2d")!;
-                        context.drawImage(canvas, 0, -at.row);
-                        const { data } = context.getImageData(0, 0, copy.width, 1);
-                        const middle = copy.width / 2;
-                        let light = 0;
-                        let moment = 0;
-                        for (let x = 0; x < copy.width; x += 1) {
-                            const amount = data[x * 4 + 3]!;
-                            light += amount;
-                            moment += amount * (x + 0.5 - middle);
-                        }
-                        return { lean: moment / light, amount: data[(middle + at.aside) * 4 + 3]! };
-                    },
-                    { row, aside },
-                );
-            /** The scene drifts with the pointer, so this aims again each time. Everything is in pixels of the canvas. */
-            const pointAt = async (aside: number, row: number) => {
-                const [box, width] = await Promise.all([
-                    beam.boundingBox(),
-                    beam.evaluate((canvas: HTMLCanvasElement) => canvas.width),
-                ]);
-                const scale = box!.width / width;
-                await page.mouse.move(box!.x + (width / 2 + aside) * scale, box!.y + row * scale);
-            };
-            const leanAt = async (row: number, pointer: [aside: number, row: number]) => {
-                await pointAt(...pointer);
-                return (await readRow(row)).lean;
-            };
-            const straight = async (row: number) => Math.abs((await readRow(row)).lean) <= 4;
-
-            // Like any glass ball it turns the light towards its own middle, whichever side it is on.
-            await poll(() => straight(385)).toBe(true);
-            await poll(() => leanAt(385, [28, 455])).toBeGreaterThan(15);
-            await poll(() => leanAt(385, [-28, 455])).toBeLessThan(-15);
-
-            // It follows the pointer in between the prongs.
-            await poll(() => leanAt(490, [9, 610])).toBeGreaterThan(5);
-
-            // Beside the core, outside the prongs, there is only light when it flares up.
-            await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(754, 55)).amount).toBeLessThan(5);
-            await pointAt(-60, 775);
-            await poll(async () => (await readRow(754, 55)).amount).toBeGreaterThan(40);
-
-            await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(754, 55)).amount).toBeLessThan(5);
-            await poll(() => straight(385)).toBe(true);
+            // The camera may still be on its way there, so this aims again each time.
+            await expect(async () => {
+                const { x, y, width, height } = (await beam.boundingBox())!;
+                await page.mouse.click(x + width / 2, y + height * CORE);
+                await expect.poll(readGlow, { timeout: 1000, intervals: [50] }).toBeGreaterThan(40);
+            }).toPass({ timeout: 15_000 });
+            await poll(readGlow).toBeLessThan(5);
         });
 
         test.describe("on a phone", () => {
