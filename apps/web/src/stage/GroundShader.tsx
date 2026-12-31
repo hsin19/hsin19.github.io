@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { runEffectLoop, visibleStage } from "./effect-loop.ts";
 
-/** Pixel size of world-ground.avif; regions are in these pixels. */
+/** Reference pixel grid for regions (world-ground.avif may be larger and is scaled automatically). */
 const GROUND_W = 3840;
 const GROUND_H = 2160;
 
@@ -71,18 +71,26 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
     return promise;
 }
 
-/** Cuts a region out of a picture that covers the whole ground at `scale` times its size. */
+/** Cuts a region out of a picture that covers the whole ground, scaling automatically to its pixel dimensions. */
 export async function loadGroundCrop(
     src: string,
     { x, y, w, h }: GroundRegion,
-    scale = 1,
 ): Promise<ImageBitmap> {
     const image = await loadImage(src);
-    return createImageBitmap(image, x * scale, y * scale, w * scale, h * scale, {
-        // Keeps the file's own numbers, for maps as well as for colours that have to match the painting.
-        premultiplyAlpha: "none",
-        colorSpaceConversion: "none",
-    });
+    const sx = image.naturalWidth / GROUND_W;
+    const sy = image.naturalHeight / GROUND_H;
+    return createImageBitmap(
+        image,
+        Math.round(x * sx),
+        Math.round(y * sy),
+        Math.round(w * sx),
+        Math.round(h * sy),
+        {
+            // Keeps the file's own numbers, for maps as well as for colours that have to match the painting.
+            premultiplyAlpha: "none",
+            colorSpaceConversion: "none",
+        },
+    );
 }
 
 /** Uploads everything once and returns the per-frame draw and context handle, or null when WebGL can't run it. */
