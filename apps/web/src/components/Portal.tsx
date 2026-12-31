@@ -239,7 +239,6 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     return (
         <div className="past-bars relative z-50">
             <div
-                data-lenis-prevent
                 className="fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) flex items-start justify-center overscroll-contain bg-black/72 px-4 pt-[calc(12svh+var(--bleed-top))] backdrop-blur-md"
                 role="dialog"
                 aria-modal="true"

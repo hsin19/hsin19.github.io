@@ -7,7 +7,6 @@ import worldGroundBlurImg from "../assets/world-ground-blur.avif";
 import worldGroundImg from "../assets/world-ground.avif";
 import worldTreeImg from "../assets/world-tree.avif";
 import { useMotion } from "../lib/use-motion.ts";
-import { WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import SunRays from "./SunRays.tsx";
 import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
 import WorldEffectsLayer, { loadEffectPictures } from "./WorldEffectsLayer.tsx";
@@ -413,7 +412,7 @@ export default function WorldTreeStage() {
                 addLeg(liftTl, { ...WORLD_OTHER, abyss: 0.28 }, "power2.inOut");
             }
 
-            // Act 4: Dramatic full-world panorama pull-back reveal synced with the #contact page flip.
+            // Act 4: Dramatic full-world panorama pull-back reveal while #contact scrolls in.
             const revealTl = gsap.timeline({
                 scrollTrigger: {
                     trigger: contactEl,
@@ -429,143 +428,7 @@ export default function WorldTreeStage() {
             });
             addLeg(revealTl, { ...WORLD_HORIZON, abyss: 0.14 }, "power2.out");
 
-            // Direct-line camera flight when jumping straight to a project/page without killing ScrollTriggers.
-            let activeJumpTl: gsap.core.Timeline | null = null;
-            const onWorldJump = (event: Event) => {
-                const detail = (event as CustomEvent<WorldJumpDetail>).detail;
-                const cameraEl = stageRef.current?.querySelector<HTMLElement>(".world-camera");
-                const groundEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground");
-                const effectsEls =
-                    stageRef.current?.querySelectorAll<HTMLElement>(".world-effects-layer");
-                const blurEl = stageRef.current?.querySelector<HTMLElement>(".plate-ground-blur");
-                const shadowEl = stageRef.current?.querySelector<HTMLElement>(".tree-shadow");
-                const mistEl = stageRef.current?.querySelector<HTMLElement>(".root-mist-fg");
-                const abyssEl = stageRef.current?.querySelector<HTMLElement>(".abyss-veil");
-                if (!cameraEl || !groundEl || !blurEl || !shadowEl || !mistEl || !abyssEl) return;
-
-                activeJumpTl?.kill();
-
-                const fromCamera = {
-                    xPercent: Number(gsap.getProperty(cameraEl, "xPercent")),
-                    yPercent: Number(gsap.getProperty(cameraEl, "yPercent")),
-                    scale: Number(gsap.getProperty(cameraEl, "scale")),
-                };
-                const fromGround = Number(gsap.getProperty(groundEl, "opacity"));
-                const fromBlur = Number(gsap.getProperty(blurEl, "opacity"));
-                const fromShadow = Number(gsap.getProperty(shadowEl, "opacity"));
-                const fromMist = Number(gsap.getProperty(mistEl, "opacity"));
-                const fromAbyss = Number(gsap.getProperty(abyssEl, "opacity"));
-
-                const targetEl = document.getElementById(detail.targetId);
-                const realmId = targetEl?.dataset.realm;
-                const landmark = REALM_LANDMARKS.find((item) => item.id === realmId);
-
-                let toCamera = WORLD_HORIZON;
-                let toAbyss = 0.14;
-                let toAbyssParticles = 0;
-
-                if (landmark) {
-                    toCamera = cameraOffsets(landmark, isUpright, stageAspect, shaded);
-                    toAbyss = landmark.abyssOpacity;
-                    toAbyssParticles = landmark.id === "homelab" ? 1 : 0;
-                } else if (detail.targetId === "work-other") {
-                    toCamera = WORLD_OTHER;
-                    toAbyss = 0.28;
-                } else if (detail.targetId === "work-intro") {
-                    toCamera = worldBase;
-                    toAbyss = 0.14;
-                }
-
-                // Microtask runs right after HomePage's immediate scroll + ScrollTrigger sync, before paint.
-                // Crucially uses overwrite: false so none of the ScrollTrigger scrub tweens are killed.
-                queueMicrotask(() => {
-                    const tl = gsap.timeline({
-                        onComplete: () => {
-                            activeJumpTl = null;
-                        },
-                    });
-                    tl.fromTo(
-                        cameraEl,
-                        fromCamera,
-                        { ...toCamera, duration: 0.82, ease: "power3.inOut", overwrite: false },
-                        0,
-                    );
-                    if (fromGround < 0.99) {
-                        tl.fromTo(
-                            groundEl,
-                            { opacity: fromGround },
-                            { opacity: 1, duration: 0.55, ease: "power2.out", overwrite: false },
-                            0,
-                        );
-                        if (effectsEls && effectsEls.length > 0) {
-                            tl.to(
-                                effectsEls,
-                                {
-                                    opacity: 1,
-                                    duration: 0.55,
-                                    ease: "power2.out",
-                                    overwrite: false,
-                                },
-                                0,
-                            );
-                        }
-                    }
-                    if (fromBlur > 0.01) {
-                        tl.fromTo(
-                            blurEl,
-                            { opacity: fromBlur },
-                            { opacity: 0, duration: 0.55, ease: "power2.out", overwrite: false },
-                            0,
-                        );
-                    }
-                    if (fromShadow < 0.43) {
-                        tl.fromTo(
-                            shadowEl,
-                            { opacity: fromShadow },
-                            { opacity: 0.44, duration: 0.55, ease: "power2.out", overwrite: false },
-                            0,
-                        );
-                    }
-                    if (fromMist < 0.61) {
-                        tl.fromTo(
-                            mistEl,
-                            { opacity: fromMist },
-                            { opacity: 0.62, duration: 0.55, ease: "power2.out", overwrite: false },
-                            0,
-                        );
-                    }
-                    tl.fromTo(
-                        abyssEl,
-                        { opacity: fromAbyss },
-                        { opacity: toAbyss, duration: 0.72, ease: "power2.out", overwrite: false },
-                        0,
-                    );
-                    abyssRef.current = toAbyssParticles;
-
-                    const targetCard = targetEl?.querySelector<HTMLElement>(".realm-card");
-                    if (targetCard) {
-                        tl.fromTo(
-                            targetCard,
-                            { opacity: 0, y: 18 },
-                            {
-                                opacity: 1,
-                                y: 0,
-                                duration: 0.5,
-                                ease: "power3.out",
-                                clearProps: "transform,opacity",
-                                overwrite: false,
-                            },
-                            0.24,
-                        );
-                    }
-                    activeJumpTl = tl;
-                });
-            };
-            window.addEventListener(WORLD_JUMP_EVENT, onWorldJump);
-
             return () => {
-                activeJumpTl?.kill();
-                window.removeEventListener(WORLD_JUMP_EVENT, onWorldJump);
                 if (onPointerMove) window.removeEventListener("pointermove", onPointerMove);
             };
         },

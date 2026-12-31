@@ -3,7 +3,6 @@ import { ArrowRight, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { useMotion } from "../../lib/use-motion.ts";
-import { dispatchWorldJump } from "../../lib/world-jump.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
 import ProjectDetails, { ProjectLinkIcon } from "./ProjectDetails.tsx";
@@ -60,9 +59,9 @@ export default function WorkSection() {
         }
     });
 
-    const jumpToElement = (elementId: string) => {
-        dispatchWorldJump(elementId);
-    };
+    // Skips the pages in between: the camera follows from wherever it is, and flies there directly.
+    const jumpTo = (id: string) =>
+        document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
 
     return (
         <section id="work" ref={sectionRef} className="relative">
@@ -95,7 +94,7 @@ export default function WorkSection() {
                                 <button
                                     key={project.id}
                                     type="button"
-                                    onClick={() => jumpToElement(`realm-${project.id}`)}
+                                    onClick={() => jumpTo(`realm-${project.id}`)}
                                     className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
                                 >
                                     {project.name}
@@ -104,7 +103,7 @@ export default function WorkSection() {
                             {archive.length > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => jumpToElement("work-other")}
+                                    onClick={() => jumpTo("work-other")}
                                     className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
                                 >
                                     Other
@@ -115,7 +114,7 @@ export default function WorkSection() {
                 </div>
             </div>
 
-            {/* Each featured project occupies one full-viewport page flip over its ground landmark. */}
+            {/* Each featured project fills the screen once, over its ground landmark. */}
             <div>
                 {featured.map(({ project, featuredMeta, landmark }, index) => (
                     <article

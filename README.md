@@ -12,7 +12,7 @@ Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19
 | [`apps/resume/`](apps/resume/)                       | `@hsin19/resume` — PDF resume typeset with Typst from `packages/content`, published at `/eric-yeh-resume.pdf`                                                      |
 | [`apps/pages-redirect/`](apps/pages-redirect/)       | Static HTML redirect published to GitHub Pages (`hsin19.github.io` → `hsin19.com`)                                                                                 |
 | [`tests/`](tests/)                                   | Vitest checks of what is not the page: content catalog, PDF resume, Worker API and auth, repository hygiene                                                        |
-| [`apps/web/src/app-tests/`](apps/web/src/app-tests/) | Vitest tests of the whole app in happy-dom over a fake network: admin page, portal, home, scrolling rules                                                          |
+| [`apps/web/src/app-tests/`](apps/web/src/app-tests/) | Vitest tests of the whole app in happy-dom over a fake network: admin page, portal, home                                                                           |
 | [`e2e/`](e2e/)                                       | Playwright tests of the main scenarios that need a real browser and the built site                                                                                 |
 | [`.github/workflows/`](.github/workflows/README.md)  | CI checks, PR previews, PR review & Dependabot automerge, Cloudflare Workers deploy, and GitHub Pages redirect deploy                                              |
 

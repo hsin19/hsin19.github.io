@@ -96,10 +96,7 @@ export function ExperiencePanel({
                             entry={entry}
                             closeButton={<CloseButton onClick={onClose} />}
                         />
-                        <div
-                            data-own-scroll
-                            className="details-body min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pt-6 pb-[calc(2.5rem+var(--bleed-bottom))]"
-                        >
+                        <div className="details-body min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pt-6 pb-[calc(2.5rem+var(--bleed-bottom))]">
                             <EntryBody entry={entry} />
                         </div>
                     </section>

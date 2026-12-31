@@ -40,19 +40,7 @@ export default defineConfig({
         rules: {
             ...lint.rules,
             "react/rules-of-hooks": "error",
-            "no-restricted-imports": [
-                "error",
-                {
-                    paths: [
-                        noManualMemoImport,
-                        {
-                            name: "lenis",
-                            message:
-                                "Keep Lenis scoped to apps/web/src/pages/HomePage.tsx so smooth scrolling stays disabled on /admin.",
-                        },
-                    ],
-                },
-            ],
+            "no-restricted-imports": ["error", { paths: [noManualMemoImport] }],
             "no-restricted-properties": ["error", ...noManualMemoProperty, ...noModuleMocks],
             "no-restricted-globals": [
                 "error",
@@ -76,13 +64,7 @@ export default defineConfig({
         overrides: [
             ...lint.overrides,
             {
-                files: ["apps/web/src/pages/HomePage.tsx"],
-                rules: {
-                    "no-restricted-imports": ["error", { paths: [noManualMemoImport] }],
-                },
-            },
-            {
-                // useMotion() itself, and the loop that keeps Lenis and ScrollTrigger in step.
+                // useMotion() itself, and the page that has ScrollTrigger measure again once the fonts are there.
                 files: ["apps/web/src/lib/use-motion.ts", "apps/web/src/pages/HomePage.tsx"],
                 rules: { "site/no-raw-gsap": ["error", "exempt"] },
             },

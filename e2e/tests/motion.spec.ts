@@ -7,7 +7,6 @@ async function readMotion(page: Page) {
     return page.evaluate(() => ({
         cssAnimations: document.getAnimations().length,
         gsapTweens: document.querySelectorAll('[style*="transform"]').length,
-        smoothScroll: document.documentElement.classList.contains("lenis"),
     }));
 }
 
@@ -18,7 +17,6 @@ test.describe("motion", () => {
         expect(await readMotion(page)).toEqual({
             cssAnimations: 0,
             gsapTweens: 0,
-            smoothScroll: false,
         });
 
         await page.keyboard.press("Control+k");
@@ -51,7 +49,6 @@ test.describe("motion", () => {
             const motion = await readMotion(page);
             expect(motion.cssAnimations).toBeGreaterThan(0);
             expect(motion.gsapTweens).toBeGreaterThan(0);
-            expect(motion.smoothScroll).toBe(true);
         });
 
         test("the button on the cover is glass from the moment it shows up until it has scrolled away", async ({
@@ -92,6 +89,41 @@ test.describe("motion", () => {
             });
             await expect(button).toHaveCSS("opacity", "0");
             expect(await readSeen(), "on leaving").toEqual({ fading: true, blurless: false });
+        });
+
+        test.describe("reading about an experience beside the list", () => {
+            // Too low for all of the longest one.
+            test.use({ viewport: { width: 1440, height: 700 } });
+
+            test("visitor goes from one to the next, scrolls the details, and leaves them behind with the page", async ({
+                page,
+            }) => {
+                await page.goto("/#path");
+                const entry = (org: string) =>
+                    page.locator("#path").getByRole("button", { name: org });
+                const details = (org: string) => page.getByRole("region", { name: org });
+                const listTop = async () => (await page.locator("#path").boundingBox())!.y;
+
+                // While it is still coming in, Playwright scrolls the page to get at it.
+                await expect(entry("Chroma ATE")).not.toHaveAttribute("style", /opacity/);
+                await entry("Chroma ATE").click();
+                await expect(details("Chroma ATE")).toBeVisible();
+                await entry("AscentisTech").click();
+                await expect(details("AscentisTech")).toBeVisible();
+                await expect(details("Chroma ATE")).toHaveCount(0);
+
+                const before = await listTop();
+                const lastTag = details("AscentisTech").getByText("ELK", { exact: true });
+                await expect(lastTag).not.toBeInViewport();
+                await details("AscentisTech").getByText("zero rollbacks").hover();
+                await page.mouse.wheel(0, 1000);
+                await expect(lastTag).toBeInViewport({ ratio: 1 });
+                expect(await listTop(), "the list stays where it is").toBe(before);
+
+                await entry("AscentisTech").hover();
+                await page.mouse.wheel(0, 2000);
+                await expect(details("AscentisTech")).toBeHidden();
+            });
         });
 
         test("a project's details open on the side its text is on, and a click on its landmark brings the text back", async ({
@@ -198,7 +230,7 @@ test.describe("motion", () => {
                 page,
             }) => {
                 await page.goto("/");
-                await expect(page.locator("html")).toHaveClass(/lenis/);
+                await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
                 await expect(page.locator('.hero-stagger[style*="--arrived"]')).toHaveCount(0);
                 await page.evaluate(() => document.fonts.ready);
 
