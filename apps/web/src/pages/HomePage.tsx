@@ -7,6 +7,7 @@ import SceneRail from "../components/home/SceneRail.tsx";
 import TopBar from "../components/home/TopBar.tsx";
 import WorkSection from "../components/home/WorkSection.tsx";
 import { getFonts } from "../lib/browser-apis.ts";
+import { startPageTurns } from "../lib/page-turns.ts";
 import WorldTreeStage from "../stage/WorldTreeStage.tsx";
 
 export default function HomePage() {
@@ -26,6 +27,11 @@ export default function HomePage() {
             root.toggleAttribute("data-past-cover", false);
             root.toggleAttribute("data-sky", false);
         };
+    }, []);
+
+    useEffect(() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        return startPageTurns();
     }, []);
 
     useEffect(() => {

@@ -30,7 +30,7 @@ export default defineConfig({
                             name: "vendor-react",
                             test: /node_modules\/(react|react-dom|scheduler)\//,
                         },
-                        { name: "vendor-motion", test: /node_modules\/(gsap|@gsap)\// },
+                        { name: "vendor-motion", test: /node_modules\/(gsap|@gsap|lenis)\// },
                         { name: "vendor-router", test: /node_modules\/@tanstack\// },
                     ],
                 },

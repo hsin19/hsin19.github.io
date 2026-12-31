@@ -1,0 +1,179 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Needs a real browser: layout and scrolling. Scrolling only differs from the browser's own for visitors who accept motion.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+const NOTCH_PX = 100;
+
+async function openHome(page: Page) {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/lenis/);
+    // Entrance animations hold this inline until they finish.
+    await expect(page.locator('.hero-stagger[style*="--arrived"]')).toHaveCount(0);
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(width / 2, height / 2);
+}
+
+/**
+ * Swipes over a trackpad: steps that grow, and then the ever smaller ones that it goes on sending for a second or so.
+ * Like a browser, it hands over all the steps since the last frame as one event with the time of the newest.
+ */
+async function swipe(page: Page, direction: 1 | -1 = 1) {
+    await page.evaluate(async (sign) => {
+        const steps = [1, 4, 10, 20, 34, 50, 64, 73, 76, 73];
+        for (let step = 68; step > 1; step *= 0.95) steps.push(step);
+        const start = performance.now();
+        for (let sent = 0; sent < steps.length;) {
+            await new Promise(requestAnimationFrame);
+            const due = steps.slice(sent, Math.floor((performance.now() - start) / 16) + 1);
+            if (due.length === 0) continue;
+            sent += due.length;
+            const deltaY = sign * due.reduce((sum, step) => sum + step, 0);
+            const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+            Object.defineProperty(event, "timeStamp", { value: start + sent * 16 });
+            document.elementFromPoint(innerWidth / 2, innerHeight / 2)!.dispatchEvent(event);
+        }
+    }, direction);
+}
+
+/** The page has come to rest with this section's top edge at the top of the screen. */
+async function expectParkedOn(page: Page, id: string) {
+    await expect(async () => {
+        const top = () =>
+            page.evaluate((i) => document.getElementById(i)!.getBoundingClientRect().top, id);
+        const before = await top();
+        await page.waitForTimeout(250);
+        expect(await top()).toBe(before);
+        expect(Math.abs(before), `#${id} should be at the top of the screen`).toBeLessThan(3);
+    }).toPass({ timeout: 6000 });
+}
+
+async function goTo(page: Page, id: string) {
+    await expect(async () => {
+        await page.evaluate((i) => {
+            const { top } = document.getElementById(i)!.getBoundingClientRect();
+            window.scrollTo(0, top + window.scrollY);
+        }, id);
+        // An earlier scroll that is still easing out pulls the page back.
+        await page.waitForTimeout(400);
+        const top = await page.evaluate(
+            (i) => document.getElementById(i)!.getBoundingClientRect().top,
+            id,
+        );
+        expect(Math.abs(top)).toBeLessThan(3);
+    }).toPass({ timeout: 6000 });
+}
+
+/** Drags one finger up the screen (down for a negative distance) without a flick at the end. */
+async function dragFinger(page: Page, distance: number) {
+    const session = await page.context().newCDPSession(page);
+    const { width, height } = page.viewportSize()!;
+    const x = width / 2;
+    const startY = height / 2 + distance / 2;
+    const steps = 20;
+    await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y: startY }],
+    });
+    for (let i = 1; i <= steps; i += 1) {
+        await session.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x, y: startY - (distance * i) / steps }],
+        });
+        await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(120);
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await session.detach();
+}
+
+test.describe("scrolling the home page on a desktop", () => {
+    test("one push turns one page, through the clouds and back", async ({ page }) => {
+        await openHome(page);
+        await page.mouse.wheel(0, NOTCH_PX);
+        await expectParkedOn(page, "path");
+        await page.mouse.wheel(0, -NOTCH_PX);
+        await expectParkedOn(page, "top");
+        await page.keyboard.press("Space");
+        await expectParkedOn(page, "path");
+    });
+
+    test("what a trackpad sends after a swipe neither turns a second page nor skips the end of a tall one", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await swipe(page);
+        await expectParkedOn(page, "path");
+
+        await swipe(page);
+        await page.waitForTimeout(500);
+        const { y, height } = (await page.locator("#path").boundingBox())!;
+        expect(Math.abs(y + height - page.viewportSize()!.height)).toBeLessThan(3);
+
+        await swipe(page);
+        await expectParkedOn(page, "work-intro");
+        await swipe(page, -1);
+        await page.waitForTimeout(500);
+        expect((await page.locator("#path").boundingBox())!.y).toBeLessThan(-100);
+    });
+});
+
+test.describe("reading about an experience beside the list", () => {
+    // Too low for all of the longest one.
+    test.use({ viewport: { width: 1440, height: 700 } });
+
+    test("visitor goes from one to the next, scrolls the details, and leaves them behind with the page", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await goTo(page, "path");
+        const entry = (org: string) => page.locator("#path").getByRole("button", { name: org });
+        const details = (org: string) => page.getByRole("region", { name: org });
+
+        // While it is still coming in, Playwright scrolls the page to get at it.
+        await expect(entry("Chroma ATE")).not.toHaveAttribute("style", /opacity/);
+        await entry("Chroma ATE").click();
+        await expect(details("Chroma ATE")).toBeVisible();
+        await entry("AscentisTech").click();
+        await expect(details("AscentisTech")).toBeVisible();
+        await expect(details("Chroma ATE")).toHaveCount(0);
+
+        const lastTag = details("AscentisTech").getByText("ELK", { exact: true });
+        await expect(lastTag).not.toBeInViewport();
+        await details("AscentisTech").getByText("zero rollbacks").hover();
+        await page.mouse.wheel(0, 1000);
+        await expect(lastTag).toBeInViewport({ ratio: 1 });
+        await expectParkedOn(page, "path");
+
+        await entry("AscentisTech").hover();
+        await page.mouse.wheel(0, 1000);
+        await page.waitForTimeout(1000);
+        await page.mouse.wheel(0, NOTCH_PX);
+        await expectParkedOn(page, "work-intro");
+        await expect(details("AscentisTech")).toBeHidden();
+    });
+});
+
+test.describe("scrolling the home page on a small phone", () => {
+    test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+
+    test("visitor drags the cover open, and can read a page taller than the screen", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await dragFinger(page, 25);
+        await expectParkedOn(page, "top");
+        await dragFinger(page, 320);
+        await expectParkedOn(page, "path");
+
+        await goTo(page, "work-other");
+        const lastProject = page.locator("#work-other li").last();
+        await expect(lastProject).not.toBeInViewport({ ratio: 1 });
+        await dragFinger(page, 420);
+        await page.waitForTimeout(1500);
+        await expect(lastProject).toBeInViewport({ ratio: 1 });
+
+        await dragFinger(page, 200);
+        await expectParkedOn(page, "contact");
+    });
+});
