@@ -21,7 +21,7 @@ import LogsPanel from "../components/admin/LogsPanel.tsx";
 import MetricsPanel from "../components/admin/MetricsPanel.tsx";
 import ServiceStrip from "../components/admin/ServiceStrip.tsx";
 import LiveClock from "../components/LiveClock.tsx";
-import { usePortal } from "../components/portal-context.tsx";
+import { useOpenPortal } from "../components/portal-context.tsx";
 import SealMark from "../components/SealMark.tsx";
 import { type AdminApi, adminApi } from "../services/admin-api.ts";
 
@@ -40,7 +40,7 @@ interface AdminPageProps {
 }
 
 export default function AdminPage({ demo }: AdminPageProps) {
-    const { openPortal } = usePortal();
+    const openPortal = useOpenPortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
     const selectedService = services.find((service) => service.id === selectedServiceId) ?? null;

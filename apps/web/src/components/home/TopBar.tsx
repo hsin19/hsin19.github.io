@@ -3,10 +3,10 @@ import { Command } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchSession } from "../../services/admin-api.ts";
 import CrestMark from "../CrestMark.tsx";
-import { usePortal } from "../portal-context.tsx";
+import { useOpenPortal } from "../portal-context.tsx";
 
 export default function TopBar() {
-    const { openPortal } = usePortal();
+    const openPortal = useOpenPortal();
     const [signedIn, setSignedIn] = useState(false);
 
     useEffect(() => {
