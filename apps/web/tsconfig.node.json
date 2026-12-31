@@ -18,12 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": [
-    "cloudflare.config.ts",
-    "vite.config.ts",
-    "vitest.config.ts",
-    "vite-plugin-cover-preload.ts",
-    "vite-plugin-icons.ts",
-    "vite-plugin-resume.ts"
-  ]
+  "include": ["cloudflare.config.ts", "vite.config.ts", "vitest.config.ts", "vite-plugin-resume.ts"]
 }
