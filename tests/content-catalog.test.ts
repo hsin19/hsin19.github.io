@@ -9,7 +9,6 @@ interface FixtureFiles {
     projects?: unknown;
     experience?: unknown;
     services?: unknown;
-    serviceScopes?: unknown;
     icons?: string[];
 }
 
@@ -85,12 +84,6 @@ const validServices = [
     },
 ];
 
-const validServiceScopes = {
-    homelab: { state: "standby", label: "HOMELAB · TUNNEL" },
-    edge: { state: "ready", label: "CF EDGE" },
-    public: { state: "ready", label: "PUBLIC" },
-};
-
 const createdDirs: string[] = [];
 
 function createCatalog(overrides: FixtureFiles = {}) {
@@ -113,10 +106,6 @@ function createCatalog(overrides: FixtureFiles = {}) {
     writeFileSync(
         join(dataDir, "services.json"),
         JSON.stringify(overrides.services ?? validServices),
-    );
-    writeFileSync(
-        join(dataDir, "service-scopes.json"),
-        JSON.stringify(overrides.serviceScopes ?? validServiceScopes),
     );
 
     for (const icon of overrides.icons ?? ["seal", "demo"]) {
@@ -228,7 +217,7 @@ describe("content catalog integrity", () => {
         );
     });
 
-    it("rejects unknown service deployment scopes, duplicate or unsafe probe jobs, and invalid service scopes metadata", () => {
+    it("rejects unknown service deployment scopes, and duplicate or unsafe probe jobs", () => {
         const result = validateContent(
             createCatalog({
                 services: [
@@ -272,10 +261,6 @@ describe("content catalog integrity", () => {
                         logServices: "rest",
                     },
                 ],
-                serviceScopes: {
-                    ...validServiceScopes,
-                    homelab: { state: "unknown", label: "" },
-                },
             }),
         );
         expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
@@ -306,9 +291,5 @@ describe("content catalog integrity", () => {
             result.errors.filter((error) => error.startsWith("services[8].logServices")),
         ).toEqual([]);
         expect(result.errors).toContain('services[9].logServices "rest" overlaps "rest"');
-        expect(result.errors).toContain(
-            'service-scopes.homelab.state must be "standby" or "ready"',
-        );
-        expect(result.errors).toContain("service-scopes.homelab.label must be a non-empty string");
     });
 });

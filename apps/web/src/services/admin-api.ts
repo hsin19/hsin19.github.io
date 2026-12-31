@@ -5,7 +5,7 @@ import type {
     MetricsResponse,
     SessionResponse,
     TelemetryOverviewResponse,
-} from "../contracts/admin.ts";
+} from "@hsin19/worker/contracts";
 
 export type SessionProbeResult =
     | { kind: "authenticated"; session: SessionResponse }

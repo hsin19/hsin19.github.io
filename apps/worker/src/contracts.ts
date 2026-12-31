@@ -1,5 +1,3 @@
-import type { ServiceScope } from "@hsin19/content";
-
 export type AuthMode = "cloudflare-access" | "dev-bypass";
 
 export interface IntegrationStatus {
@@ -62,30 +60,13 @@ export interface GitHubOverviewResponse {
     issues: GitHubIssue[];
 }
 
-export type TelemetryServiceState =
-    | "online"
-    | "degraded"
-    | "down"
-    | "no-data"
-    | "standby"
-    | "ready";
-
-export interface TelemetryServiceSummary {
-    id: string;
-    name: string;
-    note: string;
-    href?: string;
-    scope: ServiceScope;
-    state: TelemetryServiceState;
-    label: string;
-    uptime24h?: number;
-}
+export type ServiceState = "online" | "degraded" | "down" | "no-data";
 
 export interface TelemetryOverviewResponse {
     status: "ok" | "unconfigured" | "error";
-    fetchedAt: string;
     message?: string;
-    services: TelemetryServiceSummary[];
+    /** By id in services.json. Services that nothing checks are left out. */
+    states: Partial<Record<string, ServiceState>>;
 }
 
 export type MetricUnit = "percent" | "hours-ago" | "usd" | "count";

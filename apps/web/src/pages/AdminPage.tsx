@@ -1,4 +1,9 @@
 import { profile, services } from "@hsin19/content";
+import type {
+    GitHubOverviewResponse,
+    SessionResponse,
+    TelemetryOverviewResponse,
+} from "@hsin19/worker/contracts";
 import { Link } from "@tanstack/react-router";
 import {
     Activity,
@@ -18,14 +23,7 @@ import ServiceStrip from "../components/admin/ServiceStrip.tsx";
 import LiveClock from "../components/LiveClock.tsx";
 import { usePortal } from "../components/portal-context.tsx";
 import SealMark from "../components/SealMark.tsx";
-import type {
-    GitHubOverviewResponse,
-    ServiceHealth,
-    SessionResponse,
-    TelemetryOverviewResponse,
-} from "../contracts/admin.ts";
 import { type AdminApi, adminApi } from "../services/admin-api.ts";
-import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
     { id: "metrics", label: "Metrics", icon: Activity },
@@ -54,13 +52,11 @@ export default function AdminPage({ demo }: AdminPageProps) {
     const [githubError, setGithubError] = useState<string | null>(null);
     const [telemetry, setTelemetry] = useState<TelemetryOverviewResponse | null>(null);
     const [telemetryError, setTelemetryError] = useState<string | null>(null);
-    const [localHealth, setLocalHealth] = useState<Record<string, ServiceHealth>>({});
     const [cloudLoading, setCloudLoading] = useState(false);
     const [refreshCount, setRefreshCount] = useState(0);
 
     const api = demo ?? adminApi;
     const apiRef = useRef(api);
-    const mountedRef = useRef(true);
     const refreshIdRef = useRef(0);
 
     const requireSignIn = (reason: string) => {
@@ -70,7 +66,7 @@ export default function AdminPage({ demo }: AdminPageProps) {
 
     const loadCloudData = async (forceRefresh: boolean) => {
         const requestId = ++refreshIdRef.current;
-        const isStale = () => !mountedRef.current || refreshIdRef.current !== requestId;
+        const isStale = () => refreshIdRef.current !== requestId;
         const loadGitHub = async () => {
             const res = await apiRef.current.fetchGitHubOverview(forceRefresh);
             if (isStale()) return;
@@ -122,57 +118,38 @@ export default function AdminPage({ demo }: AdminPageProps) {
     };
 
     useEffect(() => {
-        mountedRef.current = true;
         let active = true;
 
         const bootstrap = async () => {
-            const [staticHealth, sessionResult] = await Promise.all([
-                healthProbe.checkAll(services),
-                apiRef.current.fetchSession(),
-            ]);
+            const result = await apiRef.current.fetchSession();
             if (!active) return;
-
-            setLocalHealth(staticHealth);
-
-            if (sessionResult.kind === "unauthenticated") {
-                setAuthState("unauthenticated");
-                setAuthReason(sessionResult.reason);
+            if (result.kind === "unauthenticated") {
+                requireSignIn(result.reason);
                 return;
             }
-
-            if (sessionResult.kind === "offline") {
+            if (result.kind === "offline") {
                 setAuthState("offline");
                 return;
             }
 
             // Loading starts in the same batch as authenticated, so that no panel flashes the wrong state.
-            setSession(sessionResult.session);
+            setSession(result.session);
             setCloudLoading(true);
             setAuthState("authenticated");
-
             await loadCloudData(false);
         };
 
         void bootstrap();
         return () => {
             active = false;
-            mountedRef.current = false;
+            // Answers still on their way belong to a page that is gone.
+            refreshIdRef.current += 1;
         };
     }, []);
 
-    const handleRefresh = async () => {
-        if (authState === "loading" || cloudLoading) return;
-        if (authState === "authenticated") {
-            setRefreshCount((count) => count + 1);
-            await loadCloudData(true);
-            return;
-        }
-        setCloudLoading(true);
-        const results = await healthProbe.checkAll(services);
-        if (mountedRef.current) {
-            setLocalHealth(results);
-            setCloudLoading(false);
-        }
+    const handleRefresh = () => {
+        setRefreshCount((count) => count + 1);
+        void loadCloudData(true);
     };
 
     const panelSession =
@@ -229,8 +206,8 @@ export default function AdminPage({ demo }: AdminPageProps) {
                         {authState !== "unauthenticated" && (
                             <button
                                 type="button"
-                                disabled={authState === "loading" || cloudLoading}
-                                onClick={() => void handleRefresh()}
+                                disabled={authState !== "authenticated" || cloudLoading}
+                                onClick={handleRefresh}
                                 aria-label="Refresh data"
                                 className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                             >
@@ -331,7 +308,6 @@ export default function AdminPage({ demo }: AdminPageProps) {
 
                         <ServiceStrip
                             telemetry={telemetry}
-                            localHealth={localHealth}
                             error={
                                 telemetryError ??
                                 (telemetry?.status === "error"

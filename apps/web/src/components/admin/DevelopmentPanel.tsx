@@ -1,4 +1,5 @@
 import type { ServiceItem } from "@hsin19/content";
+import type { CheckState, GitHubOverviewResponse } from "@hsin19/worker/contracts";
 import {
     AlertTriangle,
     ArrowUpRight,
@@ -8,7 +9,6 @@ import {
     Lock,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { CheckState, GitHubOverviewResponse } from "../../contracts/admin.ts";
 import { GitHubIcon } from "../BrandIcons.tsx";
 
 interface DevelopmentPanelProps {

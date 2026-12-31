@@ -85,13 +85,6 @@ export interface ExperienceEntry {
 
 export type ServiceScope = "public" | "edge" | "homelab";
 
-export interface ServiceScopeMeta {
-    state: "standby" | "ready";
-    label: string;
-}
-
-export type ServiceScopeMap = Record<ServiceScope, ServiceScopeMeta>;
-
 export interface SiteCopy {
     experience: { title: string; intro: string };
     work: { title: string; intro: string };

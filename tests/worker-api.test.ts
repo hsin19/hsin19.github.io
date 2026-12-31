@@ -469,20 +469,17 @@ describe("worker admin API", () => {
 
         const body = (await res.json()) as TelemetryOverviewResponse;
         expect(body.status).toBe("ok");
-        expect(body.services.find((s) => s.id === "finchie")?.state).toBe("degraded");
-        expect(body.services.find((s) => s.id === "teams-gateway")?.state).toBe("down");
-        expect(body.services.find((s) => s.id === "homelab")?.state).toBe("online");
-        expect(
-            body.services.find((s) => s.id === "scout")?.state,
-            "scout stopped pushing metrics",
-        ).toBe("no-data");
+        expect(body.states.finchie).toBe("degraded");
+        expect(body.states["teams-gateway"]).toBe("down");
+        expect(body.states.homelab).toBe("online");
+        expect(body.states.scout, "scout stopped pushing metrics").toBe("no-data");
 
         returnNoSamples = true;
         const silentRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
         const silent = (await silentRes.json()) as TelemetryOverviewResponse;
         expect(silent.status).toBe("ok");
         expect(
-            silent.services.find((s) => s.id === "finchie")?.state,
+            silent.states.finchie,
             "a probed service without samples must not look healthy",
         ).toBe("no-data");
 
@@ -664,14 +661,15 @@ describe("worker admin API", () => {
             );
             const body = (await res.json()) as TelemetryOverviewResponse;
             expect(body.status).toBe("unconfigured");
-            return body.services.find((s) => s.id === id)?.state;
+            return body.states[id];
         };
 
         expect(await stateOf("hop")).toBe("online");
         expect(await stateOf("show-me-way")).toBe("online");
-        expect(await stateOf("finchie"), "probed services are not requested directly").toBe(
-            "standby",
-        );
+        expect(
+            await stateOf("finchie"),
+            "probed services are not requested directly",
+        ).toBeUndefined();
         expect(requested.every((url) => /^https:\/\/(hop|trip)\.hsin19\.com\//.test(url))).toBe(
             true,
         );
@@ -818,7 +816,6 @@ describe("worker admin API", () => {
         const telRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
         const tel = (await telRes.json()) as TelemetryOverviewResponse;
         expect(tel.status).toBe("unconfigured");
-        expect(tel.services.length).toBeGreaterThan(0);
     });
 
     it("queries Loki logs by service and level with escaped LogQL, merges streams newest-first, and counts levels without the level filter", async () => {

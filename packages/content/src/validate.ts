@@ -313,31 +313,10 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
     }
 
-    function validateServiceScopes(): void {
-        const raw = readJson("service-scopes.json");
-        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-            errors.push("service-scopes.json must be an object");
-            return;
-        }
-        const map = raw as Record<string, unknown>;
-        for (const scope of ["public", "edge", "homelab"]) {
-            const entry = map[scope] as Record<string, unknown> | undefined;
-            if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-                errors.push(`service-scopes.${scope} must be an object`);
-                continue;
-            }
-            if (entry.state !== "standby" && entry.state !== "ready") {
-                errors.push(`service-scopes.${scope}.state must be "standby" or "ready"`);
-            }
-            assertNonEmptyString(entry.label, `service-scopes.${scope}.label`);
-        }
-    }
-
     assertIcon("seal", "core.seal");
     validateProfile();
     validateProjects();
     validateExperience();
-    validateServiceScopes();
     validateServices();
 
     return { errors, warnings };

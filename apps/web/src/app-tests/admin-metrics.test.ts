@@ -1,6 +1,6 @@
+import type { MetricCard } from "@hsin19/worker/contracts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import type { MetricCard } from "../contracts/admin.ts";
 import { createAdminApp, FETCHED_AT, metrics } from "./admin.ts";
 import { json } from "./harness.tsx";
 

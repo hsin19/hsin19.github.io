@@ -1,46 +1,37 @@
 import { services } from "@hsin19/content";
-import type {
-    ServiceHealth,
-    TelemetryOverviewResponse,
-    TelemetryServiceState,
-} from "../../contracts/admin.ts";
+import type { ServiceState, TelemetryOverviewResponse } from "@hsin19/worker/contracts";
 import { ICONS } from "../../lib/icons.ts";
 
 interface ServiceStripProps {
     telemetry: TelemetryOverviewResponse | null;
-    localHealth: Record<string, ServiceHealth>;
     /** Why live status is missing; without it a failed check would look like services that are simply not probed. */
     error: string | null;
     selectedId: string | null;
     onSelect: (id: string | null) => void;
 }
 
-// Only measured states get a color; anything else is a static scope label, not a health claim.
-const STATE_DOT: Partial<Record<TelemetryServiceState | ServiceHealth["state"], string>> = {
-    online: "bg-signal",
-    degraded: "bg-amber-400",
-    "no-data": "bg-amber-400",
-    down: "bg-seal",
-    unreachable: "bg-seal",
+const STATE: Record<ServiceState, { dot: string; label: string }> = {
+    online: { dot: "bg-signal", label: "ONLINE" },
+    degraded: { dot: "bg-amber-400", label: "DEGRADED" },
+    "no-data": { dot: "bg-amber-400", label: "NO DATA" },
+    down: { dot: "bg-seal", label: "DOWN" },
 };
 
 export default function ServiceStrip({
     telemetry,
-    localHealth,
     error,
     selectedId,
     onSelect,
 }: ServiceStripProps) {
-    const telemetryById = new Map((telemetry?.services ?? []).map((item) => [item.id, item]));
-
     return (
         <section aria-label="Services">
             <ul className="flex snap-x gap-3 overflow-x-auto">
                 {services.map((service) => {
-                    const remote = telemetryById.get(service.id);
-                    const fallback = localHealth[service.id];
-                    const state = remote?.state ?? fallback?.state ?? "ready";
-                    const label = remote?.label ?? fallback?.label ?? service.scope;
+                    const state = telemetry?.states[service.id];
+                    // Where a service runs is not a health claim, so that gets no color.
+                    const { dot, label } = state
+                        ? STATE[state]
+                        : { dot: "bg-white/25", label: service.scope.toUpperCase() };
                     const selected = selectedId === service.id;
 
                     return (
@@ -74,7 +65,7 @@ export default function ServiceStrip({
                                 </span>
                                 <span className="sr-only">{label}</span>
                                 <span
-                                    className={`absolute top-2 right-2 h-2 w-2 rounded-full ${STATE_DOT[state] ?? "bg-white/25"}`}
+                                    className={`absolute top-2 right-2 h-2 w-2 rounded-full ${dot}`}
                                     aria-hidden="true"
                                 />
                             </button>

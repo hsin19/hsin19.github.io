@@ -1,14 +1,7 @@
+import type { GitHubOverviewResponse } from "@hsin19/worker/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import type { GitHubOverviewResponse } from "../contracts/admin.ts";
-import {
-    createAdminApp,
-    FETCHED_AT,
-    FINCHIE_ONLINE,
-    gate,
-    githubOverview,
-    serviceStatus,
-} from "./admin.ts";
+import { createAdminApp, FETCHED_AT, gate, githubOverview, serviceStatus } from "./admin.ts";
 import { type App, json } from "./harness.tsx";
 
 const openDevelopment = async (app: App) => {
@@ -130,7 +123,7 @@ describe("admin development tab", () => {
             return json({ error: "Upstream GitHub gateway failed" }, 502);
         });
         app.api("/api/telemetry/overview", () =>
-            json(serviceStatus({ status: "ok", services: [FINCHIE_ONLINE] })),
+            json(serviceStatus({ status: "ok", states: { finchie: "online" } })),
         );
         await openDevelopment(app);
         expect(screen.getByText(/Loading GitHub repositories/)).toBeTruthy();
@@ -151,8 +144,8 @@ describe("admin service strip", () => {
     it("says where each service runs when their status is unknown, and never links away", async () => {
         await createAdminApp().open("/admin");
         await screen.findByRole("region", { name: "Services" });
-        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("CF EDGE"));
-        expect(serviceTile("Finchie").textContent).toContain("HOMELAB · TUNNEL");
+        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("EDGE"));
+        expect(serviceTile("Finchie").textContent).toContain("HOMELAB");
         expect(services().queryAllByRole("link")).toHaveLength(0);
     });
 

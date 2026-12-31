@@ -6,8 +6,8 @@ import {
     type LogLevel,
     type LogRange,
     type MetricPoint,
-    type TelemetryServiceState,
-} from "../contracts/admin.ts";
+    type ServiceState,
+} from "@hsin19/worker/contracts";
 import type { AdminApi, ApiResult } from "./admin-api.ts";
 
 // What /demo shows: the admin page over made-up data, for looking at its design without signing in. Anyone can open it,
@@ -32,12 +32,7 @@ async function reply<T>(data: T): Promise<ApiResult<T>> {
     return { kind: "ok", data };
 }
 
-const STATES: { state: TelemetryServiceState; label: string }[] = [
-    { state: "online", label: "ONLINE" },
-    { state: "degraded", label: "DEGRADED" },
-    { state: "down", label: "DOWN" },
-    { state: "no-data", label: "NO DATA" },
-];
+const STATES: ServiceState[] = ["online", "degraded", "down", "no-data"];
 
 /** Points that end at `openedAt`, swinging around `middle`. */
 function wave(count: number, step: number, middle: number, swing: number): MetricPoint[] {
@@ -220,15 +215,9 @@ export const adminDemo: AdminApi = {
     fetchTelemetryOverview: () =>
         reply({
             status: "ok",
-            fetchedAt: now(),
-            services: services.map(({ id, name, note: about, href, scope }, index) => ({
-                id,
-                name,
-                note: about,
-                href,
-                scope,
-                ...(STATES[index % STATES.length] as (typeof STATES)[number]),
-            })),
+            states: Object.fromEntries(
+                services.map(({ id }, index) => [id, STATES[index % STATES.length]]),
+            ),
         }),
 
     fetchMetrics: () =>

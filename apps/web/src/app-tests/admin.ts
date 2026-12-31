@@ -4,7 +4,7 @@ import type {
     MetricsResponse,
     SessionResponse,
     TelemetryOverviewResponse,
-} from "../contracts/admin.ts";
+} from "@hsin19/worker/contracts";
 import { type App, createApp, json } from "./harness.tsx";
 
 // Typed against the Worker contract, so a contract change breaks these at typecheck instead of drifting.
@@ -31,7 +31,7 @@ export function githubOverview(
 export function serviceStatus(
     overrides: Partial<TelemetryOverviewResponse> = {},
 ): TelemetryOverviewResponse {
-    return { status: "unconfigured", fetchedAt: FETCHED_AT, services: [], ...overrides };
+    return { status: "unconfigured", states: {}, ...overrides };
 }
 
 export function metrics(overrides: Partial<MetricsResponse> = {}): MetricsResponse {
@@ -51,15 +51,6 @@ export function logs(overrides: Partial<LogsResponse> = {}): LogsResponse {
         ...overrides,
     };
 }
-
-export const FINCHIE_ONLINE: TelemetryOverviewResponse["services"][number] = {
-    id: "finchie",
-    name: "Finchie",
-    note: "",
-    scope: "homelab",
-    state: "online",
-    label: "ONLINE",
-};
 
 /** The app for a signed-in owner whose integrations answer, but have nothing configured behind them. */
 export function createAdminApp(integrations: Partial<SessionResponse["integrations"]> = {}): App {

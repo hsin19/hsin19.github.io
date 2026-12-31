@@ -161,10 +161,7 @@ export function createApp(options?: CreateAppOptions) {
     });
 
     app.get("/api/telemetry/overview", async (c) => {
-        const data = await fetchTelemetryOverview(c.env, {
-            fetchImpl: options?.fetchImpl,
-            nowMs: nowMs(),
-        });
+        const data = await fetchTelemetryOverview(c.env, { fetchImpl: options?.fetchImpl });
         return c.json(data, 200, { "Cache-Control": "no-store" });
     });
 
