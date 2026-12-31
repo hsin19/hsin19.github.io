@@ -141,8 +141,7 @@ function createNoise(): Promise<ImageBitmap> {
 
 const TEXTURES: readonly ShaderTexture[] = [
     { name: "art", load: (region) => loadGroundCrop(worldGroundImg, region) },
-    // Covers the same picture as the ground art at half the size.
-    { name: "waterMap", load: (region) => loadGroundCrop(waterMapImg, region, 0.5) },
+    { name: "waterMap", load: (region) => loadGroundCrop(waterMapImg, region) },
     { name: "noise", load: createNoise, repeat: true },
 ];
 
