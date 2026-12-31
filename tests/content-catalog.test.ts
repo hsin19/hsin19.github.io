@@ -164,6 +164,30 @@ describe("content catalog integrity", () => {
         );
     });
 
+    it("rejects a project status that is not live, or has a number nobody looks up", () => {
+        const withStatus = (status: unknown) =>
+            validateContent(
+                createCatalog({
+                    projects: [
+                        {
+                            ...validProjects[0],
+                            featured: { ...validProjects[0]!.featured, status },
+                        },
+                    ],
+                }),
+            ).errors;
+        expect(withStatus(["{appsOnline}/{appsTotal} online", "up {uptimeDays}d"])).toEqual([]);
+        expect(withStatus(["{appOnline} online"])[0]).toContain(
+            'projects[0].featured.status[0] uses unknown number "{appOnline}"',
+        );
+        expect(withStatus(["No tracking"])[0]).toContain(
+            "projects[0].featured.status[0] needs a {number}",
+        );
+        expect(withStatus([])).toContain(
+            "projects[0].featured.status must be a non-empty string array when provided",
+        );
+    });
+
     it("requires links on public projects while allowing linkless closed-source entries", () => {
         const closedSource = validateContent(
             createCatalog({

@@ -1,17 +1,24 @@
-import { projects, site } from "@hsin19/content";
+import { projects, type Stats, site } from "@hsin19/content";
 import { ArrowRight, Compass } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { useMotion } from "../../lib/use-motion.ts";
 import { dispatchWorldJump } from "../../lib/world-jump.ts";
+import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
 import ProjectDetails, { ProjectLinkIcon } from "./ProjectDetails.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
+import ProjectStatus from "./ProjectStatus.tsx";
 import SectionLabel from "./SectionLabel.tsx";
 
 export default function WorkSection() {
     const sectionRef = useRef<HTMLElement>(null);
     const [inspected, setInspected] = useState<number | null>(null);
+    const [stats, setStats] = useState<Stats | null>(null);
+
+    useEffect(() => {
+        void fetchStats().then(setStats);
+    }, []);
 
     const featuredByVisual = new Map(
         projects.flatMap((project) =>
@@ -171,6 +178,10 @@ export default function WorkSection() {
                                         </a>
                                     )}
                                 </div>
+
+                                {featuredMeta.status && (
+                                    <ProjectStatus parts={featuredMeta.status} stats={stats} />
+                                )}
                             </div>
                         </div>
                     </article>

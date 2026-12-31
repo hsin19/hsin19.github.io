@@ -2,11 +2,12 @@ import { createApp } from "./app.ts";
 import type { WorkerEnv } from "./env.ts";
 
 const app = createApp();
+const PUBLIC_PATHS = ["/healthz", "/stats.json"];
 
 export default {
     async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
         const url = new URL(request.url);
-        if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") {
+        if (url.pathname.startsWith("/api/") || PUBLIC_PATHS.includes(url.pathname)) {
             return app.fetch(request, env, ctx);
         }
         // Existing files are served without the Worker, so anything below matched none.

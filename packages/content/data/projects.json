@@ -21,7 +21,8 @@
       "icon": "finchie",
       "tint": "#ffb020",
       "visual": "finchie",
-      "proves": ["Data integrity", "Full-stack system design", "Architecture discipline"]
+      "proves": ["Data integrity", "Full-stack system design", "Architecture discipline"],
+      "status": ["{finchieJobs} jobs/week", "{finchieFailures} failed attempts"]
     },
     "resume": true
   },
@@ -48,7 +49,8 @@
       "icon": "teams-gateway",
       "tint": "#6e70c4",
       "visual": "teams-gateway",
-      "proves": ["API & event design", "Test architecture", ".NET depth"]
+      "proves": ["API & event design", "Test architecture", ".NET depth"],
+      "status": ["{teamsPushSeconds}s median latency", "{teamsMessages} messages/week"]
     },
     "resume": true
   },
@@ -78,7 +80,12 @@
       "icon": "homelab",
       "tint": "#2dd4bf",
       "visual": "homelab",
-      "proves": ["GitOps & SRE in practice", "Zero-trust networking", "Secrets & DR"]
+      "proves": ["GitOps & SRE in practice", "Zero-trust networking", "Secrets & DR"],
+      "status": [
+        "{appsOnline}/{appsTotal} apps online",
+        "backup {backupHours}h ago",
+        "up {uptimeDays}d"
+      ]
     },
     "resume": true
   },

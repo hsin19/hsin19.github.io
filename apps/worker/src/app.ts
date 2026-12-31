@@ -12,6 +12,7 @@ import { fetchGitHubOverview } from "./github.ts";
 import { fetchLogs, parseLogsQuery } from "./logs.ts";
 import { fetchMetrics } from "./metrics.ts";
 import { isGrafanaConfigured } from "./prometheus.ts";
+import { fetchStats } from "./stats.ts";
 import { fetchTelemetryOverview } from "./telemetry.ts";
 import {
     sanitizeQuickLink,
@@ -22,6 +23,9 @@ import {
 
 const GITHUB_CACHE_TTL_SECONDS = 60;
 const METRICS_CACHE_TTL_SECONDS = 60;
+const STATS_CACHE_TTL_SECONDS = 300;
+/** Short, but not zero: anyone can ask, and Grafana should not get every one of those requests while it is failing. */
+const INCOMPLETE_STATS_CACHE_TTL_SECONDS = 60;
 
 interface AppVariables {
     identity: VerifiedIdentity;
@@ -78,6 +82,23 @@ export function createApp(options?: CreateAppOptions) {
     // Public liveness probe outside /api/* so Cloudflare Access can gate 100% of /api/* cleanly.
     app.get("/healthz", (c) => {
         return c.json({ ok: true, service: "hsin19" }, 200, { "Cache-Control": "no-store" });
+    });
+
+    // For the visitors of the home page, so it is outside /api/* like /healthz.
+    app.get("/stats.json", async (c) => {
+        const edgeCache = options?.cache ?? getDefaultCache();
+        const cacheKey = new Request("https://cache.internal/stats.json");
+        const hit = await edgeCache?.match(cacheKey).catch(() => undefined);
+        if (hit) return new Response(hit.body, hit);
+
+        const { stats, complete } = await fetchStats(c.env, {
+            fetchImpl: options?.fetchImpl,
+            nowMs: nowMs(),
+        });
+        const maxAge = complete ? STATS_CACHE_TTL_SECONDS : INCOMPLETE_STATS_CACHE_TTL_SECONDS;
+        const response = c.json(stats, 200, { "Cache-Control": `public, max-age=${maxAge}` });
+        if (edgeCache) scheduleBackground(c, edgeCache.put(cacheKey, response.clone()));
+        return response;
     });
 
     // Every /api/* route requires a verified Cloudflare Access JWT.

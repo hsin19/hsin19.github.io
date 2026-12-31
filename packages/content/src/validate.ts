@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { STAT_NAMES } from "./stats.ts";
 
 const defaultRootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -107,6 +108,28 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
     }
 
+    function validateStatus(status: unknown, label: string): void {
+        if (!Array.isArray(status) || status.length === 0) {
+            errors.push(`${label} must be a non-empty string array when provided`);
+            return;
+        }
+        for (const [i, part] of status.entries()) {
+            if (!assertNonEmptyString(part, `${label}[${i}]`)) continue;
+            if (!part.includes("{")) {
+                errors.push(
+                    `${label}[${i}] needs a {number}: the line is marked as live, so fixed text belongs in the kicker or highlights`,
+                );
+            }
+            for (const [placeholder, name] of part.matchAll(/\{(.*?)\}/g)) {
+                if (!STAT_NAMES.some((known) => known === name)) {
+                    errors.push(
+                        `${label}[${i}] uses unknown number "${placeholder}"; stats.ts has ${STAT_NAMES.join(", ")}`,
+                    );
+                }
+            }
+        }
+    }
+
     function validateProjects(): void {
         const raw = readJson("projects.json");
         if (!Array.isArray(raw) || raw.length === 0) {
@@ -164,6 +187,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
                         assertNonEmptyString(item, `${label}.featured.proves[${j}]`);
                     }
                 }
+                if (f?.status !== undefined) validateStatus(f.status, `${label}.featured.status`);
             }
         }
     }

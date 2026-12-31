@@ -1,6 +1,6 @@
 import { bindings, defineConfig } from "cf/config";
 
-// Single Worker serves both the SPA static assets and /api/* + /healthz on one origin.
+// Single Worker serves the SPA static assets, /api/*, /healthz and /stats.json on one origin.
 export default defineConfig(({ mode, isPreview }) => ({
     worker: {
         name: "hsin19",
@@ -14,7 +14,7 @@ export default defineConfig(({ mode, isPreview }) => ({
         assets: {
             // Requests that match no file go to the Worker, which tells missing build files from app routes.
             notFoundHandling: "none",
-            runWorkerFirst: ["/api/*", "/healthz"],
+            runWorkerFirst: ["/api/*", "/healthz", "/stats.json"],
         },
         env: {
             ASSETS: bindings.assets(),
