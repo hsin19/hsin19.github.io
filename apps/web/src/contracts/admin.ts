@@ -4,7 +4,6 @@ export type {
     AuthMode,
     CheckState,
     GitHubActiveRepo,
-    GitHubFailedRun,
     GitHubIssue,
     GitHubOverviewResponse,
     GitHubPullRequest,

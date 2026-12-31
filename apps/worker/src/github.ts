@@ -1,7 +1,6 @@
 import type {
     CheckState,
     GitHubActiveRepo,
-    GitHubFailedRun,
     GitHubIssue,
     GitHubOverviewResponse,
     GitHubPullRequest,
@@ -9,8 +8,6 @@ import type {
 import type { WorkerEnv } from "./env.ts";
 
 const ACTIVE_WINDOW_DAYS = 180;
-const CI_LOOKBACK_DAYS = 7;
-const MAX_REPOS_FOR_CI_SCAN = 20;
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 const GITHUB_USER_AGENT = "hsin19-admin";
 
@@ -126,19 +123,6 @@ interface GraphQlResponse {
     errors?: Array<{ message: string }>;
 }
 
-interface ActionsRunsResponse {
-    workflow_runs?: Array<{
-        id: number;
-        name?: string | null;
-        display_title?: string | null;
-        head_branch?: string | null;
-        event?: string | null;
-        html_url?: string;
-        updated_at?: string;
-        conclusion?: string | null;
-    }>;
-}
-
 function mapCheckState(raw: string | undefined): CheckState {
     switch (raw) {
         case "SUCCESS":
@@ -163,10 +147,6 @@ function isDependabotAuthor(login: string): boolean {
     );
 }
 
-function formatUtcDate(ms: number): string {
-    return new Date(ms).toISOString().slice(0, 10);
-}
-
 function emptyOverview(
     owner: string,
     fetchedAt: string,
@@ -184,7 +164,6 @@ function emptyOverview(
         totalOpenIssues: 0,
         pullRequests: [],
         issues: [],
-        failedRuns: [],
     };
 }
 
@@ -207,18 +186,16 @@ export async function fetchGitHubOverview(
     }
 
     const fetchImpl = options?.fetchImpl ?? fetch;
-    const headers: Record<string, string> = {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "User-Agent": GITHUB_USER_AGENT,
-        "X-GitHub-Api-Version": "2022-11-28",
-    };
-
     let graphBody: GraphQlResponse;
     try {
         const res = await fetchImpl("https://api.github.com/graphql", {
             method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": GITHUB_USER_AGENT,
+            },
             body: JSON.stringify({ query: ACTIVE_REPOS_QUERY, variables: { owner } }),
             signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
         });
@@ -312,65 +289,18 @@ export async function fetchGitHubOverview(
         }
     }
 
-    const ciSinceDate = formatUtcDate(nowMs - CI_LOOKBACK_DAYS * 86_400_000);
-    const reposToScan = recentRepos.slice(0, MAX_REPOS_FOR_CI_SCAN);
-    const ciResults = await Promise.allSettled(
-        reposToScan.map(async (repo) => {
-            const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo.name)}/actions/runs?status=failure&per_page=5&created=%3E%3D${ciSinceDate}`;
-            const res = await fetchImpl(url, {
-                headers,
-                signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
-            });
-            if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
-            }
-            const body: ActionsRunsResponse = await res.json();
-            const runs = body.workflow_runs ?? [];
-            return runs
-                .filter((run) => run.conclusion === "failure" && run.html_url)
-                .map<GitHubFailedRun>((run) => ({
-                    id: run.id,
-                    repo: repo.name,
-                    workflowName: run.name || "Workflow",
-                    branch: run.head_branch || "—",
-                    event: run.event || "push",
-                    title: run.display_title || run.name || "Failed run",
-                    url: run.html_url ?? repo.url,
-                    updatedAt: run.updated_at ?? fetchedAt,
-                }));
-        }),
-    );
-
-    const failedRuns: GitHubFailedRun[] = [];
-    let failedCiScans = 0;
-    for (const result of ciResults) {
-        if (result.status === "fulfilled") {
-            failedRuns.push(...result.value);
-        } else {
-            failedCiScans += 1;
-        }
-    }
-
-    const ciScanWarning =
-        failedCiScans > 0
-            ? `Actions scan failed for ${failedCiScans} of ${reposToScan.length} repositories (check PAT Actions: Read permission or rate limits).`
-            : undefined;
-
     pullRequests.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
     issues.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-    failedRuns.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 
     return {
         status: "ok",
         owner,
         windowDays: ACTIVE_WINDOW_DAYS,
         fetchedAt,
-        ...(ciScanWarning ? { ciScanWarning } : {}),
         activeRepos,
         totalOpenPrs,
         totalOpenIssues,
         pullRequests,
         issues,
-        failedRuns,
     };
 }

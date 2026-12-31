@@ -17,7 +17,7 @@ describe("admin demo", () => {
             expect((await screen.findAllByText(badge)).length, badge).toBeGreaterThan(0);
 
         await openTab(app, "Development");
-        expect(await screen.findByRole("heading", { name: "Failed CI Runs (7d)" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "Open Issues" })).toBeTruthy();
         expect(await screen.findByRole("button", { name: /Show Dependabot/ })).toBeTruthy();
 
         await openTab(app, "Logs");

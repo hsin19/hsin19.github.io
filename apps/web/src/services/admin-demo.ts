@@ -89,17 +89,6 @@ const issue = (number: number, repo: string, title: string, labels: string[]) =>
     updatedAt: ago(number * 5 * HOUR),
 });
 
-const failedRun = (id: number, repo: string, branch: string, title: string) => ({
-    id,
-    repo,
-    workflowName: "Check",
-    branch,
-    event: "pull_request",
-    title,
-    url: `https://example.com/${repo}/actions/runs/${id}`,
-    updatedAt: ago(id * 9 * HOUR),
-});
-
 const activeRepo = (name: string, index: number, openPrCount: number, openIssueCount: number) => ({
     name,
     url: `https://example.com/${name}`,
@@ -180,7 +169,6 @@ export const adminDemo: AdminApi = {
             owner: "octocat",
             windowDays: 180,
             fetchedAt: now(),
-            ciScanWarning: "1 of 5 repositories did not respond, so its failed runs are missing.",
             activeRepos: [
                 activeRepo("teams-gateway", 0, 2, 1),
                 activeRepo("finchie", 1, 2, 2),
@@ -226,15 +214,6 @@ export const adminDemo: AdminApi = {
                     "help wanted",
                 ]),
                 issue(40, "finchie", "Dark mode for charts", []),
-            ],
-            failedRuns: [
-                failedRun(1, "hop", "fix/expire-links", "fix: expire links at the end of the day"),
-                failedRun(
-                    4,
-                    "teams-gateway",
-                    "dependabot/nuget/a-branch-name-that-does-not-fit-on-one-line",
-                    LONG_TITLE,
-                ),
             ],
         }),
 

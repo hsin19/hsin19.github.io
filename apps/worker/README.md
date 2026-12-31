@@ -9,7 +9,7 @@ Cloudflare Worker (Hono) serving `/api/*`, `/healthz` and `/stats.json` alongsid
 | `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                                                                                                     |
 | `GET /stats.json`             | Public            | Numbers about the projects for the home page, from Grafana Cloud Prometheus, cached for 5 minutes. Only numbers: which apps the homelab runs is not public. What is not known is left out |
 | `GET /api/session`            | Cloudflare Access | Verified user email, auth mode, and integration flags (`github`, `grafana`)                                                                                                               |
-| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d), open PRs, issues, failed CI runs (7d)                                                                                                    |
+| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d) with their open PRs and issues                                                                                                            |
 | `GET /api/telemetry/overview` | Cloudflare Access | Service probe status from Grafana Cloud Prometheus (falls back to static baseline)                                                                                                        |
 | `GET /api/telemetry/metrics`  | Cloudflare Access | Metric cards from Grafana Cloud Prometheus: current values with their recent history                                                                                                      |
 | `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `serviceId` (entry of `services.json`), `service` (exact Loki name), `level` (comma list), `range`, `q`                       |
@@ -18,7 +18,7 @@ Cloudflare Worker (Hono) serving `/api/*`, `/healthz` and `/stats.json` alongsid
 
 Declared in `apps/web/cloudflare.config.ts`; a deploy fails while a declared one is missing. Set them via `pnpm --filter @hsin19/web exec cf workers secrets update <NAME> --worker hsin19 --type secret_text`:
 
-- `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`, `Actions`)
+- `GITHUB_TOKEN` — Read-only fine-grained PAT (`Metadata`, `Pull requests`, `Issues`)
 - `GRAFANA_READ_TOKEN` — Grafana Cloud access policy token: `metrics:read` for telemetry probes, `logs:read` for the Logs panel
 
 Non-secret config lives in `env` of `apps/web/cloudflare.config.ts` (applied on every deploy and in `pnpm dev`):

@@ -49,30 +49,17 @@ export interface GitHubIssue {
     updatedAt: string;
 }
 
-export interface GitHubFailedRun {
-    id: number;
-    repo: string;
-    workflowName: string;
-    branch: string;
-    event: string;
-    title: string;
-    url: string;
-    updatedAt: string;
-}
-
 export interface GitHubOverviewResponse {
     status: "ok" | "unconfigured" | "error";
     owner: string;
     windowDays: number;
     fetchedAt: string;
     message?: string;
-    ciScanWarning?: string;
     activeRepos: GitHubActiveRepo[];
     totalOpenPrs: number;
     totalOpenIssues: number;
     pullRequests: GitHubPullRequest[];
     issues: GitHubIssue[];
-    failedRuns: GitHubFailedRun[];
 }
 
 export type TelemetryServiceState =

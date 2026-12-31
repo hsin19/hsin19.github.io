@@ -24,7 +24,6 @@ export function githubOverview(
         totalOpenIssues: 0,
         pullRequests: [],
         issues: [],
-        failedRuns: [],
         ...overrides,
     };
 }

@@ -269,7 +269,7 @@ describe("worker admin API", () => {
         expect(tamperedRes.status).toBe(401);
     });
 
-    it("filters GitHub repositories to 6 months, uses totalCount, handles missing branches, and caches via public s-maxage", async () => {
+    it("filters GitHub repositories to 6 months, uses totalCount, and caches via public s-maxage", async () => {
         let graphqlCalls = 0;
         const fakeFetch = fetchAnswering((url) => {
             if (url === "https://api.github.com/graphql") {
@@ -360,23 +360,6 @@ describe("worker admin API", () => {
                 });
             }
 
-            if (url.startsWith("https://api.github.com/repos/hsin19/finchie/actions/runs")) {
-                return Response.json({
-                    workflow_runs: [
-                        {
-                            id: 9001,
-                            name: "CI",
-                            display_title: "fix: parser edge case",
-                            head_branch: null,
-                            event: "push",
-                            html_url: "https://github.com/hsin19/finchie/actions/runs/9001",
-                            updated_at: "2026-12-13T09:00:00Z",
-                            conclusion: "failure",
-                        },
-                    ],
-                });
-            }
-
             return new Response("Unexpected fetch: " + url, { status: 500 });
         });
 
@@ -400,7 +383,6 @@ describe("worker admin API", () => {
         expect(body.totalOpenPrs).toBe(30);
         expect(body.totalOpenIssues).toBe(28);
         expect(body.pullRequests.find((p) => p.id === "pr-bot")?.isDependabot).toBe(true);
-        expect(body.failedRuns[0]?.branch).toBe("—");
         expect(graphqlCalls).toBe(1);
 
         // Allow microtask queue for background cache.put to settle.
