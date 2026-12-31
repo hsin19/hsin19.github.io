@@ -193,7 +193,7 @@ test.describe("motion", () => {
             await expect.poll(readDrawn, { timeout: 10_000 }).toEqual(["sun-cover"]);
         });
 
-        test("a click on the spire's core makes its light flare up for a moment", async ({
+        test("the spire's core flares up near the mouse, and more so for a moment after a click", async ({
             page,
         }) => {
             /** How far down the beam's canvas its core is. */
@@ -213,12 +213,19 @@ test.describe("motion", () => {
             const { poll } = expect.configure({ timeout: 15_000 });
             await poll(readGlow).toBeLessThan(5);
 
-            // The camera may still be on its way there, so this aims again each time.
-            await expect(async () => {
+            await poll(async () => {
+                // The camera may still be on its way there, so this aims again each time.
                 const { x, y, width, height } = (await beam.boundingBox())!;
-                await page.mouse.click(x + width / 2, y + height * CORE);
-                await expect.poll(readGlow, { timeout: 1000, intervals: [50] }).toBeGreaterThan(40);
-            }).toPass({ timeout: 15_000 });
+                await page.mouse.move(x + width / 2, y + height * CORE);
+                return readGlow();
+            }).toBeGreaterThan(40);
+            await page.waitForTimeout(500);
+            expect(await readGlow()).toBeLessThan(75);
+
+            await page.mouse.down();
+            await page.mouse.up();
+            await poll(readGlow, { intervals: [50] }).toBeGreaterThan(75);
+            await page.mouse.move(200, 600);
             await poll(readGlow).toBeLessThan(5);
         });
 
