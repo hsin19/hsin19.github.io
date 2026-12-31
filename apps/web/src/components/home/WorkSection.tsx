@@ -14,7 +14,7 @@ import SectionLabel from "./SectionLabel.tsx";
 export default function WorkSection() {
     const sectionRef = useRef<HTMLElement>(null);
     const [inspected, setInspected] = useState<number | null>(null);
-    const [stats, setStats] = useState<Stats>({});
+    const [stats, setStats] = useState<Stats | null>(null);
 
     useEffect(() => {
         void fetchStats().then(setStats);
@@ -153,10 +153,6 @@ export default function WorkSection() {
                                     {project.stack.slice(0, 4).join(" · ")}
                                 </p>
 
-                                {featuredMeta.status && (
-                                    <ProjectStatus parts={featuredMeta.status} stats={stats} />
-                                )}
-
                                 <div className="mt-6 flex flex-wrap items-center gap-2.5">
                                     <button
                                         type="button"
@@ -182,6 +178,10 @@ export default function WorkSection() {
                                         </a>
                                     )}
                                 </div>
+
+                                {featuredMeta.status && (
+                                    <ProjectStatus parts={featuredMeta.status} stats={stats} />
+                                )}
                             </div>
                         </div>
                     </article>

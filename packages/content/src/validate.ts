@@ -115,6 +115,11 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
         for (const [i, part] of status.entries()) {
             if (!assertNonEmptyString(part, `${label}[${i}]`)) continue;
+            if (!part.includes("{")) {
+                errors.push(
+                    `${label}[${i}] needs a {number}: the line is marked as live, so fixed text belongs in the kicker or highlights`,
+                );
+            }
             for (const [placeholder, name] of part.matchAll(/\{(.*?)\}/g)) {
                 if (!STAT_NAMES.some((known) => known === name)) {
                     errors.push(

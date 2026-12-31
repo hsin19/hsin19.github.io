@@ -58,11 +58,10 @@ describe("home page", () => {
         const reply = vi.fn(() => new Response("<!doctype html>"));
         app.api("/stats.json", reply);
         await app.open("/");
-        await waitFor(() => expect(reply).toHaveBeenCalled());
+        await screen.findByRole("heading", { level: 3, name: "Homelab" });
 
-        expect(await screen.findByText(/No tracking/)).toBeTruthy();
-        expect(screen.queryByText("Live")).toBeNull();
-        expect(screen.queryByText(/\{|undefined|NaN/)).toBeNull();
+        await waitFor(() => expect(screen.queryByText("Live")).toBeNull());
+        expect(reply).toHaveBeenCalled();
     });
 });
 

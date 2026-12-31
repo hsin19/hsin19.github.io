@@ -113,37 +113,49 @@ test.describe("home page", () => {
             contextOptions: { reducedMotion: "no-preference" },
         });
 
-        test("lands on that project's page, and stays there when its numbers arrive", async ({
-            page,
-        }) => {
-            let sendNumbers = () => {};
-            const landed = new Promise<void>((resolve) => {
-                sendNumbers = resolve;
+        for (const [outcome, stats] of [
+            ["its numbers arrive", { finchieJobs: 436, finchieFailures: 0 }],
+            ["there are no numbers", {}],
+        ] as const) {
+            test(`lands on that project's page, and stays there when ${outcome}`, async ({
+                page,
+            }) => {
+                let answer = () => {};
+                const landed = new Promise<void>((resolve) => {
+                    answer = resolve;
+                });
+                await page.route("**/stats.json", async (route) => {
+                    await landed;
+                    await route.fulfill({ json: stats });
+                });
+                await page.goto("/#realm-finchie");
+
+                const finchie = page.locator("#realm-finchie");
+                const inspect = finchie.getByRole("button", { name: "Inspect" });
+                const previousInspect = page
+                    .locator("#realm-show-me-way")
+                    .getByRole("button", { name: "Inspect" });
+
+                await expect(inspect).toBeInViewport({ ratio: 1 });
+                await expect(previousInspect).not.toBeInViewport();
+
+                // The text comes in with a movement of its own.
+                await expect(finchie.locator(".realm-card")).not.toHaveAttribute(
+                    "style",
+                    /transform/,
+                );
+                const place = await finchie.boundingBox();
+                const button = await inspect.boundingBox();
+                const line = finchie.getByText("Live", { exact: true });
+                answer();
+                if ("finchieJobs" in stats) await expect(finchie.getByText("436")).toBeInViewport();
+                else await expect(line).toHaveCount(0);
+                // The browser would scroll to make up for text that grows or shrinks, a few frames later.
+                await page.waitForTimeout(500);
+                expect(await finchie.boundingBox()).toEqual(place);
+                if ("finchieJobs" in stats) expect(await inspect.boundingBox()).toEqual(button);
             });
-            await page.route("**/stats.json", async (route) => {
-                await landed;
-                await route.fulfill({ json: { finchieJobs: 436, finchieFailures: 0 } });
-            });
-            await page.goto("/#realm-finchie");
-
-            const finchie = page.locator("#realm-finchie");
-            const inspect = finchie.getByRole("button", { name: "Inspect" });
-            const previousInspect = page
-                .locator("#realm-show-me-way")
-                .getByRole("button", { name: "Inspect" });
-
-            await expect(inspect).toBeInViewport({ ratio: 1 });
-            await expect(previousInspect).not.toBeInViewport();
-
-            // The text comes in with a movement of its own.
-            await expect(finchie.locator(".realm-card")).not.toHaveAttribute("style", /transform/);
-            const place = await inspect.boundingBox();
-            sendNumbers();
-            await expect(finchie.getByText("436 jobs")).toBeInViewport({ ratio: 1 });
-            // The browser would move the page along with the text to make up for the extra line, a few frames later.
-            await page.waitForTimeout(500);
-            expect(await inspect.boundingBox()).toEqual(place);
-        });
+        }
     });
 
     test("browser finds the icons the page names for its tab and the iOS home screen", async ({

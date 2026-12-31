@@ -379,7 +379,7 @@
         );
     }
 
-    /* A project's numbers arrive late and add a line. The browser would scroll to make up for it, off the page's stop. */
+    /* Without numbers a project's last line goes away. The browser would scroll to make up for it, off the page's stop. */
     .realm-page {
         overflow-anchor: none;
     }

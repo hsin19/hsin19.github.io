@@ -22,7 +22,7 @@
       "tint": "#ffb020",
       "visual": "finchie",
       "proves": ["Data integrity", "Full-stack system design", "Architecture discipline"],
-      "status": ["{finchieJobs} jobs a week", "{finchieFailures} failed attempts"]
+      "status": ["{finchieJobs} jobs/week", "{finchieFailures} failed attempts"]
     },
     "resume": true
   },
@@ -50,7 +50,7 @@
       "tint": "#6e70c4",
       "visual": "teams-gateway",
       "proves": ["API & event design", "Test architecture", ".NET depth"],
-      "status": ["{teamsPushSeconds}s median latency", "{teamsMessages} messages a week"]
+      "status": ["{teamsPushSeconds}s median latency", "{teamsMessages} messages/week"]
     },
     "resume": true
   },
@@ -110,8 +110,7 @@
       "icon": "show-me-way",
       "tint": "#4cc2f7",
       "visual": "show-me-way",
-      "proves": ["Product judgment", "Sync & data safety", "Privacy by design"],
-      "status": ["No tracking", "trips sync only when you say so"]
+      "proves": ["Product judgment", "Sync & data safety", "Privacy by design"]
     },
     "resume": false
   },

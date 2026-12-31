@@ -44,7 +44,7 @@ export interface FeaturedProjectMeta {
     tint: string;
     visual: ProjectVisualId;
     proves: string[];
-    /** Shown as one line on the project's page. A part with a `{number}` of stats.ts in it only shows while that is known. */
+    /** How the project is doing, shown as one live line. Each part has a `{number}` of stats.ts and only shows while that is known. */
     status?: string[];
 }
 
