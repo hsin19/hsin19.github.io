@@ -338,7 +338,6 @@ describe("worker admin API", () => {
                                                     title: "Investigate OCR edge case",
                                                     url: "https://github.com/hsin19/finchie/issues/12",
                                                     updatedAt: "2026-12-11T09:00:00Z",
-                                                    comments: { totalCount: 2 },
                                                     labels: { nodes: [{ name: "bug" }] },
                                                 },
                                             ],

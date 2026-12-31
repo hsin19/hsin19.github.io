@@ -299,7 +299,6 @@ export async function fetchLogs(
     const nowMs = options?.nowMs ?? Date.now();
     const empty: LogsResponse = {
         status: "unconfigured",
-        fetchedAt: new Date(nowMs).toISOString(),
         range: query.range,
         limit: LOG_ENTRY_LIMIT,
         services: [],

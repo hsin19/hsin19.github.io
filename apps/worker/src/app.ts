@@ -101,7 +101,6 @@ export function createApp(options?: CreateAppOptions) {
                 github: Boolean(c.env.GITHUB_TOKEN?.trim()),
                 grafana: isGrafanaConfigured(c.env),
             },
-            checkedAt: new Date(nowMs()).toISOString(),
         };
         return c.json(body, 200, { "Cache-Control": "no-store" });
     });

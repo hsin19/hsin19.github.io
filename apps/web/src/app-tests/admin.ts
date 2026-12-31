@@ -9,16 +9,14 @@ import { type App, createApp, json } from "./harness.tsx";
 
 // Typed against the Worker contract, so a contract change breaks these at typecheck instead of drifting.
 
-export const FETCHED_AT = "2026-12-13T12:00:00.000Z";
+export const TODAY = "2026-12-13T12:00:00.000Z";
 
 export function githubOverview(
     overrides: Partial<GitHubOverviewResponse> = {},
 ): GitHubOverviewResponse {
     return {
         status: "unconfigured",
-        owner: "hsin19",
         windowDays: 180,
-        fetchedAt: FETCHED_AT,
         activeRepos: [],
         totalOpenPrs: 0,
         totalOpenIssues: 0,
@@ -35,13 +33,12 @@ export function serviceStatus(
 }
 
 export function metrics(overrides: Partial<MetricsResponse> = {}): MetricsResponse {
-    return { status: "ok", fetchedAt: FETCHED_AT, cards: [], ...overrides };
+    return { status: "ok", cards: [], ...overrides };
 }
 
 export function logs(overrides: Partial<LogsResponse> = {}): LogsResponse {
     return {
         status: "ok",
-        fetchedAt: FETCHED_AT,
         range: "1h",
         limit: 200,
         services: [],
@@ -60,7 +57,6 @@ export function createAdminApp(integrations: Partial<SessionResponse["integratio
             email: "owner@example.com",
             authMode: "cloudflare-access",
             integrations: { github: false, grafana: false, ...integrations },
-            checkedAt: FETCHED_AT,
         } satisfies SessionResponse),
     );
     app.api("/api/github/overview", () => json(githubOverview()));

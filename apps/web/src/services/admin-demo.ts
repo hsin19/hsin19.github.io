@@ -23,7 +23,6 @@ const REPLY_MS = 250;
 /** Everything is dated back from here, so a refresh doesn't move it. */
 const openedAt = Date.now();
 const ago = (ms: number) => new Date(openedAt - ms).toISOString();
-const now = () => new Date().toISOString();
 
 const wait = () => new Promise<void>((resolve) => void setTimeout(resolve, REPLY_MS));
 
@@ -80,7 +79,6 @@ const issue = (number: number, repo: string, title: string, labels: string[]) =>
     title,
     url: `https://example.com/${repo}/issues/${number}`,
     labels,
-    comments: number % 5,
     updatedAt: ago(number * 5 * HOUR),
 });
 
@@ -153,7 +151,6 @@ export const adminDemo: AdminApi = {
                 email: "demo@example.com",
                 authMode: "cloudflare-access",
                 integrations: { github: true, grafana: true },
-                checkedAt: now(),
             },
         };
     },
@@ -161,9 +158,7 @@ export const adminDemo: AdminApi = {
     fetchGitHubOverview: () =>
         reply({
             status: "ok",
-            owner: "octocat",
             windowDays: 180,
-            fetchedAt: now(),
             activeRepos: [
                 activeRepo("teams-gateway", 0, 2, 1),
                 activeRepo("finchie", 1, 2, 2),
@@ -223,7 +218,6 @@ export const adminDemo: AdminApi = {
     fetchMetrics: () =>
         reply({
             status: "ok",
-            fetchedAt: now(),
             cards: [
                 {
                     id: "memory",
@@ -319,7 +313,6 @@ export const adminDemo: AdminApi = {
         );
         return reply({
             status: "ok",
-            fetchedAt: now(),
             range,
             limit: LOG_ENTRY_LIMIT,
             services: [...new Set(inRange.map((entry) => entry.service))].sort((a, b) =>

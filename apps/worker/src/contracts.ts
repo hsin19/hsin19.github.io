@@ -9,7 +9,6 @@ export interface SessionResponse {
     email: string;
     authMode: AuthMode;
     integrations: IntegrationStatus;
-    checkedAt: string;
 }
 
 export type CheckState = "success" | "failure" | "pending" | "neutral";
@@ -43,15 +42,12 @@ export interface GitHubIssue {
     title: string;
     url: string;
     labels: string[];
-    comments: number;
     updatedAt: string;
 }
 
 export interface GitHubOverviewResponse {
     status: "ok" | "unconfigured" | "error";
-    owner: string;
     windowDays: number;
-    fetchedAt: string;
     message?: string;
     activeRepos: GitHubActiveRepo[];
     totalOpenPrs: number;
@@ -94,7 +90,6 @@ export interface MetricCard {
 
 export interface MetricsResponse {
     status: "ok" | "unconfigured" | "error";
-    fetchedAt: string;
     message?: string;
     cards: MetricCard[];
 }
@@ -145,7 +140,6 @@ export interface LogLevelCount {
 
 export interface LogsResponse {
     status: "ok" | "unconfigured" | "error";
-    fetchedAt: string;
     /** Why the status is not `ok`; on `ok`, which optional part (service list, level counts) could not be fetched. */
     message?: string;
     range: LogRange;

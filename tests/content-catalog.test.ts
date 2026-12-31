@@ -19,7 +19,6 @@ const validProfile = {
     handle: "hsin19",
     role: "Backend Engineer",
     location: "Taipei",
-    coordinates: "25.0330 N, 121.5654 E",
     timezone: "UTC+8",
     lead: "Building systems.",
     bio: "Shipping reliable services.",
@@ -28,7 +27,6 @@ const validProfile = {
     github: "https://github.com/hsin19",
     linkedin: "https://www.linkedin.com/in/hsin19/",
     source: "https://github.com/hsin19/hsin19.github.io",
-    focus: ["Backend"],
     skills: [{ group: "Core", items: ["Go"] }],
 };
 
@@ -236,12 +234,11 @@ describe("content catalog integrity", () => {
                         probeMetric: "node_load1",
                         healthUrl: "nope",
                     },
-                    { ...validServices[0], id: "site-5", href: undefined, showInHero: true },
+                    { ...validServices[0], id: "site-5", href: undefined },
                     {
                         ...validServices[0],
                         id: "site-6",
                         href: undefined,
-                        showInHero: false,
                         probeJob: "ok",
                         probeMetric: "up",
                         logServices: ["site", "worker-*"],
@@ -276,7 +273,7 @@ describe("content catalog integrity", () => {
         );
         expect(result.errors).toContain("services[3].probeMetric requires a probeJob");
         expect(result.errors.some((error) => error.startsWith("services[3].healthUrl"))).toBe(true);
-        expect(result.errors).toContain("services[4].showInHero requires an href");
+        expect(result.errors.filter((error) => error.startsWith("services[4]"))).toEqual([]);
         expect(result.errors.filter((error) => error.startsWith("services[5]"))).toEqual([]);
         expect(result.errors).toContain('services[6].logServices "site" overlaps "site"');
         expect(result.errors).toContain('services[6].logServices "worker-a" overlaps "worker-*"');

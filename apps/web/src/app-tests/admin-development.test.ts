@@ -1,7 +1,7 @@
 import type { GitHubOverviewResponse } from "@hsin19/worker/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { createAdminApp, FETCHED_AT, gate, githubOverview, serviceStatus } from "./admin.ts";
+import { createAdminApp, TODAY, gate, githubOverview, serviceStatus } from "./admin.ts";
 import { type App, json } from "./harness.tsx";
 
 const openDevelopment = async (app: App) => {
@@ -17,7 +17,7 @@ const serviceTile = (name: string) =>
 const pullRequest = {
     repo: "finchie",
     isDraft: false,
-    updatedAt: FETCHED_AT,
+    updatedAt: TODAY,
 } satisfies Partial<GitHubOverviewResponse["pullRequests"][number]>;
 const OVERVIEW = githubOverview({
     status: "ok",
@@ -28,7 +28,7 @@ const OVERVIEW = githubOverview({
             name: "finchie",
             url: "https://example.com",
             isPrivate: false,
-            pushedAt: FETCHED_AT,
+            pushedAt: TODAY,
             openPrCount: 2,
             openIssueCount: 1,
         },
@@ -74,8 +74,7 @@ const OVERVIEW = githubOverview({
             title: "Track PDF OCR edge case",
             url: "https://example.com",
             labels: ["bug"],
-            comments: 1,
-            updatedAt: FETCHED_AT,
+            updatedAt: TODAY,
         },
     ],
 });

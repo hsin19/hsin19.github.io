@@ -1,7 +1,7 @@
 import type { MetricCard } from "@hsin19/worker/contracts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { createAdminApp, FETCHED_AT, metrics } from "./admin.ts";
+import { createAdminApp, TODAY, metrics } from "./admin.ts";
 import { json } from "./harness.tsx";
 
 const card = (overrides: Partial<MetricCard>): MetricCard => ({
@@ -26,7 +26,7 @@ const COST = card({
         window: "7d",
         points: [
             { at: "2026-12-12T12:00:00.000Z", value: 2.4 },
-            { at: FETCHED_AT, value: 0.82 },
+            { at: TODAY, value: 0.82 },
         ],
     },
 });

@@ -56,9 +56,6 @@ query ActiveRepos($owner: String!) {
             title
             url
             updatedAt
-            comments {
-              totalCount
-            }
             labels(first: 5) {
               nodes {
                 name
@@ -99,7 +96,6 @@ interface GraphQlIssueNode {
     title: string;
     url: string;
     updatedAt: string;
-    comments?: { totalCount?: number } | null;
     labels?: GraphQlConnection<{ name: string }> | null;
 }
 
@@ -147,17 +143,10 @@ function isDependabotAuthor(login: string): boolean {
     );
 }
 
-function emptyOverview(
-    owner: string,
-    fetchedAt: string,
-    status: "unconfigured" | "error",
-    message: string,
-): GitHubOverviewResponse {
+function emptyOverview(status: "unconfigured" | "error", message: string): GitHubOverviewResponse {
     return {
         status,
-        owner,
         windowDays: ACTIVE_WINDOW_DAYS,
-        fetchedAt,
         message,
         activeRepos: [],
         totalOpenPrs: 0,
@@ -172,14 +161,11 @@ export async function fetchGitHubOverview(
     options?: { fetchImpl?: typeof fetch; nowMs?: number },
 ): Promise<GitHubOverviewResponse> {
     const nowMs = options?.nowMs ?? Date.now();
-    const fetchedAt = new Date(nowMs).toISOString();
     const owner = env.GITHUB_OWNER?.trim() || "hsin19";
     const token = env.GITHUB_TOKEN?.trim();
 
     if (!token) {
         return emptyOverview(
-            owner,
-            fetchedAt,
             "unconfigured",
             "Set GITHUB_TOKEN (read-only fine-grained PAT) via `pnpm --filter @hsin19/web exec cf workers secrets update GITHUB_TOKEN --worker hsin19 --type secret_text`.",
         );
@@ -200,26 +186,21 @@ export async function fetchGitHubOverview(
             signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
         });
         if (!res.ok) {
-            return emptyOverview(
-                owner,
-                fetchedAt,
-                "error",
-                `GitHub GraphQL returned HTTP ${res.status}`,
-            );
+            return emptyOverview("error", `GitHub GraphQL returned HTTP ${res.status}`);
         }
         graphBody = await res.json();
     } catch (error) {
-        return emptyOverview(owner, fetchedAt, "error", `GitHub request failed: ${String(error)}`);
+        return emptyOverview("error", `GitHub request failed: ${String(error)}`);
     }
 
     if (graphBody.errors && graphBody.errors.length > 0) {
         const detail = graphBody.errors.map((err) => err.message).join("; ");
-        return emptyOverview(owner, fetchedAt, "error", `GitHub GraphQL error: ${detail}`);
+        return emptyOverview("error", `GitHub GraphQL error: ${detail}`);
     }
 
     const cutoffMs = nowMs - ACTIVE_WINDOW_DAYS * 86_400_000;
     const rawNodes = graphBody.data?.user?.repositories?.nodes ?? [];
-    const recentRepos = rawNodes.filter((repo): repo is GraphQlRepoNode => {
+    const recentRepos = rawNodes.filter((repo): repo is GraphQlRepoNode & { pushedAt: string } => {
         if (!repo || !repo.pushedAt) return false;
         const pushedMs = Date.parse(repo.pushedAt);
         return Number.isFinite(pushedMs) && pushedMs >= cutoffMs;
@@ -247,7 +228,7 @@ export async function fetchGitHubOverview(
             name: repo.name,
             url: repo.url,
             isPrivate: repo.isPrivate,
-            pushedAt: repo.pushedAt ?? fetchedAt,
+            pushedAt: repo.pushedAt,
             openPrCount,
             openIssueCount,
         });
@@ -283,7 +264,6 @@ export async function fetchGitHubOverview(
                 title: issue.title,
                 url: issue.url,
                 labels,
-                comments: issue.comments?.totalCount ?? 0,
                 updatedAt: issue.updatedAt,
             });
         }
@@ -294,9 +274,7 @@ export async function fetchGitHubOverview(
 
     return {
         status: "ok",
-        owner,
         windowDays: ACTIVE_WINDOW_DAYS,
-        fetchedAt,
         activeRepos,
         totalOpenPrs,
         totalOpenIssues,
