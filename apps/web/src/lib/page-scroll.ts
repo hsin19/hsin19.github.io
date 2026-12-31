@@ -36,6 +36,12 @@ export function normalizeWheelPx(event: WheelEvent): number {
     return event.deltaY;
 }
 
+/** Whether this is in a part of the page that scrolls by itself, and has more to show than fits. */
+export function scrollsByItself(target: EventTarget | null): boolean {
+    const part = target instanceof Element ? target.closest("[data-own-scroll]") : null;
+    return part !== null && part.scrollHeight > part.clientHeight;
+}
+
 function transitionDuration(from: PageStop, to: PageStop): number {
     if (from.id === "top" || to.id === "top") return 1.55;
     if (to.id === "contact" || from.id === "contact") return 1.15;
@@ -101,6 +107,7 @@ export function keyScrollPx(event: KeyboardEvent): number | null {
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return null;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest("input, textarea, select, [contenteditable]")) return null;
+    if (scrollsByItself(target)) return null;
     const screen = window.innerHeight * 0.85;
     switch (event.key) {
         case "ArrowDown":

@@ -22,6 +22,7 @@ import {
     type PageStop,
     resolveCoverRelease,
     resolveMove,
+    scrollsByItself,
 } from "../lib/page-scroll.ts";
 import { WORLD_DIVE_EVENT, WORLD_JUMP_EVENT, type WorldJumpDetail } from "../lib/world-jump.ts";
 import WorldTreeStage from "../stage/WorldTreeStage.tsx";
@@ -200,6 +201,11 @@ export default function HomePage() {
 
         const onWheel = (event: WheelEvent) => {
             if (document.querySelector('[role="dialog"]')) return;
+            if (scrollsByItself(event.target)) {
+                // At its end, Lenis would scroll the page instead.
+                event.stopImmediatePropagation();
+                return;
+            }
 
             const deltaPx = normalizeWheelPx(event);
             if (deltaPx === 0) return;
@@ -268,6 +274,7 @@ export default function HomePage() {
         const onTouchStart = (event: TouchEvent) => {
             touch = null;
             if (document.querySelector('[role="dialog"]')) return;
+            if (scrollsByItself(event.target)) return;
             awaitingGestureEnd = false;
             clearInertiaTimer();
             const finger = event.touches[0];

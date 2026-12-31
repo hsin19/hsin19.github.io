@@ -1,9 +1,14 @@
 import { experience, type ExperienceEntry, site } from "@hsin19/content";
 import { ArrowRight } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useMediaQuery } from "../../lib/use-media-query.ts";
 import { useMotion } from "../../lib/use-motion.ts";
-import ExperienceDrawer from "./ExperienceDrawer.tsx";
+import { ExperienceDialog, ExperiencePanel } from "./ExperienceDetails.tsx";
 import SectionLabel from "./SectionLabel.tsx";
+
+/** From here on there is room for the details beside the list. Without motion there is no picture for them to lie on. */
+const BESIDE_LIST =
+    "(orientation: landscape) and (min-width: 80rem) and (prefers-reduced-motion: no-preference)";
 
 interface TimelineBlock {
     group?: string;
@@ -26,18 +31,28 @@ function toBlocks(entries: ExperienceEntry[]): TimelineBlock[] {
 function ExperienceRow({
     item,
     current,
+    expanded,
     onSelect,
 }: {
     item: ExperienceEntry;
     current: boolean;
+    /** Its details are open beside the list. */
+    expanded: boolean;
     onSelect: (entry: ExperienceEntry) => void;
 }) {
-    return (
-        <button
-            type="button"
-            onClick={() => onSelect(item)}
-            className={`path-entry world-glass group relative block w-full rounded-xl border border-white/18 p-4 text-left transition-colors hover:border-white/40 sm:p-5 ${item.draft ? "border-dashed border-seal/60" : ""}`}
-        >
+    const hasDetails = item.highlights !== undefined && item.highlights.length > 0;
+    const className = `path-entry world-glass group relative block w-full rounded-xl border p-4 text-left transition-colors sm:p-5 ${
+        item.draft
+            ? "border-dashed border-seal/60"
+            : expanded
+              ? "border-aether/80"
+              : hasDetails
+                ? "border-white/18 hover:border-white/40"
+                : "border-white/18"
+    }`;
+
+    const content = (
+        <>
             {/* Card has 1px left border, so its padding-box sits at 29px (pl-7) / 41px (sm:pl-10); 11px dot at -29/-41 centers at 5.5px on the left-[5px] w-px spine. */}
             <span
                 data-timeline-marker
@@ -52,7 +67,10 @@ function ExperienceRow({
             />
 
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h3 className="font-sans text-lg font-semibold tracking-tight text-white sm:text-xl">
+                <h3
+                    data-heading
+                    className="font-sans text-lg font-semibold tracking-tight text-white sm:text-xl"
+                >
                     {item.org}
                 </h3>
                 <span className="font-mono text-xs tracking-[0.08em] text-aether uppercase">
@@ -65,17 +83,46 @@ function ExperienceRow({
                     {item.role}
                     {item.location ? ` · ${item.location}` : ""}
                 </p>
-                <ArrowRight
-                    className="h-3.5 w-3.5 shrink-0 text-white/45 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-aether"
-                    aria-hidden="true"
-                />
+                {hasDetails && (
+                    <ArrowRight
+                        className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-aether ${
+                            expanded ? "translate-x-0.5 text-aether" : "text-white/45"
+                        }`}
+                        aria-hidden="true"
+                    />
+                )}
             </div>
+
+            {/* All there is to say. A degree already says it in its title. */}
+            {!hasDetails && item.kind === "work" && (
+                <p className="mt-2.5 text-sm leading-relaxed text-white/85">{item.summary}</p>
+            )}
 
             {import.meta.env.DEV && item.todo && (
                 <p className="mt-2.5 border-t border-dashed border-seal/40 pt-2 font-mono text-xs text-seal">
                     DEV TODO: {item.todo}
                 </p>
             )}
+        </>
+    );
+
+    const id = `experience-${item.id}`;
+    if (!hasDetails) {
+        return (
+            <div id={id} className={className}>
+                {content}
+            </div>
+        );
+    }
+    return (
+        <button
+            id={id}
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => onSelect(item)}
+            className={className}
+        >
+            {content}
         </button>
     );
 }
@@ -98,7 +145,10 @@ function TransferMark({ to }: { to: ExperienceEntry }) {
 export default function ExperienceSection() {
     const sectionRef = useRef<HTMLElement>(null);
     const listRef = useRef<HTMLOListElement>(null);
+    /** The last one chosen, also while its details close. */
     const [selected, setSelected] = useState<ExperienceEntry | null>(null);
+    const [open, setOpen] = useState(false);
+    const besideList = useMediaQuery(BESIDE_LIST);
 
     const visibleEntries = import.meta.env.DEV
         ? experience
@@ -140,11 +190,35 @@ export default function ExperienceSection() {
         }
     });
 
+    const select = (entry: ExperienceEntry) => {
+        setOpen(!(open && entry === selected));
+        setSelected(entry);
+    };
+    const close = () => setOpen(false);
+
+    // The list scrolls away and the details beside it don't, so they close when the visitor turns to another page.
+    useEffect(() => {
+        if (!open || !besideList) return;
+        const onScroll = () => {
+            if (!sectionRef.current) return;
+            const { top, bottom, height } = sectionRef.current.getBoundingClientRect();
+            const screen = window.innerHeight;
+            if (top > screen * 0.1 || bottom < Math.min(screen, height) * 0.9) setOpen(false);
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, [open, besideList]);
+
     return (
-        <section id="path" ref={sectionRef} className="relative overflow-x-clip py-24 sm:py-36">
+        // Lets the pointer through to the details, which lie under it.
+        <section
+            id="path"
+            ref={sectionRef}
+            className="pointer-events-none relative overflow-x-clip py-24 sm:py-36"
+        >
             <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 {/* Anchored on the left sky flank so the colossal spiraled trunk stays open on the right. */}
-                <div className="max-w-xl">
+                <div className="path-list pointer-events-auto max-w-xl">
                     <div className="relative isolate mb-10">
                         <div
                             className="section-scrim pointer-events-none absolute -inset-x-24 -inset-y-20 -z-10 sm:-inset-x-36 sm:-inset-y-28"
@@ -177,7 +251,8 @@ export default function ExperienceSection() {
                                         <ExperienceRow
                                             item={newest}
                                             current={newest === visibleEntries[0]}
-                                            onSelect={setSelected}
+                                            expanded={besideList && open && newest === selected}
+                                            onSelect={select}
                                         />
                                     </li>
                                 );
@@ -201,7 +276,8 @@ export default function ExperienceSection() {
                                             <ExperienceRow
                                                 item={item}
                                                 current={item === visibleEntries[0]}
-                                                onSelect={setSelected}
+                                                expanded={besideList && open && item === selected}
+                                                onSelect={select}
                                             />
                                         </Fragment>
                                     ))}
@@ -212,7 +288,11 @@ export default function ExperienceSection() {
                 </div>
             </div>
 
-            <ExperienceDrawer entry={selected} onClose={() => setSelected(null)} />
+            {besideList ? (
+                <ExperiencePanel entry={selected} open={open} onClose={close} />
+            ) : (
+                open && selected && <ExperienceDialog entry={selected} onClose={close} />
+            )}
         </section>
     );
 }

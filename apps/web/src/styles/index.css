@@ -258,6 +258,12 @@
     aspect-ratio: 3480 / 2160;
 }
 
+@keyframes path-panel-entry {
+    from {
+        opacity: 0;
+    }
+}
+
 @keyframes scroll-line {
     0% {
         opacity: 0.35;
@@ -326,19 +332,19 @@
  * it. Visitors who prefer reduced motion never get to see the world, so they keep the card of glass.
  */
 @media (prefers-reduced-motion: no-preference) {
-    /* A project's details open out of its text, so they have no panel either. Their own shade lies over the one below. */
-    .project-details {
+    /* Details open out of a text on the page, so they have no panel either, only a shade. */
+    .details {
         background: none;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
 
-    .project-details-shade {
+    .details-shade {
         display: block;
         position: absolute;
     }
 
-    .project-details-text {
+    .details-text {
         padding-inline: 0;
         border: 0;
         background: none;
@@ -347,7 +353,7 @@
         box-shadow: none;
     }
 
-    .project-details-body {
+    .details-body {
         scrollbar-width: thin;
         scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
         mask-image: linear-gradient(
@@ -386,7 +392,7 @@
         }
 
         .realm-shade-bottom,
-        .project-details-shade {
+        .details-shade {
             --fade: 16rem;
 
             background: linear-gradient(
@@ -412,21 +418,21 @@
             }
         }
 
-        .project-details {
-            /* Leaves a strip of the picture, for the landmark that ProjectDetails.tsx moves up into it. */
+        .details {
+            /* Leaves a strip of the picture, for the landmark that Details.tsx moves up into it. */
             --top: calc(var(--bleed-top) + 22svh);
 
             justify-content: flex-start;
         }
 
-        .project-details-shade {
+        .details-shade {
             --fade: 8rem;
 
             inset: calc(var(--top) - 1.25rem - var(--fade)) 0 0;
             transform-origin: bottom;
         }
 
-        .project-details-text {
+        .details-text {
             max-width: 40rem;
             padding: var(--top) 1.25rem 0;
 
@@ -461,11 +467,11 @@
             }
         }
 
-        .project-details[data-side="left"] {
+        .details[data-side="left"] {
             justify-content: flex-start;
         }
 
-        .project-details-text {
+        .details-text {
             width: var(--details-text);
             margin-inline: var(--realm-gutter);
             padding-top: calc(var(--bleed-top) + clamp(1.5rem, 11svh, 6rem));
@@ -475,7 +481,7 @@
             }
 
             /* Its lines break where they do on the page, so nothing jumps when the details open. */
-            [data-project-heading] p {
+            [data-heading] p {
                 max-width: var(--realm-text);
             }
         }
@@ -506,17 +512,18 @@
         }
 
         /* There is much to read here, so all of the text lies in the dark, and the fade only starts beside it. */
-        .project-details-shade {
+        .details-shade {
             --text: calc(var(--realm-gutter) + var(--details-text) + 2rem);
             --away: right;
             --fade: 20vw;
+            --dark: 0.93;
 
             inset: 0;
             transform-origin: left;
             background: linear-gradient(
                 to var(--away),
-                rgba(6, 16, 26, 0.9),
-                rgba(6, 16, 26, 0.86) var(--text),
+                rgb(6 16 26 / calc(var(--dark) + 0.04)),
+                rgb(6 16 26 / var(--dark)) var(--text),
                 rgba(6, 16, 26, 0.58) calc(var(--text) + var(--fade) * 0.3),
                 rgba(6, 16, 26, 0.2) calc(var(--text) + var(--fade) * 0.65),
                 transparent calc(var(--text) + var(--fade))
@@ -528,6 +535,57 @@
 
                 transform-origin: right;
             }
+
+            /* The shade on the project's page lies under it. */
+            [data-on-project] > & {
+                --dark: 0.86;
+            }
+        }
+
+        /* An experience's details, beside the list. ExperienceSection.tsx says from which width there is room for both. */
+        .path-panel {
+            --details-text: min(
+                34rem,
+                100vw - 2 * var(--realm-gutter) - var(--realm-rail) - 36rem - 4rem
+            );
+
+            visibility: hidden;
+            transition: visibility 0s 0.5s;
+
+            .details-shade {
+                --fade: 14vw;
+
+                opacity: 0;
+                scale: 0 1;
+                transition:
+                    scale 0.5s cubic-bezier(0.77, 0, 0.18, 1),
+                    opacity 0.4s;
+            }
+
+            .details-text {
+                opacity: 0;
+                transition: opacity 0.2s;
+            }
+
+            &[data-open] {
+                visibility: visible;
+                transition-delay: 0s;
+
+                .details-shade {
+                    opacity: 1;
+                    scale: 1;
+                }
+
+                .details-text {
+                    opacity: 1;
+                    transition: opacity 0.35s 0.2s;
+                }
+            }
+        }
+
+        /* Another one takes the place of the one before it. */
+        .path-panel-entry {
+            animation: path-panel-entry 0.35s;
         }
     }
 }
