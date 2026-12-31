@@ -1,3 +1,4 @@
+import type { Stats } from "@hsin19/content";
 import { Hono } from "hono";
 import { createCloudflareKvWorkspaceStore } from "./adapters/cloudflare-kv.ts";
 import { type VerifiedIdentity, verifyAccessRequest } from "./auth.ts";
@@ -26,6 +27,7 @@ const METRICS_CACHE_TTL_SECONDS = 60;
 const STATS_CACHE_TTL_SECONDS = 300;
 /** Short, but not zero: anyone can ask, and Grafana should not get every one of those requests while it is failing. */
 const INCOMPLETE_STATS_CACHE_TTL_SECONDS = 60;
+const STATS_BROWSER_CACHE_TTL_SECONDS = 60;
 
 interface AppVariables {
     identity: VerifiedIdentity;
@@ -88,17 +90,21 @@ export function createApp(options?: CreateAppOptions) {
     app.get("/stats.json", async (c) => {
         const edgeCache = options?.cache ?? getDefaultCache();
         const cacheKey = new Request("https://cache.internal/stats.json");
+        // Also for a hit, whose own header won't do: there Cloudflare puts in the zone's time for browsers, four hours.
+        const headers = { "Cache-Control": `public, max-age=${STATS_BROWSER_CACHE_TTL_SECONDS}` };
         const hit = await edgeCache?.match(cacheKey).catch(() => undefined);
-        if (hit) return new Response(hit.body, hit);
+        if (hit) return c.json(await hit.json<Stats>(), 200, headers);
 
         const { stats, complete } = await fetchStats(c.env, {
             fetchImpl: options?.fetchImpl,
             nowMs: nowMs(),
         });
         const maxAge = complete ? STATS_CACHE_TTL_SECONDS : INCOMPLETE_STATS_CACHE_TTL_SECONDS;
-        const response = c.json(stats, 200, { "Cache-Control": `public, max-age=${maxAge}` });
-        if (edgeCache) scheduleBackground(c, edgeCache.put(cacheKey, response.clone()));
-        return response;
+        if (edgeCache) {
+            const kept = c.json(stats, 200, { "Cache-Control": `public, s-maxage=${maxAge}` });
+            scheduleBackground(c, edgeCache.put(cacheKey, kept));
+        }
+        return c.json(stats, 200, headers);
     });
 
     // Every /api/* route requires a verified Cloudflare Access JWT.
