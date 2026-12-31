@@ -269,19 +269,43 @@ export default function WorldTreeStage() {
             // reports how far along it is, and the camera follows from all of them in page order, whichever reports last.
             const legs: { frame: CameraFrame; eased: (t: number) => number; progress: number }[] =
                 [];
+            const mix = (from: CameraFrame, to: CameraFrame, t: number, veil = t): CameraFrame => ({
+                scale: from.scale + (to.scale - from.scale) * t,
+                xPercent: from.xPercent + (to.xPercent - from.xPercent) * t,
+                yPercent: from.yPercent + (to.yPercent - from.yPercent) * t,
+                abyss: from.abyss + (to.abyss - from.abyss) * veil,
+            });
+            let shown: CameraFrame = { ...trunkStart, abyss: 0.14 };
+            const flight = { from: shown, progress: 1 };
             const frameCamera = () => {
-                const now: CameraFrame = { ...trunkStart, abyss: 0.14 };
-                for (const { frame, eased, progress } of legs) {
-                    const t = eased(progress);
-                    now.scale += (frame.scale - now.scale) * t;
-                    now.xPercent += (frame.xPercent - now.xPercent) * t;
-                    now.yPercent += (frame.yPercent - now.yPercent) * t;
-                    now.abyss += (frame.abyss - now.abyss) * progress;
-                }
-                const { abyss, ...camera } = now;
+                let now: CameraFrame = { ...trunkStart, abyss: 0.14 };
+                for (const { frame, eased, progress } of legs)
+                    now = mix(now, frame, eased(progress), progress);
+                shown = mix(flight.from, now, flight.progress);
+                const { abyss, ...camera } = shown;
                 gsap.set(".world-camera", camera);
                 gsap.set(".abyss-veil", { opacity: abyss });
             };
+            // After a jump over several pages the camera flies straight there, instead of past everything in between.
+            let lastY = window.scrollY;
+            const onScroll = () => {
+                const jumped = Math.abs(window.scrollY - lastY) > window.innerHeight * 1.2;
+                lastY = window.scrollY;
+                if (!jumped) return;
+                flight.from = shown;
+                gsap.fromTo(
+                    flight,
+                    { progress: 0 },
+                    {
+                        progress: 1,
+                        duration: 0.95,
+                        ease: "power2.inOut",
+                        overwrite: true,
+                        onUpdate: frameCamera,
+                    },
+                );
+            };
+            window.addEventListener("scroll", onScroll, { passive: true });
             /** Moves the camera on to `frame` while `timeline` plays. To be called in page order. */
             const addLeg = (timeline: gsap.core.Timeline, frame: CameraFrame, ease: string) => {
                 const leg = { frame, eased: gsap.parseEase(ease), progress: 0 };
@@ -429,6 +453,8 @@ export default function WorldTreeStage() {
             addLeg(revealTl, { ...WORLD_HORIZON, abyss: 0.14 }, "power2.out");
 
             return () => {
+                gsap.killTweensOf(flight);
+                window.removeEventListener("scroll", onScroll);
                 if (onPointerMove) window.removeEventListener("pointermove", onPointerMove);
             };
         },

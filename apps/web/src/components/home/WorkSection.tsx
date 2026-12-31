@@ -2,6 +2,7 @@ import { projects, type Stats, site } from "@hsin19/content";
 import { ArrowRight, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
+import { goTo } from "../../lib/page-turns.ts";
 import { useMotion } from "../../lib/use-motion.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
@@ -59,10 +60,6 @@ export default function WorkSection() {
         }
     });
 
-    // Skips the pages in between: the camera follows from wherever it is, and flies there directly.
-    const jumpTo = (id: string) =>
-        document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
-
     return (
         <section id="work" ref={sectionRef} className="relative">
             {/* Dedicated full-page Projects landing at the base of the World Tree trunk. */}
@@ -94,7 +91,7 @@ export default function WorkSection() {
                                 <button
                                     key={project.id}
                                     type="button"
-                                    onClick={() => jumpTo(`realm-${project.id}`)}
+                                    onClick={() => goTo(`realm-${project.id}`)}
                                     className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
                                 >
                                     {project.name}
@@ -103,7 +100,7 @@ export default function WorkSection() {
                             {archive.length > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => jumpTo("work-other")}
+                                    onClick={() => goTo("work-other")}
                                     className="world-glass-soft rounded-full border border-white/25 px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] text-white/95 uppercase transition-colors hover:border-aether/75 hover:text-white"
                                 >
                                     Other

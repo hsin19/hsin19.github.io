@@ -14,7 +14,7 @@ import {
 import { useEffect, useState } from "react";
 import { getClipboard } from "../lib/browser-apis.ts";
 import { ICONS } from "../lib/icons.ts";
-import { scrollBehavior } from "../lib/scroll-behavior.ts";
+import { goTo } from "../lib/page-turns.ts";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons.tsx";
 
 interface PortalProps {
@@ -56,13 +56,11 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
         onClose();
         if (onAdminPage) {
             void navigate({ to: "/" }).then(() => {
-                window.setTimeout(() => {
-                    document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
-                }, 80);
+                window.setTimeout(() => goTo(id), 80);
             });
             return;
         }
-        document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
+        goTo(id);
     };
 
     const items: CommandItem[] = [

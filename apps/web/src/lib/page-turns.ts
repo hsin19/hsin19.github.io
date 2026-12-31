@@ -49,11 +49,16 @@ function glide(y: number, onComplete?: () => void): void {
     lenis?.scrollTo(y, { lock: true, duration, easing: easeInOutCubic, onComplete });
 }
 
-/** Glides to a section like a page turn. Visitors who prefer reduced motion are there at once. */
-export function glideTo(id: string): void {
+/**
+ * Goes to a section: to one next to this like a page turn, and straight to any other, without showing what lies in between.
+ * Visitors who prefer reduced motion are there at once.
+ */
+export function goTo(id: string): void {
     const section = document.getElementById(id);
-    if (lenis && section) glide(section.getBoundingClientRect().top + window.scrollY);
-    else section?.scrollIntoView();
+    if (!section) return;
+    const { top } = section.getBoundingClientRect();
+    if (lenis && Math.abs(top) < window.innerHeight * 2) glide(top + window.scrollY);
+    else section.scrollIntoView({ behavior: "instant" });
 }
 
 /**

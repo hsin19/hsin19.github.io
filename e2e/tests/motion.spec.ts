@@ -194,6 +194,40 @@ test.describe("motion", () => {
             await poll(readGlow).toBeLessThan(5);
         });
 
+        test("the menu takes the camera straight to a section far away, not past everything in between", async ({
+            page,
+        }) => {
+            await page.goto("/#contact");
+            const camera = page.locator(".world-camera");
+            await expect(camera).toBeInViewport();
+            await page.waitForTimeout(1500);
+            /** How far the camera moves in all, compared with the straight way. */
+            const detour = await page.evaluate(async () => {
+                const read = () => {
+                    const { a, e, f } = new DOMMatrix(
+                        getComputedStyle(document.querySelector(".world-camera")!).transform,
+                    );
+                    return [a * innerWidth, e, f] as const;
+                };
+                const between = (a: readonly number[], b: readonly number[]) =>
+                    Math.hypot(...a.map((value, axis) => value - b[axis]!));
+                const track = [read()];
+                const menu = document.querySelector('nav[aria-label="Sections"]')!;
+                [...menu.querySelectorAll("button")].find((b) => b.innerText === "WORK")!.click();
+                const start = performance.now();
+                while (performance.now() - start < 2000) {
+                    await new Promise(requestAnimationFrame);
+                    track.push(read());
+                }
+                const moved = track
+                    .slice(1)
+                    .reduce((sum, at, i) => sum + between(at, track[i]!), 0);
+                return moved / between(track[0]!, track.at(-1)!);
+            });
+            await expect(page.locator("#work-intro")).toBeInViewport({ ratio: 0.9 });
+            expect(detour).toBeLessThan(1.2);
+        });
+
         test.describe("on a phone", () => {
             // Where a jump used to leave the camera behind most often.
             test.use({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
@@ -213,7 +247,7 @@ test.describe("motion", () => {
                 /** How much of the screen's height the World Tree takes up, once the camera has come to rest. */
                 const readTree = async () => {
                     // Longer than the slowest camera move, because a late one used to take over at the end.
-                    await page.waitForTimeout(900);
+                    await page.waitForTimeout(1200);
                     const { height } = (await page.locator(".plate-tree").boundingBox())!;
                     return height / page.viewportSize()!.height;
                 };
