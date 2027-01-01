@@ -2,7 +2,7 @@ import { experience, type ExperienceEntry, site } from "@hsin19/content";
 import { ArrowRight } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../lib/use-media-query.ts";
-import { useMotion } from "../../lib/use-motion.ts";
+import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { ExperienceDialog, ExperiencePanel } from "./ExperienceDetails.tsx";
 import SectionLabel from "./SectionLabel.tsx";
 
@@ -160,22 +160,7 @@ export default function ExperienceSection() {
             },
         );
 
-        const items = gsap.utils.toArray<HTMLElement>(".path-entry");
-        for (const item of items) {
-            if (item.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
-            gsap.from(item, {
-                y: 22,
-                opacity: 0,
-                duration: 0.65,
-                ease: "power3.out",
-                clearProps: "transform,opacity",
-                scrollTrigger: {
-                    trigger: item,
-                    start: "top 90%",
-                    once: true,
-                },
-            });
-        }
+        riseIntoView(gsap, gsap.utils.toArray<HTMLElement>(".path-entry"));
     });
 
     const select = (entry: ExperienceEntry) => {

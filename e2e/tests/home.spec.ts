@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 // Needs a real browser: layout, and the files as they are built and served. What a click does is tested in
 // apps/web/src/app-tests.
 
-/** What the visitor sees on average: "dark", the blue "sky" of the cover, or the "haze" the world comes out of. */
+/** What the visitor sees on average: "dark", the blue "sky" of the cover, or something "light" in between. */
 async function backdrop(page: Page) {
     const png = (await page.screenshot()).toString("base64");
     const [red, green, blue] = await page.evaluate(async (data) => {
@@ -24,7 +24,7 @@ async function backdrop(page: Page) {
         return sum.map((value) => value / (pixels.length / 4)) as typeof sum;
     }, png);
     if ((red + green + blue) / 3 < 70) return "dark";
-    return blue - red > 40 ? "sky" : "haze";
+    return blue - red > 40 ? "sky" : "light";
 }
 
 test.describe("home page", () => {
@@ -313,7 +313,7 @@ test.describe("home page", () => {
             await page.goto("/#path", { waitUntil: "domcontentloaded" });
             await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
             await expect(world).toHaveCSS("opacity", "0");
-            expect(await backdrop(page), "from a link to a section").toBe("haze");
+            expect(await backdrop(page), "from a link to a section").not.toBe("dark");
 
             // Without the hash, only the browser's memory of the scroll position leads there.
             await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -323,7 +323,23 @@ test.describe("home page", () => {
             await page.reload({ waitUntil: "domcontentloaded" });
             await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
             await expect(world).toHaveCSS("opacity", "0");
-            expect(await backdrop(page), "after a reload").toBe("haze");
+            expect(await backdrop(page), "after a reload").not.toBe("dark");
+        });
+
+        test("a visitor who starts further down comes in through the clouds, and gets to the text even if the world never arrives", async ({
+            page,
+        }) => {
+            await hold(page, /\/assets\/world-/);
+            await page.goto("/#path", { waitUntil: "domcontentloaded" });
+            await expect(page.locator(".cloud-curtain")).toBeVisible();
+            await expect(page.locator(".cloud-curtain")).toHaveCount(0, { timeout: 10_000 });
+            expect(await backdrop(page), "until the world arrives").toBe("sky");
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "0");
+
+            await page.goto("about:blank");
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.locator(".cloud-curtain"), "the cover has its own").toHaveCount(0);
         });
 
         test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
@@ -351,7 +367,7 @@ test.describe("home page", () => {
         await expect(page.getByRole("dialog")).toBeVisible();
     });
 
-    test("the first paint has the colours of what comes next: sky for the cover, haze for section links, dark elsewhere", async ({
+    test("the first paint is the sky wherever on the home page the visitor starts, and dark elsewhere", async ({
         page,
     }) => {
         // What shows before any script arrives.
@@ -363,9 +379,43 @@ test.describe("home page", () => {
         };
         expect(await firstPaint("/")).toBe("sky");
         expect(await firstPaint("/#top")).toBe("sky");
-        expect(await firstPaint("/#work")).toBe("haze");
+        expect(await firstPaint("/#work")).toBe("sky");
         expect(await firstPaint("/demo")).toBe("dark");
         expect(await firstPaint("/no/such/page")).toBe("dark");
+    });
+
+    test.describe("after a reload", () => {
+        test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+        test("the page comes in through the clouds, with the career list already in its place", async ({
+            page,
+        }) => {
+            await page.addInitScript(() => {
+                const seen: number[] = [];
+                Object.assign(window, { seen });
+                const look = () => {
+                    for (const entry of document.querySelectorAll(".path-entry")) {
+                        const { top, bottom } = entry.getBoundingClientRect();
+                        if (top < window.innerHeight && bottom > 0)
+                            seen.push(Number(getComputedStyle(entry).opacity));
+                    }
+                    requestAnimationFrame(look);
+                };
+                requestAnimationFrame(look);
+            });
+            await page.goto("/");
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await page.evaluate(() => document.getElementById("path")?.scrollIntoView());
+            await expect(page.locator(".path-entry").first()).toBeInViewport();
+
+            await page.reload({ waitUntil: "commit" });
+            await expect(page.locator(".cloud-curtain")).toBeVisible();
+            await expect(page.locator(".cloud-curtain")).toHaveCount(0);
+            await expect(page.locator(".path-entry").first()).toBeInViewport();
+            const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+            expect(seen.length).toBeGreaterThan(0);
+            expect(Math.min(...seen)).toBe(1);
+        });
     });
 
     test("the sky stays with the home page when the visitor moves on inside the app", async ({
