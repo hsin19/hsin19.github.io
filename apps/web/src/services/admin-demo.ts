@@ -6,12 +6,9 @@ import {
     type LogLevel,
     type LogRange,
     type MetricPoint,
-    type QuickLink,
-    type ScratchpadNote,
-    type TelemetryServiceState,
-} from "../contracts/admin.ts";
+    type ServiceState,
+} from "@hsin19/worker/contracts";
 import type { AdminApi, ApiResult } from "./admin-api.ts";
-import type { AdminStore } from "./admin-store.ts";
 
 // What /demo shows: the admin page over made-up data, for looking at its design without signing in. Anyone can open it,
 // so nothing here may come from the real services. It covers the states that are rare in real data on purpose.
@@ -26,7 +23,6 @@ const REPLY_MS = 250;
 /** Everything is dated back from here, so a refresh doesn't move it. */
 const openedAt = Date.now();
 const ago = (ms: number) => new Date(openedAt - ms).toISOString();
-const now = () => new Date().toISOString();
 
 const wait = () => new Promise<void>((resolve) => void setTimeout(resolve, REPLY_MS));
 
@@ -35,12 +31,7 @@ async function reply<T>(data: T): Promise<ApiResult<T>> {
     return { kind: "ok", data };
 }
 
-const STATES: { state: TelemetryServiceState; label: string }[] = [
-    { state: "online", label: "ONLINE" },
-    { state: "degraded", label: "DEGRADED" },
-    { state: "down", label: "DOWN" },
-    { state: "no-data", label: "NO DATA" },
-];
+const STATES: ServiceState[] = ["online", "degraded", "down", "no-data"];
 
 /** Points that end at `openedAt`, swinging around `middle`. */
 function wave(count: number, step: number, middle: number, swing: number): MetricPoint[] {
@@ -88,19 +79,7 @@ const issue = (number: number, repo: string, title: string, labels: string[]) =>
     title,
     url: `https://example.com/${repo}/issues/${number}`,
     labels,
-    comments: number % 5,
     updatedAt: ago(number * 5 * HOUR),
-});
-
-const failedRun = (id: number, repo: string, branch: string, title: string) => ({
-    id,
-    repo,
-    workflowName: "Check",
-    branch,
-    event: "pull_request",
-    title,
-    url: `https://example.com/${repo}/actions/runs/${id}`,
-    updatedAt: ago(id * 9 * HOUR),
 });
 
 const activeRepo = (name: string, index: number, openPrCount: number, openIssueCount: number) => ({
@@ -163,25 +142,7 @@ const RANGE_MS: Record<LogRange, number> = {
     "24h": DAY,
 };
 
-let quickLinks: QuickLink[] = [
-    ["Dashboards", "https://example.com/dashboards", "Infra"],
-    ["A bookmark whose name is much longer than the tile it has to fit in", "https://example.com"],
-    ["Reading list", "https://example.com/reading", "Personal"],
-].map(([label = "", href = "", group], index) => ({
-    id: `demo-${index}`,
-    label,
-    href,
-    group,
-    createdAt: ago(DAY),
-}));
-
-let note: ScratchpadNote = {
-    content:
-        "// Sample note\n- Type anything: it is gone after a reload\n- Check the backup volume\n",
-    updatedAt: ago(3 * HOUR),
-};
-
-const api: AdminApi = {
+export const adminDemo: AdminApi = {
     fetchSession: async () => {
         await wait();
         return {
@@ -189,8 +150,7 @@ const api: AdminApi = {
             session: {
                 email: "demo@example.com",
                 authMode: "cloudflare-access",
-                integrations: { github: true, grafana: true, workspace: true },
-                checkedAt: now(),
+                integrations: { github: true, grafana: true },
             },
         };
     },
@@ -198,10 +158,7 @@ const api: AdminApi = {
     fetchGitHubOverview: () =>
         reply({
             status: "ok",
-            owner: "octocat",
             windowDays: 180,
-            fetchedAt: now(),
-            ciScanWarning: "1 of 5 repositories did not respond, so its failed runs are missing.",
             activeRepos: [
                 activeRepo("teams-gateway", 0, 2, 1),
                 activeRepo("finchie", 1, 2, 2),
@@ -248,35 +205,19 @@ const api: AdminApi = {
                 ]),
                 issue(40, "finchie", "Dark mode for charts", []),
             ],
-            failedRuns: [
-                failedRun(1, "hop", "fix/expire-links", "fix: expire links at the end of the day"),
-                failedRun(
-                    4,
-                    "teams-gateway",
-                    "dependabot/nuget/a-branch-name-that-does-not-fit-on-one-line",
-                    LONG_TITLE,
-                ),
-            ],
         }),
 
     fetchTelemetryOverview: () =>
         reply({
             status: "ok",
-            fetchedAt: now(),
-            services: services.map(({ id, name, note: about, href, scope }, index) => ({
-                id,
-                name,
-                note: about,
-                href,
-                scope,
-                ...(STATES[index % STATES.length] as (typeof STATES)[number]),
-            })),
+            states: Object.fromEntries(
+                services.map(({ id }, index) => [id, STATES[index % STATES.length]]),
+            ),
         }),
 
     fetchMetrics: () =>
         reply({
             status: "ok",
-            fetchedAt: now(),
             cards: [
                 {
                     id: "memory",
@@ -372,7 +313,6 @@ const api: AdminApi = {
         );
         return reply({
             status: "ok",
-            fetchedAt: now(),
             range,
             limit: LOG_ENTRY_LIMIT,
             services: [...new Set(inRange.map((entry) => entry.service))].sort((a, b) =>
@@ -388,31 +328,4 @@ const api: AdminApi = {
                 .slice(0, LOG_ENTRY_LIMIT),
         });
     },
-
-    fetchRemoteWorkspace: () => reply({ storage: "remote", quickLinks, note }),
-    saveRemoteLinks: async (links) => {
-        await wait();
-        quickLinks = links;
-        return { ok: true };
-    },
-    saveRemoteNote: async (updated) => {
-        await wait();
-        note = updated;
-        return { ok: true };
-    },
 };
-
-/** Keeps nothing: the real store shares its browser storage with /admin, and there it can hold the only copy. */
-const store: AdminStore = {
-    mode: "local",
-    load: () =>
-        Promise.resolve({
-            mode: "local",
-            quickLinks: [],
-            note: { content: "", updatedAt: "" },
-        }),
-    saveQuickLinks: () => Promise.resolve(),
-    saveNote: () => Promise.resolve(),
-};
-
-export const adminDemo = { api, store };

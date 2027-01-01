@@ -35,12 +35,6 @@ function EntryBody({ entry }: { entry: ExperienceEntry }) {
             {entry.highlights && <Highlights items={entry.highlights} />}
 
             {entry.stack && entry.stack.length > 0 && <Stack items={entry.stack} />}
-
-            {import.meta.env.DEV && entry.todo && (
-                <p className="border-t border-dashed border-seal/40 pt-3 font-mono text-xs text-seal">
-                    DEV TODO: {entry.todo}
-                </p>
-            )}
         </>
     );
 }

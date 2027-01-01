@@ -57,8 +57,30 @@
                 background-image: var(--world-haze);
             }
         </style>
+        <!-- The fonts of the cover, so that its text does not flash in another one. Not its pictures, which would hold up the scripts. -->
+        <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            crossorigin
+            href="./node_modules/@fontsource-variable/cinzel/files/cinzel-latin-wght-normal.woff2"
+        />
+        <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            crossorigin
+            href="./node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2"
+        />
+        <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            crossorigin
+            href="./node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2"
+        />
         <link rel="canonical" href="https://hsin19.com/" />
-        <!-- Made by vite-plugin-icons.ts. The PNG is for browsers that can't show an SVG here, such as Safari before 26. -->
+        <!-- The PNG is for browsers that can't show an SVG here, such as Safari before 26. -->
         <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
         <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />

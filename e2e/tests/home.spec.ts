@@ -228,7 +228,6 @@ test.describe("home page", () => {
         test("visitor can already scroll on to the experience", async ({ page }) => {
             await hold(page, /\.(avif|webp)$/);
             await page.goto("/", { waitUntil: "domcontentloaded" });
-            await expect(page.locator("html")).toHaveClass(/lenis/);
             await expect(page.getByRole("button", { name: "Begin Journey" })).toBeEnabled();
 
             await page.mouse.move(400, 400);
@@ -275,7 +274,7 @@ test.describe("home page", () => {
             const releaseWater = await hold(page, /\/assets\/world-water-map-/);
 
             await page.goto("/", { waitUntil: "domcontentloaded" });
-            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
             await page.waitForTimeout(700);
             expect(worldRequests, "the world must leave the bandwidth to the cover").toEqual([]);
             expect(await shown()).toMatchObject({ sky: 0, canopy: 0 });
@@ -318,7 +317,7 @@ test.describe("home page", () => {
 
             // Without the hash, only the browser's memory of the scroll position leads there.
             await page.goto("/", { waitUntil: "domcontentloaded" });
-            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
             await page.evaluate(() => window.scrollTo(0, window.innerHeight * 2));
             await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
             await page.reload({ waitUntil: "domcontentloaded" });

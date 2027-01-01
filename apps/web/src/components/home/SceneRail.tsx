@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { scrollBehavior } from "../../lib/scroll-behavior.ts";
+import { goTo } from "../../lib/page-turns.ts";
 
 interface ActStop {
     id: "top" | "path" | "work" | "contact";
@@ -39,10 +39,6 @@ export default function SceneRail() {
         };
     }, []);
 
-    const jumpTo = (targetId: ActStop["id"]) => {
-        document.getElementById(targetId)?.scrollIntoView({ behavior: scrollBehavior() });
-    };
-
     return (
         <nav
             aria-label="Sections"
@@ -54,7 +50,7 @@ export default function SceneRail() {
                     <button
                         key={act.id}
                         type="button"
-                        onClick={() => jumpTo(act.id)}
+                        onClick={() => goTo(act.id)}
                         className="group flex items-center gap-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase"
                     >
                         <span

@@ -46,7 +46,7 @@ export interface App {
     api: (path: string, reply: Reply) => void;
     /** The answer `path` has now, for wrapping it in another. */
     replyTo: (path: string) => Reply;
-    /** Loads the app at `path` like a fresh page over the same localStorage. */
+    /** Loads the app at `path` like a fresh page. */
     open: (path: string) => Promise<void>;
 }
 
@@ -54,7 +54,6 @@ afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    window.localStorage.clear();
 });
 
 export function createApp(): App {

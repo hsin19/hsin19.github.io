@@ -1,13 +1,13 @@
 import { type ServiceItem, services } from "@hsin19/content";
-import { Activity, TriangleAlert, X } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import type {
     MetricCard,
     MetricPoint,
     MetricsResponse,
     MetricTone,
     MetricUnit,
-} from "../../contracts/admin.ts";
+} from "@hsin19/worker/contracts";
+import { Activity, TriangleAlert, X } from "lucide-react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import type { AdminApi } from "../../services/admin-api.ts";
 

@@ -6,7 +6,7 @@ const COPY_MESSAGE =
     "Site copy lives in packages/content/data/*.json, where the PDF resume and other readers can use it too. Move this sentence there (site.json holds section headings and intros) and render the field instead.";
 
 const SMOOTH_SCROLL_MESSAGE =
-    'Browsers play a scripted smooth scroll even when the visitor prefers reduced motion. Use "behavior: scrollBehavior()" from apps/web/src/lib/scroll-behavior.ts.';
+    "Browsers play a scripted smooth scroll even when the visitor prefers reduced motion. Use goTo() from apps/web/src/lib/page-turns.ts.";
 
 export const USE_MOTION_MESSAGE =
     "Animate with useMotion() from apps/web/src/lib/use-motion.ts: it cleans up on unmount and never runs for visitors who prefer reduced motion.";

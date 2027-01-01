@@ -127,7 +127,6 @@ export default function Details({
         <div className="past-bars relative z-50">
             <div
                 ref={dialogRef}
-                data-lenis-prevent
                 data-side={side}
                 data-on-project={onProject || undefined}
                 className="details fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) flex justify-end overflow-hidden overscroll-contain bg-sky-deep/50 backdrop-blur-[3px]"
@@ -145,7 +144,6 @@ export default function Details({
                     {heading(<CloseButton onClick={close} />)}
                     <div
                         data-fades
-                        data-lenis-prevent
                         className="details-body min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pt-6 pb-[calc(2.5rem+var(--bleed-bottom))]"
                     >
                         {children}

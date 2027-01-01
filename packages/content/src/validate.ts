@@ -12,7 +12,6 @@ export interface ContentValidationPaths {
 
 export interface ContentValidationResult {
     errors: string[];
-    warnings: string[];
 }
 
 /** An entry as it comes out of the JSON: a hand-edited file may hold `null` where an object belongs. */
@@ -23,7 +22,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
     const iconsDir = paths?.iconsDir ?? resolve(defaultRootDir, "icons");
 
     const errors: string[] = [];
-    const warnings: string[] = [];
 
     function readJson(file: string): unknown {
         const filePath = resolve(dataDir, file);
@@ -74,7 +72,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             "handle",
             "role",
             "location",
-            "coordinates",
             "timezone",
             "lead",
             "bio",
@@ -86,14 +83,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         assertUrl(data.github, "profile.github");
         assertUrl(data.linkedin, "profile.linkedin");
         assertUrl(data.source, "profile.source");
-
-        if (!Array.isArray(data.focus) || data.focus.length === 0) {
-            errors.push("profile.focus must be a non-empty array");
-        } else {
-            for (const [i, item] of data.focus.entries()) {
-                assertNonEmptyString(item, `profile.focus[${i}]`);
-            }
-        }
 
         if (!Array.isArray(data.skills) || data.skills.length === 0) {
             errors.push("profile.skills must be a non-empty array");
@@ -225,9 +214,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             if (item?.kind !== "work" && item?.kind !== "education") {
                 errors.push(`${label}.kind must be "work" or "education"`);
             }
-            if (typeof item?.todo === "string" && item.todo.length > 0) {
-                warnings.push(`experience.${String(item.id)}: TODO — ${item.todo}`);
-            }
         }
     }
 
@@ -250,7 +236,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
             assertNonEmptyString(s?.name, `${label}.name`);
             assertNonEmptyString(s?.note, `${label}.note`);
             if (s?.href !== undefined) assertUrl(s.href, `${label}.href`);
-            else if (s?.showInHero === true) errors.push(`${label}.showInHero requires an href`);
             if (s?.icon !== undefined) assertIcon(s.icon, `${label}.icon`);
             if (s?.scope !== "public" && s?.scope !== "edge" && s?.scope !== "homelab") {
                 errors.push(`${label}.scope must be "public", "edge", or "homelab"`);
@@ -313,46 +298,21 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
     }
 
-    function validateServiceScopes(): void {
-        const raw = readJson("service-scopes.json");
-        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-            errors.push("service-scopes.json must be an object");
-            return;
-        }
-        const map = raw as Record<string, unknown>;
-        for (const scope of ["public", "edge", "homelab"]) {
-            const entry = map[scope] as Record<string, unknown> | undefined;
-            if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-                errors.push(`service-scopes.${scope} must be an object`);
-                continue;
-            }
-            if (entry.state !== "standby" && entry.state !== "ready") {
-                errors.push(`service-scopes.${scope}.state must be "standby" or "ready"`);
-            }
-            assertNonEmptyString(entry.label, `service-scopes.${scope}.label`);
-        }
-    }
-
+    assertIcon("crest", "core.crest");
     assertIcon("seal", "core.seal");
     validateProfile();
     validateProjects();
     validateExperience();
-    validateServiceScopes();
     validateServices();
 
-    return { errors, warnings };
+    return { errors };
 }
 
 const isEntrypoint =
     process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntrypoint) {
-    const { errors, warnings } = validateContent();
-
-    for (const warning of warnings) {
-        console.warn(`[content warn] ${warning}`);
-    }
-
+    const { errors } = validateContent();
     if (errors.length > 0) {
         for (const error of errors) {
             console.error(`[content error] ${error}`);

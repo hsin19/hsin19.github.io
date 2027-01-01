@@ -9,7 +9,6 @@ interface FixtureFiles {
     projects?: unknown;
     experience?: unknown;
     services?: unknown;
-    serviceScopes?: unknown;
     icons?: string[];
 }
 
@@ -20,7 +19,6 @@ const validProfile = {
     handle: "hsin19",
     role: "Backend Engineer",
     location: "Taipei",
-    coordinates: "25.0330 N, 121.5654 E",
     timezone: "UTC+8",
     lead: "Building systems.",
     bio: "Shipping reliable services.",
@@ -29,7 +27,6 @@ const validProfile = {
     github: "https://github.com/hsin19",
     linkedin: "https://www.linkedin.com/in/hsin19/",
     source: "https://github.com/hsin19/hsin19.github.io",
-    focus: ["Backend"],
     skills: [{ group: "Core", items: ["Go"] }],
 };
 
@@ -85,12 +82,6 @@ const validServices = [
     },
 ];
 
-const validServiceScopes = {
-    homelab: { state: "standby", label: "HOMELAB · TUNNEL" },
-    edge: { state: "ready", label: "CF EDGE" },
-    public: { state: "ready", label: "PUBLIC" },
-};
-
 const createdDirs: string[] = [];
 
 function createCatalog(overrides: FixtureFiles = {}) {
@@ -114,12 +105,8 @@ function createCatalog(overrides: FixtureFiles = {}) {
         join(dataDir, "services.json"),
         JSON.stringify(overrides.services ?? validServices),
     );
-    writeFileSync(
-        join(dataDir, "service-scopes.json"),
-        JSON.stringify(overrides.serviceScopes ?? validServiceScopes),
-    );
 
-    for (const icon of overrides.icons ?? ["seal", "demo"]) {
+    for (const icon of overrides.icons ?? ["crest", "seal", "demo"]) {
         writeFileSync(join(iconsDir, `${icon}.svg`), "<svg></svg>");
     }
 
@@ -139,7 +126,7 @@ describe("content catalog integrity", () => {
     });
 
     it("rejects missing icon assets referenced by featured projects or services", () => {
-        const result = validateContent(createCatalog({ icons: ["seal"] }));
+        const result = validateContent(createCatalog({ icons: ["crest", "seal"] }));
         expect(result.errors).toContain(
             'projects[0].featured.icon references missing icon "demo.svg"',
         );
@@ -228,7 +215,7 @@ describe("content catalog integrity", () => {
         );
     });
 
-    it("rejects unknown service deployment scopes, duplicate or unsafe probe jobs, and invalid service scopes metadata", () => {
+    it("rejects unknown service deployment scopes, and duplicate or unsafe probe jobs", () => {
         const result = validateContent(
             createCatalog({
                 services: [
@@ -247,12 +234,11 @@ describe("content catalog integrity", () => {
                         probeMetric: "node_load1",
                         healthUrl: "nope",
                     },
-                    { ...validServices[0], id: "site-5", href: undefined, showInHero: true },
+                    { ...validServices[0], id: "site-5", href: undefined },
                     {
                         ...validServices[0],
                         id: "site-6",
                         href: undefined,
-                        showInHero: false,
                         probeJob: "ok",
                         probeMetric: "up",
                         logServices: ["site", "worker-*"],
@@ -272,10 +258,6 @@ describe("content catalog integrity", () => {
                         logServices: "rest",
                     },
                 ],
-                serviceScopes: {
-                    ...validServiceScopes,
-                    homelab: { state: "unknown", label: "" },
-                },
             }),
         );
         expect(result.errors).toContain('services[0].scope must be "public", "edge", or "homelab"');
@@ -291,7 +273,7 @@ describe("content catalog integrity", () => {
         );
         expect(result.errors).toContain("services[3].probeMetric requires a probeJob");
         expect(result.errors.some((error) => error.startsWith("services[3].healthUrl"))).toBe(true);
-        expect(result.errors).toContain("services[4].showInHero requires an href");
+        expect(result.errors.filter((error) => error.startsWith("services[4]"))).toEqual([]);
         expect(result.errors.filter((error) => error.startsWith("services[5]"))).toEqual([]);
         expect(result.errors).toContain('services[6].logServices "site" overlaps "site"');
         expect(result.errors).toContain('services[6].logServices "worker-a" overlaps "worker-*"');
@@ -306,9 +288,5 @@ describe("content catalog integrity", () => {
             result.errors.filter((error) => error.startsWith("services[8].logServices")),
         ).toEqual([]);
         expect(result.errors).toContain('services[9].logServices "rest" overlaps "rest"');
-        expect(result.errors).toContain(
-            'service-scopes.homelab.state must be "standby" or "ready"',
-        );
-        expect(result.errors).toContain("service-scopes.homelab.label must be a non-empty string");
     });
 });

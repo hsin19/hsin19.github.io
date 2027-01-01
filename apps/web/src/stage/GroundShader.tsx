@@ -19,7 +19,7 @@ export interface ShaderTexture {
     repeat?: boolean;
 }
 
-/** Sets a float or vector uniform, or an array of them from one flat list. */
+/** Sets a float or vector uniform. */
 type SetUniform = (name: string, ...values: number[]) => void;
 
 /** Runs once per canvas; `frame` sets this frame's uniforms and `dispose` undoes what the setup did. */
@@ -134,10 +134,8 @@ function createDraw(
             [gl.FLOAT]: (values: number[]) => gl.uniform1fv(location, values),
             [gl.FLOAT_VEC2]: (values: number[]) => gl.uniform2fv(location, values),
             [gl.FLOAT_VEC3]: (values: number[]) => gl.uniform3fv(location, values),
-            [gl.FLOAT_VEC4]: (values: number[]) => gl.uniform4fv(location, values),
         }[uniform.type];
-        // Arrays are listed as `name[0]`.
-        if (setter) setters.set(uniform.name.replace("[0]", ""), setter);
+        if (setter) setters.set(uniform.name, setter);
     }
     const set: SetUniform = (name, ...values) => setters.get(name)?.(values);
 

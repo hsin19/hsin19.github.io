@@ -229,45 +229,21 @@ function resolveBoatVoyage(time: number): BoatVoyageState | null {
     };
 }
 
-let cachedBoatInImg: HTMLImageElement | null = null;
-let cachedBoatOutImg: HTMLImageElement | null = null;
-
-function getBoatImage(facingInward: boolean): HTMLImageElement {
-    if (facingInward) {
-        if (!cachedBoatInImg) {
-            cachedBoatInImg = new Image();
-            cachedBoatInImg.src = harborBoatImg;
-        }
-        return cachedBoatInImg;
-    }
-    if (!cachedBoatOutImg) {
-        cachedBoatOutImg = new Image();
-        cachedBoatOutImg.src = harborBoatOutImg;
-    }
-    return cachedBoatOutImg;
-}
+const boats: { inbound?: HTMLImageElement; outbound?: HTMLImageElement } = {};
 
 /** Loads the pictures the effects use without an <img> on the stage. */
 export function loadEffectPictures(): Promise<unknown> {
     return Promise.allSettled([
-        getBoatImage(true).decode(),
-        getBoatImage(false).decode(),
+        loadImage(harborBoatImg).then((image) => (boats.inbound = image)),
+        loadImage(harborBoatOutImg).then((image) => (boats.outbound = image)),
         loadImage(worldSkyMaskImg),
         loadImage(waterMapImg),
     ]);
 }
 
 function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
-    const boatInImg = getBoatImage(true);
-    const boatOutImg = getBoatImage(false);
-    if (
-        !boatInImg.complete ||
-        boatInImg.naturalWidth === 0 ||
-        !boatOutImg.complete ||
-        boatOutImg.naturalWidth === 0
-    ) {
-        return;
-    }
+    const { inbound, outbound } = boats;
+    if (!inbound || !outbound) return;
     const voyage = resolveBoatVoyage(time);
     if (!voyage) return;
     ctx.save();
@@ -316,7 +292,7 @@ function drawBoat(ctx: CanvasRenderingContext2D, time: number) {
 
     const drawSprite = (facingInward: boolean, alpha: number) => {
         if (alpha <= 0.01) return;
-        const img = facingInward ? boatInImg : boatOutImg;
+        const img = facingInward ? inbound : outbound;
         const drawH = drawW * (img.naturalHeight / img.naturalWidth);
         ctx.save();
         ctx.translate(pose.x, pose.y + bobY);

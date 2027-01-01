@@ -11,4 +11,4 @@ Run `pnpm run check:slim` after every change. `pnpm run check`, for before a pul
 - **Tests**: Name them after a behavior or user scenario, not after a source file. Where a new one goes:
   - `apps/web/src/app-tests/` by default: the whole app in happy-dom over a fake network, in milliseconds.
   - `e2e/` only for a main scenario that also needs a real browser (layout, scrolling, WebGL, the built files). Say in the file why. Details that only look wrong when broken don't belong here.
-  - A unit test only for logic with many cases, such as `lib/page-scroll.ts`.
+  - A unit test only for logic with many cases.

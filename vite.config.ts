@@ -3,8 +3,6 @@ import { USE_MOTION_MESSAGE } from "./lint-rules.ts";
 import { fmt, lint } from "./vite.shared.ts";
 
 const manualMemo = "React Compiler memoizes automatically; remove";
-const storageAccess =
-    "Go through apps/web/src/contracts/admin.ts and apps/web/src/services/ instead of touching localStorage directly.";
 
 const noManualMemoImport = {
     name: "react",
@@ -42,29 +40,10 @@ export default defineConfig({
         rules: {
             ...lint.rules,
             "react/rules-of-hooks": "error",
-            "no-restricted-imports": [
-                "error",
-                {
-                    paths: [
-                        noManualMemoImport,
-                        {
-                            name: "lenis",
-                            message:
-                                "Keep Lenis scoped to apps/web/src/pages/HomePage.tsx so smooth scrolling stays disabled on /admin.",
-                        },
-                    ],
-                },
-            ],
-            "no-restricted-properties": [
-                "error",
-                ...noManualMemoProperty,
-                ...noModuleMocks,
-                { object: "window", property: "localStorage", message: storageAccess },
-                { object: "globalThis", property: "localStorage", message: storageAccess },
-            ],
+            "no-restricted-imports": ["error", { paths: [noManualMemoImport] }],
+            "no-restricted-properties": ["error", ...noManualMemoProperty, ...noModuleMocks],
             "no-restricted-globals": [
                 "error",
-                { name: "localStorage", message: storageAccess },
                 // GSAP's types declare these globally, so using them without an import would pass the type check.
                 { name: "gsap", message: USE_MOTION_MESSAGE },
                 { name: "ScrollTrigger", message: USE_MOTION_MESSAGE },
@@ -85,20 +64,7 @@ export default defineConfig({
         overrides: [
             ...lint.overrides,
             {
-                files: ["apps/web/src/services/**", "apps/web/src/app-tests/**", "e2e/**"],
-                rules: {
-                    "no-restricted-globals": "off",
-                    "no-restricted-properties": ["error", ...noManualMemoProperty],
-                },
-            },
-            {
-                files: ["apps/web/src/pages/HomePage.tsx"],
-                rules: {
-                    "no-restricted-imports": ["error", { paths: [noManualMemoImport] }],
-                },
-            },
-            {
-                // useMotion() itself, and the loop that keeps Lenis and ScrollTrigger in step.
+                // useMotion() itself, and the page that has ScrollTrigger measure again once the fonts are there.
                 files: ["apps/web/src/lib/use-motion.ts", "apps/web/src/pages/HomePage.tsx"],
                 rules: { "site/no-raw-gsap": ["error", "exempt"] },
             },

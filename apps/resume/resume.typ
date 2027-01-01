@@ -1,6 +1,6 @@
 // Paths are absolute from the repository root, which render.ts sets as the Typst workspace.
 #let profile = json("/packages/content/data/profile.json")
-#let experience = json("/packages/content/data/experience.json").filter(e => e.at("resume", default: false) and not e.at("draft", default: false))
+#let experience = json("/packages/content/data/experience.json").filter(e => e.at("resume", default: false))
 #let projects = json("/packages/content/data/projects.json").filter(p => p.at("resume", default: false))
 
 #let accent = rgb("#0b7a43")

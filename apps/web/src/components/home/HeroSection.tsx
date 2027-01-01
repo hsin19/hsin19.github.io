@@ -1,8 +1,8 @@
 import { profile } from "@hsin19/content";
 import { ArrowDown } from "lucide-react";
 import { useRef } from "react";
+import { goTo } from "../../lib/page-turns.ts";
 import { useMotion } from "../../lib/use-motion.ts";
-import { dispatchHeroDive } from "../../lib/world-jump.ts";
 import SectionLabel from "./SectionLabel.tsx";
 
 export default function HeroSection() {
@@ -37,7 +37,15 @@ export default function HeroSection() {
     });
 
     return (
-        <section id="top" ref={sectionRef} className="cover-track relative">
+        <section
+            id="top"
+            ref={sectionRef}
+            // Tabbing back to the cover stops where its button comes into view, and there the cover has already faded out.
+            onFocus={({ target }) => {
+                if (target.matches(":focus-visible")) goTo("top");
+            }}
+            className="cover-track relative"
+        >
             <div className="cover-pin flex min-h-[100svh] flex-col justify-between pt-8">
                 <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-between px-5 pt-10 pb-10 text-center sm:px-8 sm:pt-14 sm:pb-14">
                     <div className="cover-title">
@@ -92,7 +100,7 @@ export default function HeroSection() {
                         <div className="hero-stagger relative flex w-full flex-col items-center gap-3 pb-4">
                             <button
                                 type="button"
-                                onClick={dispatchHeroDive}
+                                onClick={() => goTo("path")}
                                 className="cover-fade world-glass-soft group inline-flex items-center gap-2.5 rounded-full border border-white/30 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-white uppercase shadow-[0_14px_36px_rgba(4,16,28,0.4)] transition-colors duration-200 hover:border-white/60 hover:bg-sky-deep/65"
                             >
                                 <span>Begin Journey</span>

@@ -1,6 +1,4 @@
 import { ownsLogs, type ServiceItem } from "@hsin19/content";
-import { RefreshCw, ScrollText, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import {
     LOG_ENTRY_LIMIT,
     LOG_LEVELS,
@@ -10,7 +8,9 @@ import {
     type LogLevel,
     type LogRange,
     type LogsResponse,
-} from "../../contracts/admin.ts";
+} from "@hsin19/worker/contracts";
+import { RefreshCw, ScrollText, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { AdminApi } from "../../services/admin-api.ts";
 
 interface LogsPanelProps {

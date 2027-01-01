@@ -1,12 +1,9 @@
-import type { CloudflareKvBinding } from "./adapters/cloudflare-kv.ts";
-
 export interface AssetsBinding {
     fetch(request: Request | string): Promise<Response>;
 }
 
 export interface WorkerEnv {
     ASSETS?: AssetsBinding;
-    ADMIN_KV?: CloudflareKvBinding;
 
     // Non-secret config (apps/web/cloudflare.config.ts)
     GITHUB_OWNER?: string;

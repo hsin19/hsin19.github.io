@@ -7,7 +7,6 @@ async function readMotion(page: Page) {
     return page.evaluate(() => ({
         cssAnimations: document.getAnimations().length,
         gsapTweens: document.querySelectorAll('[style*="transform"]').length,
-        smoothScroll: document.documentElement.classList.contains("lenis"),
     }));
 }
 
@@ -18,7 +17,6 @@ test.describe("motion", () => {
         expect(await readMotion(page)).toEqual({
             cssAnimations: 0,
             gsapTweens: 0,
-            smoothScroll: false,
         });
 
         await page.keyboard.press("Control+k");
@@ -51,7 +49,6 @@ test.describe("motion", () => {
             const motion = await readMotion(page);
             expect(motion.cssAnimations).toBeGreaterThan(0);
             expect(motion.gsapTweens).toBeGreaterThan(0);
-            expect(motion.smoothScroll).toBe(true);
         });
 
         test("the button on the cover is glass from the moment it shows up until it has scrolled away", async ({
@@ -161,72 +158,74 @@ test.describe("motion", () => {
             await expect.poll(readDrawn, { timeout: 10_000 }).toEqual(["sun-cover"]);
         });
 
-        test("the spire's light bends through a crystal ball at the pointer, and its core flares up", async ({
+        test("the spire's core flares up near the mouse, and more so for a moment after a click", async ({
             page,
         }) => {
-            // Without a graphics card, and with other tests running, a frame can take a good part of a second.
-            test.slow();
-            const { poll } = expect.configure({ timeout: 15_000 });
-            await page.goto("/#contact");
+            /** How far down the beam's canvas its core is. */
+            const CORE = 754 / 860;
+            await page.goto("/#realm-teams-gateway");
             const beam = page.locator('[data-scene="beam"]');
             await expect(beam).toBeInViewport();
+            /** Light on the metal beside the core, which only a flare reaches. */
+            const readGlow = () =>
+                beam.evaluate(async (canvas: HTMLCanvasElement, core) => {
+                    // The canvas can only be read in the frame that drew it.
+                    await new Promise(requestAnimationFrame);
+                    const copy = new OffscreenCanvas(1, 1).getContext("2d")!;
+                    copy.drawImage(canvas, -(canvas.width / 2 + 55), -canvas.height * core);
+                    return copy.getImageData(0, 0, 1, 1).data[3]!;
+                }, CORE);
+            const { poll } = expect.configure({ timeout: 15_000 });
+            await poll(readGlow).toBeLessThan(5);
 
-            /** Light in one row of the canvas: how far it has moved aside, and how much there is `aside` of the middle. */
-            const readRow = (row: number, aside = 0) =>
-                beam.evaluate(
-                    async (canvas: HTMLCanvasElement, at) => {
-                        // The canvas can only be read in the frame that drew it.
-                        await new Promise(requestAnimationFrame);
-                        const copy = document.createElement("canvas");
-                        copy.width = canvas.width;
-                        copy.height = 1;
-                        const context = copy.getContext("2d")!;
-                        context.drawImage(canvas, 0, -at.row);
-                        const { data } = context.getImageData(0, 0, copy.width, 1);
-                        const middle = copy.width / 2;
-                        let light = 0;
-                        let moment = 0;
-                        for (let x = 0; x < copy.width; x += 1) {
-                            const amount = data[x * 4 + 3]!;
-                            light += amount;
-                            moment += amount * (x + 0.5 - middle);
-                        }
-                        return { lean: moment / light, amount: data[(middle + at.aside) * 4 + 3]! };
-                    },
-                    { row, aside },
-                );
-            /** The scene drifts with the pointer, so this aims again each time. Everything is in pixels of the canvas. */
-            const pointAt = async (aside: number, row: number) => {
-                const [box, width] = await Promise.all([
-                    beam.boundingBox(),
-                    beam.evaluate((canvas: HTMLCanvasElement) => canvas.width),
-                ]);
-                const scale = box!.width / width;
-                await page.mouse.move(box!.x + (width / 2 + aside) * scale, box!.y + row * scale);
-            };
-            const leanAt = async (row: number, pointer: [aside: number, row: number]) => {
-                await pointAt(...pointer);
-                return (await readRow(row)).lean;
-            };
-            const straight = async (row: number) => Math.abs((await readRow(row)).lean) <= 4;
+            await poll(async () => {
+                // The camera may still be on its way there, so this aims again each time.
+                const { x, y, width, height } = (await beam.boundingBox())!;
+                await page.mouse.move(x + width / 2, y + height * CORE);
+                return readGlow();
+            }).toBeGreaterThan(40);
+            await page.waitForTimeout(500);
+            expect(await readGlow()).toBeLessThan(75);
 
-            // Like any glass ball it turns the light towards its own middle, whichever side it is on.
-            await poll(() => straight(385)).toBe(true);
-            await poll(() => leanAt(385, [28, 455])).toBeGreaterThan(15);
-            await poll(() => leanAt(385, [-28, 455])).toBeLessThan(-15);
-
-            // It follows the pointer in between the prongs.
-            await poll(() => leanAt(490, [9, 610])).toBeGreaterThan(5);
-
-            // Beside the core, outside the prongs, there is only light when it flares up.
+            await page.mouse.down();
+            await page.mouse.up();
+            await poll(readGlow, { intervals: [50] }).toBeGreaterThan(75);
             await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(754, 55)).amount).toBeLessThan(5);
-            await pointAt(-60, 775);
-            await poll(async () => (await readRow(754, 55)).amount).toBeGreaterThan(40);
+            await poll(readGlow).toBeLessThan(5);
+        });
 
-            await page.mouse.move(200, 600);
-            await poll(async () => (await readRow(754, 55)).amount).toBeLessThan(5);
-            await poll(() => straight(385)).toBe(true);
+        test("the menu takes the camera straight to a section far away, not past everything in between", async ({
+            page,
+        }) => {
+            await page.goto("/#contact");
+            const camera = page.locator(".world-camera");
+            await expect(camera).toBeInViewport();
+            await page.waitForTimeout(1500);
+            /** How far the camera moves in all, compared with the straight way. */
+            const detour = await page.evaluate(async () => {
+                const read = () => {
+                    const { a, e, f } = new DOMMatrix(
+                        getComputedStyle(document.querySelector(".world-camera")!).transform,
+                    );
+                    return [a * innerWidth, e, f] as const;
+                };
+                const between = (a: readonly number[], b: readonly number[]) =>
+                    Math.hypot(...a.map((value, axis) => value - b[axis]!));
+                const track = [read()];
+                const menu = document.querySelector('nav[aria-label="Sections"]')!;
+                [...menu.querySelectorAll("button")].find((b) => b.innerText === "WORK")!.click();
+                const start = performance.now();
+                while (performance.now() - start < 2000) {
+                    await new Promise(requestAnimationFrame);
+                    track.push(read());
+                }
+                const moved = track
+                    .slice(1)
+                    .reduce((sum, at, i) => sum + between(at, track[i]!), 0);
+                return moved / between(track[0]!, track.at(-1)!);
+            });
+            await expect(page.locator("#work-intro")).toBeInViewport({ ratio: 0.9 });
+            expect(detour).toBeLessThan(1.2);
         });
 
         test.describe("on a phone", () => {
@@ -237,7 +236,7 @@ test.describe("motion", () => {
                 page,
             }) => {
                 await page.goto("/");
-                await expect(page.locator("html")).toHaveClass(/lenis/);
+                await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
                 await expect(page.locator('.hero-stagger[style*="--arrived"]')).toHaveCount(0);
                 await page.evaluate(() => document.fonts.ready);
 
@@ -248,7 +247,7 @@ test.describe("motion", () => {
                 /** How much of the screen's height the World Tree takes up, once the camera has come to rest. */
                 const readTree = async () => {
                     // Longer than the slowest camera move, because a late one used to take over at the end.
-                    await page.waitForTimeout(900);
+                    await page.waitForTimeout(1200);
                     const { height } = (await page.locator(".plate-tree").boundingBox())!;
                     return height / page.viewportSize()!.height;
                 };

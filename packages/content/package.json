@@ -5,9 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./types": "./src/types.ts",
-    "./icons/*": "./icons/*",
-    "./data/*": "./data/*"
+    "./icons/*": "./icons/*"
   },
   "scripts": {
     "validate": "node src/validate.ts"

@@ -42,13 +42,11 @@ function ExperienceRow({
 }) {
     const hasDetails = item.highlights !== undefined && item.highlights.length > 0;
     const className = `path-entry world-glass group relative block w-full rounded-xl border p-4 text-left transition-colors sm:p-5 ${
-        item.draft
-            ? "border-dashed border-seal/60"
-            : expanded
-              ? "border-aether/80"
-              : hasDetails
-                ? "border-white/18 hover:border-white/40"
-                : "border-white/18"
+        expanded
+            ? "border-aether/80"
+            : hasDetails
+              ? "border-white/18 hover:border-white/40"
+              : "border-white/18"
     }`;
 
     const content = (
@@ -97,12 +95,6 @@ function ExperienceRow({
             {!hasDetails && item.kind === "work" && (
                 <p className="mt-2.5 text-sm leading-relaxed text-white/85">{item.summary}</p>
             )}
-
-            {import.meta.env.DEV && item.todo && (
-                <p className="mt-2.5 border-t border-dashed border-seal/40 pt-2 font-mono text-xs text-seal">
-                    DEV TODO: {item.todo}
-                </p>
-            )}
         </>
     );
 
@@ -149,10 +141,6 @@ export default function ExperienceSection() {
     const [selected, setSelected] = useState<ExperienceEntry | null>(null);
     const [open, setOpen] = useState(false);
     const besideList = useMediaQuery(BESIDE_LIST);
-
-    const visibleEntries = import.meta.env.DEV
-        ? experience
-        : experience.filter((item) => !item.draft);
 
     useMotion(sectionRef, (gsap) => {
         if (!listRef.current) return;
@@ -225,7 +213,7 @@ export default function ExperienceSection() {
                             aria-hidden="true"
                         />
 
-                        {toBlocks(visibleEntries).map((block) => {
+                        {toBlocks(experience).map((block) => {
                             const [newest] = block.entries;
                             const oldest = block.entries.at(-1);
                             if (!newest || !oldest) return null;
@@ -235,7 +223,7 @@ export default function ExperienceSection() {
                                     <li key={newest.id}>
                                         <ExperienceRow
                                             item={newest}
-                                            current={newest === visibleEntries[0]}
+                                            current={newest === experience[0]}
                                             expanded={besideList && open && newest === selected}
                                             onSelect={select}
                                         />
@@ -260,7 +248,7 @@ export default function ExperienceSection() {
                                             )}
                                             <ExperienceRow
                                                 item={item}
-                                                current={item === visibleEntries[0]}
+                                                current={item === experience[0]}
                                                 expanded={besideList && open && item === selected}
                                                 onSelect={select}
                                             />

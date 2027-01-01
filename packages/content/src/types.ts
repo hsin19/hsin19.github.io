@@ -1,4 +1,5 @@
 export type IconId =
+    | "crest"
     | "finchie"
     | "homelab"
     | "hop"
@@ -21,9 +22,7 @@ export interface Profile {
     handle: string;
     role: string;
     location: string;
-    coordinates: string;
     timezone: string;
-    focus: string[];
     lead: string;
     bio: string;
     email: string;
@@ -78,19 +77,10 @@ export interface ExperienceEntry {
     highlights?: string[];
     stack?: string[];
     kind: ExperienceKind;
-    draft?: boolean;
     resume?: boolean;
-    todo?: string;
 }
 
 export type ServiceScope = "public" | "edge" | "homelab";
-
-export interface ServiceScopeMeta {
-    state: "standby" | "ready";
-    label: string;
-}
-
-export type ServiceScopeMap = Record<ServiceScope, ServiceScopeMeta>;
 
 export interface SiteCopy {
     experience: { title: string; intro: string };
@@ -113,7 +103,6 @@ export interface ServiceItem {
     href?: string;
     icon?: IconId;
     scope: ServiceScope;
-    showInHero?: boolean;
     /** GitHub repository of the owner that holds the service's code; services may share one. */
     repo: string;
     /** Public URL the Worker requests directly (2xx means online). Ignored when `probeJob` is set. */
