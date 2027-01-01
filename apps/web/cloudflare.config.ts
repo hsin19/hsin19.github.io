@@ -14,7 +14,8 @@ export default defineConfig(({ mode, isPreview }) => ({
         assets: {
             // Requests that match no file go to the Worker, which tells missing build files from app routes.
             notFoundHandling: "none",
-            runWorkerFirst: ["/api/*", "/healthz", "/stats.json"],
+            // "/" because curl gets another file there than browsers.
+            runWorkerFirst: ["/", "/api/*", "/healthz", "/stats.json"],
         },
         env: {
             ASSETS: bindings.assets(),

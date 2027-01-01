@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { experience, profile, projects } from "../../packages/content/src/index.ts";
 
 // Needs a real browser: layout, and the files as they are built and served. What a click does is tested in
 // apps/web/src/app-tests.
@@ -393,6 +394,8 @@ test.describe("home page", () => {
         const firstPaint = async (path: string) => {
             await page.goto("about:blank");
             await page.goto(path);
+            // The text for who has no scripts must not flash up before the page does.
+            await expect(page.getByRole("heading")).toHaveCount(0);
             return backdrop(page);
         };
         expect(await firstPaint("/")).toBe("sky");
@@ -400,6 +403,57 @@ test.describe("home page", () => {
         expect(await firstPaint("/#work")).toBe("sky");
         expect(await firstPaint("/demo")).toBe("dark");
         expect(await firstPaint("/no/such/page")).toBe("dark");
+    });
+
+    test.describe("without scripts", () => {
+        test.use({ javaScriptEnabled: false });
+
+        test("crawlers and visitors can read all of it, also what the page only shows on a click", async ({
+            page,
+        }) => {
+            await page.goto("/");
+            await expect(page.getByRole("heading", { level: 1, name: profile.name })).toBeVisible();
+            const text = await page.locator("body").innerText();
+            for (const { summary, highlights = [] } of experience)
+                for (const line of [summary, ...highlights]) expect(text).toContain(line);
+            for (const { name, kicker, highlights = [] } of projects)
+                for (const line of [name, kicker, ...highlights]) expect(text).toContain(line);
+            await expect(page.getByRole("link", { name: "Resume" })).toHaveAttribute(
+                "href",
+                "/eric-yeh-resume.pdf",
+            );
+        });
+    });
+
+    test("an AI agent finds out who this is, and where to read on, in llms.txt", async ({
+        request,
+    }) => {
+        const response = await request.get("/llms.txt");
+        expect(response.status()).toBe(200);
+        expect(response.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+        const text = await response.text();
+        // The format of llmstxt.org: the name, a summary, and lists of links with whole addresses.
+        expect(text).toMatch(new RegExp(`^# ${profile.name}\n\n> `));
+        for (const { name, links } of projects)
+            if (links[0]) expect(text).toContain(`- [${name}](${links[0].href}): `);
+        expect(text).toContain(`(${profile.website}/eric-yeh-resume.pdf)`);
+        expect(text).toContain(`(mailto:${profile.email})`);
+    });
+
+    test("curl gets the home page as text to read in a terminal, and browsers get the page", async ({
+        request,
+    }) => {
+        const home = async (headers?: Record<string, string>) => request.get("/", { headers });
+        const forCurl = await home({ "User-Agent": "curl/8.7.1", Accept: "*/*" });
+        expect(forCurl.status()).toBe(200);
+        expect(forCurl.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+        expect(await forCurl.text()).toBe(await (await request.get("/llms.txt")).text());
+
+        const page = await home();
+        expect(page.headers()["content-type"]).toContain("text/html");
+        // The Worker stands between the page and its file, and has to let through what a browser already has.
+        const again = await home({ "If-None-Match": page.headers()["etag"] ?? "" });
+        expect(again.status()).toBe(304);
     });
 
     test.describe("after a reload", () => {

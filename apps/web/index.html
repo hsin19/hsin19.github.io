@@ -13,6 +13,7 @@
         <!-- Home starts out in the colours of its sky, other pages dark. HomePage.tsx takes over once the app runs. -->
         <script>
             document.documentElement.toggleAttribute("data-sky", location.pathname === "/");
+            document.documentElement.toggleAttribute("data-scripts", true);
         </script>
         <style>
             /* How the sky on the cover looks on average, with the sun on it. */
@@ -23,6 +24,10 @@
             [data-sky],
             [data-sky] body {
                 background-image: linear-gradient(var(--sky), var(--sky));
+            }
+            /* What vite-plugin-plain-text.ts puts in #root. With scripts, React is about to replace it. */
+            [data-scripts] .plain-text {
+                display: none;
             }
         </style>
         <!-- The fonts of the cover, so that its text does not flash in another one. Not its pictures, which would hold up the scripts. -->
