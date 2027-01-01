@@ -1,5 +1,12 @@
 import { site } from "@hsin19/content";
-import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
+import {
+    createRootRoute,
+    createRoute,
+    createRouter,
+    lazyRouteComponent,
+    Link,
+    Outlet,
+} from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import NightPage, { NIGHT_ACTION } from "./components/NightPage.tsx";
 import { OpenPortalProvider } from "./components/portal-context.tsx";
@@ -32,7 +39,8 @@ function RootLayout() {
         const onKeyDown = (event: KeyboardEvent) => {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
                 event.preventDefault();
-                setIsOpen((prev) => !prev);
+                // Behind a picture that fills the screen, the portal would open unseen.
+                if (!document.querySelector("dialog[open]")) setIsOpen((prev) => !prev);
             }
         };
 
@@ -73,6 +81,13 @@ const indexRoute = createRoute({
     component: HomePage,
 });
 
+const homelabRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/homelab",
+    // The router waits for this one, unlike for React.lazy, so that a link to a section has something to scroll to.
+    component: lazyRouteComponent(() => import("./pages/HomelabPage.tsx")),
+});
+
 const adminRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/admin",
@@ -85,7 +100,7 @@ const demoRoute = createRoute({
     component: DemoRouteView,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, adminRoute, demoRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, homelabRoute, adminRoute, demoRoute]);
 
 export const router = createRouter({
     routeTree,

@@ -402,6 +402,7 @@ test.describe("home page", () => {
         expect(await firstPaint("/#top")).toBe("sky");
         expect(await firstPaint("/#work")).toBe("sky");
         expect(await firstPaint("/demo")).toBe("dark");
+        expect(await firstPaint("/homelab")).toBe("dark");
         expect(await firstPaint("/no/such/page")).toBe("dark");
     });
 

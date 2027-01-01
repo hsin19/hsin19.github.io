@@ -14,14 +14,19 @@ const ROOT = '<div id="root">';
 
 // Only visitors without scripts ever see these.
 const LOOKS =
-    "mx-auto max-w-2xl px-5 py-16 leading-relaxed [&_a]:underline [&_h1]:text-4xl [&_h2]:mt-14 [&_h2]:text-2xl [&_h3]:mt-8 [&_h3]:font-semibold [&_li]:mt-1 [&_p]:mt-2 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:pl-5";
+    "plain-text mx-auto max-w-2xl px-5 py-16 leading-relaxed [&_a]:underline [&_h1]:text-4xl [&_h2]:mt-14 [&_h2]:text-2xl [&_h3]:mt-8 [&_h3]:font-semibold [&_li]:mt-1 [&_p]:mt-2 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:pl-5";
 
-const escape = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
-const tag = (name: string, text: string) => `<${name}>${escape(text)}</${name}>`;
+export const escape = (text: string) =>
+    text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+export const tag = (name: string, text: string) => `<${name}>${escape(text)}</${name}>`;
 const link = ({ label, href }: { label: string; href: string }) =>
     `<a href="${escape(href)}">${escape(label)}</a>`;
-const list = (items: readonly string[] = []) =>
+export const list = (items: readonly string[] = []) =>
     items.length > 0 ? `<ul>${items.map((item) => tag("li", item)).join("")}</ul>` : "";
+
+/** A page for who has no scripts. index.html hides it from everyone else. */
+export const plainArticle = (parts: string[]) =>
+    `<article class="${LOOKS}">${parts.join("")}</article>`;
 
 const period = ({ start, end }: ExperienceEntry) => `${start} – ${end ?? "Present"}`;
 
@@ -52,8 +57,7 @@ const email = { label: "Email", href: `mailto:${profile.email}` };
 
 /** All that the home page says, with what it only shows on a click. */
 function plainPage(): string {
-    return [
-        `<article class="plain-text ${LOOKS}">`,
+    return plainArticle([
         tag("h1", profile.name),
         tag("p", `${profile.nativeName} / ${profile.romanizedName}`),
         tag("p", `${profile.role} · ${profile.location}`),
@@ -68,8 +72,7 @@ function plainPage(): string {
         ...projects.flatMap(work),
         tag("h2", site.contact.title),
         `<p>${[{ label: "Resume", href: `/${RESUME_FILE_NAME}` }, ...elsewhere].map(link).join(" · ")}</p>`,
-        "</article>",
-    ].join("");
+    ]);
 }
 
 /** What llmstxt.org asks for: a name, a summary, some text without headings, and under headings nothing but links. */

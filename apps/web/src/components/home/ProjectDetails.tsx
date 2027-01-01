@@ -1,6 +1,7 @@
 import type { FeaturedProjectMeta, Project, ProjectLink } from "@hsin19/content";
-import { BookOpen, FileText, Globe, Package } from "lucide-react";
+import { BookOpen, FileText, Globe, MapIcon, Package } from "lucide-react";
 import { GitHubIcon } from "../BrandIcons.tsx";
+import ContentLink from "../ContentLink.tsx";
 import { Highlights, Stack } from "./DetailLists.tsx";
 import Details from "./Details.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
@@ -11,6 +12,7 @@ export function ProjectLinkIcon({ link, className }: { link: ProjectLink; classN
     if (link.label === "ADRs") return <FileText className={className} aria-hidden="true" />;
     if (link.label === "API Docs") return <BookOpen className={className} aria-hidden="true" />;
     if (link.label === "Open App") return <Globe className={className} aria-hidden="true" />;
+    if (link.label === "Read the tour") return <MapIcon className={className} aria-hidden="true" />;
     if (link.label === "NuGet") return <Package className={className} aria-hidden="true" />;
     if (link.href.startsWith("https://github.com/")) return <GitHubIcon className={className} />;
     return null;
@@ -64,11 +66,9 @@ export default function ProjectDetails({
             {project.links.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2.5 border-t border-white/12 pt-5">
                     {project.links.map((link, linkIndex) => (
-                        <a
+                        <ContentLink
                             key={link.href}
-                            href={link.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            link={link}
                             className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs tracking-[0.08em] uppercase transition-colors ${
                                 linkIndex === 0
                                     ? "border-white bg-white text-sky-deep hover:border-aether hover:bg-aether"
@@ -77,7 +77,7 @@ export default function ProjectDetails({
                         >
                             <ProjectLinkIcon link={link} className="h-3.5 w-3.5 shrink-0" />
                             <span>{link.label}</span>
-                        </a>
+                        </ContentLink>
                     ))}
                 </div>
             )}

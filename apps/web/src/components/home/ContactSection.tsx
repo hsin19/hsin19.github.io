@@ -1,13 +1,10 @@
 import { profile, site } from "@hsin19/content";
-import { Link } from "@tanstack/react-router";
-import { Check, Copy, FileDown, Lock, Mail } from "lucide-react";
+import { Check, Copy, FileDown, Mail } from "lucide-react";
 import { useState } from "react";
 import { getClipboard } from "../../lib/browser-apis.ts";
 import { GitHubIcon, LinkedInIcon } from "../BrandIcons.tsx";
-import CrestMark from "../CrestMark.tsx";
+import FooterLine from "../FooterLine.tsx";
 import SectionLabel from "./SectionLabel.tsx";
-
-const CURRENT_YEAR = new Date().getFullYear();
 
 export default function ContactSection() {
     const [copied, setCopied] = useState(false);
@@ -112,34 +109,7 @@ export default function ContactSection() {
             </div>
 
             <div className="footer-shade bg-gradient-to-t from-sky-deep/55 via-sky-deep/20 to-transparent pt-8">
-                <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-2.5 font-mono text-xs text-white/80 sm:px-8 sm:py-6">
-                    <div className="hero-text-shadow flex items-center gap-2.5">
-                        <CrestMark className="h-4 w-4 opacity-90 max-sm:hidden" />
-                        <span>
-                            <span className="max-sm:hidden">© {CURRENT_YEAR} </span>
-                            {profile.name} · <span lang="zh-Hant-TW">{profile.nativeName}</span>
-                        </span>
-                    </div>
-                    <div className="hero-text-shadow flex items-center gap-5">
-                        <Link
-                            to="/admin"
-                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:py-2.5"
-                        >
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            <span>Admin</span>
-                        </Link>
-                        <a
-                            href={profile.source}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Site source on GitHub"
-                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:py-2.5"
-                        >
-                            <GitHubIcon className="h-3.5 w-3.5" />
-                            <span>Source</span>
-                        </a>
-                    </div>
-                </div>
+                <FooterLine />
             </div>
         </footer>
     );

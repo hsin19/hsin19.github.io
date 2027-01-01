@@ -125,6 +125,11 @@
         overflow-x: clip;
     }
 
+    /* The page keeps its place while a picture fills the screen. */
+    html:has(dialog[open]) {
+        overflow: hidden;
+    }
+
     ::selection {
         background: color-mix(in oklab, var(--color-aether) 30%, transparent);
         color: var(--color-ink);

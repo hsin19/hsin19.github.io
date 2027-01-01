@@ -1,0 +1,333 @@
+{
+  "title": "One Mac mini. Zero open ports.",
+  "lead": "How the apps I wrote run at home: who can talk to whom, what a push does, what happens when something breaks, and what I would do differently.",
+  "facts": [
+    { "label": "Host", "value": "One Mac mini, Docker Compose" },
+    { "label": "Way in", "value": "Outbound Cloudflare Tunnel" },
+    { "label": "Way to change it", "value": "Push to main" },
+    { "label": "Off-site copy", "value": "Every night, encrypted" }
+  ],
+  "architecture": {
+    "title": "Who can talk to whom",
+    "intro": "Services can only talk inside a Docker network they share, and each one joins only the networks it needs. Pick one to see what it does, how requests reach it, and what it keeps.",
+    "ingress": [
+      { "label": "Internet", "value": "Browser, API client, email" },
+      { "label": "Cloudflare", "value": "Access (sign-in) and WAF turn away strangers" },
+      { "label": "Tunnel", "value": "Dialed from inside the house" }
+    ],
+    "networks": [
+      { "id": "edge", "name": "edge", "note": "Reachable from the tunnel" },
+      { "id": "backend", "name": "backend", "note": "Database, no internet" },
+      { "id": "finchie", "name": "finchie", "note": "PDF parser, no internet" },
+      { "id": "scout", "name": "scout", "note": "AI agent, kept off edge" }
+    ],
+    "services": [
+      {
+        "id": "cloudflared",
+        "name": "cloudflared",
+        "role": "Tunnel connector",
+        "icon": "cloudflare",
+        "networks": ["edge"],
+        "summary": "The only path for public traffic. It dials out to Cloudflare, so the router forwards nothing.",
+        "details": [
+          { "label": "Entry", "value": "Two public hostnames. Anything else gets a 404." },
+          {
+            "label": "Guard",
+            "value": "A hostname is routed only after its Access policy exists."
+          },
+          { "label": "Keeps", "value": "Nothing. Routes live in OpenTofu, not on the machine." }
+        ]
+      },
+      {
+        "id": "teams-gateway",
+        "name": "Teams Gateway",
+        "role": "My bot API for Teams",
+        "icon": "teams-gateway",
+        "project": "teams-gateway",
+        "networks": ["edge", "backend", "scout"],
+        "summary": "Personal Microsoft Teams has no bot API, so I wrote one. Machines call it, so it cannot sit behind a login page: Cloudflare filters and the gateway decides.",
+        "details": [
+          {
+            "label": "Entry",
+            "value": "Public hostname. The WAF drops API calls that carry no key."
+          },
+          {
+            "label": "Guard",
+            "value": "The gateway checks every key itself. Its admin page also sits behind Access."
+          },
+          { "label": "Keeps", "value": "Its own database and role on the shared Postgres." }
+        ]
+      },
+      {
+        "id": "finchie-backend",
+        "name": "Finchie",
+        "role": "My finance app",
+        "icon": "finchie",
+        "project": "finchie",
+        "networks": ["edge", "backend", "finchie"],
+        "summary": "I wrote it to turn my bank statements into one ledger. The whole hostname is behind Access, and only I can sign in.",
+        "details": [
+          {
+            "label": "Entry",
+            "value": "Google sign-in through Cloudflare Access. Statements arrive by email, through a Cloudflare Worker."
+          },
+          {
+            "label": "Guard",
+            "value": "The backend checks the sign-in again. The mail Worker can only upload, and my AI agents can only read."
+          },
+          { "label": "Keeps", "value": "Its own database and role, original statements included." }
+        ]
+      },
+      {
+        "id": "finchie-parser",
+        "name": "Finchie parser",
+        "role": "Finchie's PDF reader",
+        "icon": "finchie",
+        "project": "finchie",
+        "networks": ["finchie"],
+        "summary": "It opens password-protected PDFs, which makes it the last thing that should reach the internet.",
+        "details": [
+          { "label": "Entry", "value": "gRPC from the Finchie backend. The tunnel cannot see it." },
+          { "label": "Guard", "value": "An internal network with no route out." },
+          { "label": "Keeps", "value": "Nothing. It parses, answers, and forgets." }
+        ]
+      },
+      {
+        "id": "scout",
+        "name": "Scout",
+        "role": "My AI agent in Slack",
+        "icon": "scout",
+        "networks": ["scout"],
+        "summary": "An AI agent I wrote and talk to in Slack. It can run commands, so I treat it as untrusted and keep it off the networks that the tunnel reaches or that hold data.",
+        "details": [
+          {
+            "label": "Entry",
+            "value": "It takes orders in Slack, from my account only. It has no public hostname."
+          },
+          {
+            "label": "Reach",
+            "value": "It reads my Teams messages through Teams Gateway, with a key of its own. By default it only drafts replies."
+          },
+          {
+            "label": "Guard",
+            "value": "It is given only its own secrets, and has no direct line to the tunnel or the database."
+          },
+          { "label": "Keeps", "value": "Its own workspace volumes." }
+        ]
+      },
+      {
+        "id": "postgres",
+        "name": "Postgres",
+        "role": "Database server",
+        "icon": "postgres",
+        "networks": ["backend"],
+        "summary": "One server for all of these apps, because one is easier to patch, watch, and back up.",
+        "details": [
+          { "label": "Entry", "value": "Only services on backend. The tunnel cannot reach it." },
+          { "label": "Guard", "value": "One role and one database per app." },
+          { "label": "Keeps", "value": "The databases of Finchie and Teams Gateway." }
+        ]
+      },
+      {
+        "id": "alloy",
+        "name": "Alloy",
+        "role": "Telemetry collector",
+        "icon": "alloy",
+        "networks": ["edge", "backend", "finchie", "scout"],
+        "summary": "Joins all four networks, so that services with no internet access can still report metrics, logs, and traces.",
+        "details": [
+          {
+            "label": "Entry",
+            "value": "OTLP from the services. For those without it, Docker sends the logs."
+          },
+          {
+            "label": "Guard",
+            "value": "No public hostname and no Docker socket. It can reach every one of these services, so it must not control Docker too."
+          },
+          { "label": "Keeps", "value": "A short buffer. The data itself lives in Grafana Cloud." }
+        ]
+      }
+    ]
+  },
+  "delivery": {
+    "title": "What happens after git push",
+    "intro": "The deploy runner sits on the Mac mini and asks GitHub for work, so shipping needs no open port either.",
+    "steps": [
+      {
+        "name": "Validate",
+        "where": "GitHub runner",
+        "text": "Checks the Compose files, builds the local images, runs the tests, and lints the infrastructure code. This job holds no secrets and never touches the machine."
+      },
+      {
+        "name": "Back up",
+        "where": "Mac mini",
+        "text": "If a new version may migrate a database, that database is backed up first. When the backup fails, the upgrade stops. To roll back, I restore that copy, then revert the commit."
+      },
+      {
+        "name": "Deploy",
+        "where": "Mac mini",
+        "text": "Pulls pinned image versions and restarts what changed. What runs is what Git says."
+      },
+      {
+        "name": "Reconcile",
+        "where": "Mac mini",
+        "text": "Fixes what Compose cannot see, such as database roles and the backup schedule, then confirms that Finchie still refuses a request with no sign-in."
+      }
+    ],
+    "notes": [
+      {
+        "title": "Infrastructure takes another road",
+        "text": "DNS, Access, and dashboards are OpenTofu, applied from GitHub and never from the Mac mini. Pull requests show the plan, and anything that would delete or rebuild DNS or the tunnel waits for me. A weekly run fails if reality has drifted from Git."
+      },
+      {
+        "title": "Updates arrive while I sleep",
+        "text": "Dependabot opens version bumps at 2 a.m. Most third-party releases wait a week first, so a bad one has time to be pulled. Green ones merge and deploy on their own. The ones CI cannot really test wait for me. The merge workflow is public.",
+        "project": "actions"
+      }
+    ],
+    "runs": {
+      "title": "Workflow runs",
+      "shots": [
+        {
+          "label": "Deploy",
+          "image": {
+            "src": "/homelab/deploy.avif",
+            "alt": "GitHub Actions run for a Dependabot version bump, with a validate job followed by a deploy job, both green, in 1m 56s",
+            "caption": "A version bump that merged itself, validated and deployed in 1m 56s. Steps 2 to 4 run inside the second job.",
+            "aspect": "1568 / 701"
+          }
+        },
+        {
+          "label": "Infrastructure",
+          "image": {
+            "src": "/homelab/drift.avif",
+            "alt": "Scheduled GitHub Actions run where Plan and Apply are skipped, and Drift check passes in 16 seconds",
+            "caption": "The weekly check found no drift between Cloudflare and Git.",
+            "aspect": "1568 / 774"
+          }
+        }
+      ]
+    }
+  },
+  "failure": {
+    "title": "When something goes wrong",
+    "intro": "The machine serves the internet and runs third-party code, so the plan starts from the day it is compromised, lost, or just quiet.",
+    "keys": {
+      "title": "Three keys, two vaults",
+      "text": "Secrets are committed to Git, encrypted with SOPS and age. CI and the Mac mini cannot open each other's file: a break-in at home cannot rewrite DNS or sign-in rules, and a leaked CI key does not open the service secrets.",
+      "files": [
+        { "id": "config", "name": "config.env", "note": "What the services run on" },
+        { "id": "iac", "name": "iac.env", "note": "What controls the cloud accounts" }
+      ],
+      "holders": [
+        { "name": "Me", "opens": ["config", "iac"] },
+        { "name": "Mac mini", "opens": ["config"] },
+        { "name": "CI", "opens": ["iac"] }
+      ]
+    },
+    "points": [
+      {
+        "title": "Backups the machine cannot undo",
+        "text": "Each night, the data in Finchie and Teams Gateway is encrypted to a key the Mac mini does not have, then locked in an R2 bucket for at least 30 days. Someone who owns the machine still cannot read, delete, or overwrite those copies."
+      },
+      {
+        "title": "Silence is an alert",
+        "text": "Monitoring lives off the machine, so it notices when the Mac mini stops reporting. A backup that has not left the house in 26 hours raises an alert too."
+      }
+    ],
+    "signals": {
+      "title": "What the monitoring sees",
+      "slides": [
+        {
+          "label": "Trace",
+          "image": {
+            "src": "/homelab/trace.avif",
+            "alt": "Trace waterfall of one 9.38-second Scout conversation: the agent calls the list_chats tool, and Teams Gateway answers the request in 819 milliseconds before the agent runs one Bash command",
+            "caption": "One question to Scout, followed from the agent into Teams Gateway.",
+            "aspect": "1568 / 354",
+            "narrowAspect": "572 / 354"
+          }
+        },
+        {
+          "label": "Alerts",
+          "alerts": {
+            "caption": "Some of the rules that email me. Each one waits, so a restart is not an incident.",
+            "items": [
+              { "when": "Mac mini sends no metrics", "after": "after 5 min" },
+              { "when": "Tunnel is disconnected", "after": "after 5 min" },
+              { "when": "Finchie or Teams Gateway fails its health check", "after": "after 3 min" },
+              { "when": "No off-site backup", "after": "after 26 hours" },
+              { "when": "Memory is above 90%", "after": "after 15 min" },
+              { "when": "Less than 10% of the disk is free", "after": "after 30 min" }
+            ]
+          }
+        },
+        {
+          "label": "Logs",
+          "image": {
+            "src": "/homelab/logs.avif",
+            "alt": "Log viewer, newest line first: connections drop at 23:35:56, and Immich, the Slack relay, Scout, and Teams Gateway are back within six seconds. IP addresses are pixelated",
+            "caption": "The connection dropped, and the services reconnected on their own. I built this log viewer, and it also covers my Cloudflare Workers.",
+            "aspect": "1568 / 707",
+            "narrowAspect": "800 / 707",
+            "link": { "label": "Try it with sample data", "href": "https://hsin19.com/demo" }
+          }
+        },
+        {
+          "label": "Metrics",
+          "image": {
+            "src": "/homelab/dashboard.avif",
+            "alt": "Grafana dashboard with 24 hours of the Mac mini's CPU usage, load average, and memory",
+            "caption": "The Mac mini, seen from outside the house.",
+            "aspect": "1568 / 691"
+          }
+        }
+      ]
+    }
+  },
+  "tradeoffs": {
+    "title": "What I gave up",
+    "intro": "Every choice here costs something. These are the ones I would expect to be asked about.",
+    "items": [
+      {
+        "choice": "Compose, not Kubernetes",
+        "why": "I have one machine, so even k3s would add more to look after than it gives back. A Compose diff is short enough to review properly.",
+        "cost": "Upgrades mean a short outage, and dead hardware means a restore. This site and Hop stay up: they run on Cloudflare Workers."
+      },
+      {
+        "choice": "Cloudflare in front of everything",
+        "why": "The alternative is a rented VPS forwarding traffic home, one more machine to patch. Here the tunnel, sign-in, and WAF come together.",
+        "cost": "If Cloudflare is down, so am I. It also sees the traffic it terminates."
+      },
+      {
+        "choice": "Monitoring in Grafana Cloud",
+        "why": "Metrics, logs, traces, and alerts stay off the machine, so I still get an email when the Mac mini is down. No Prometheus or Elasticsearch to maintain.",
+        "cost": "Free-tier limits, so I choose which metrics are worth sending."
+      },
+      {
+        "choice": "Updates that merge themselves",
+        "why": "Small, frequent bumps hurt less than one big jump, and they are easier to undo.",
+        "cost": "A bad image can reach the machine before I do. The one-week wait, health checks, and alerts narrow that gap."
+      },
+      {
+        "choice": "A private repository",
+        "why": "It is full of personal details, so it was never going to be public. The deploy runner also lives at home, where a stranger's pull request should not run code.",
+        "cost": "You cannot read the setup, which is why this page exists. Finchie and Teams Gateway are public."
+      },
+      {
+        "choice": "A Mac mini, not an x86 mini PC",
+        "why": "It was cheap, it uses little power, and it was my first Mac.",
+        "cost": "Some images have no ARM build. A lot of macOS needs a screen, where Linux only needs SSH. In Docker on a Mac, Home Assistant cannot discover my devices. Next time I would buy an x86 mini PC."
+      }
+    ]
+  },
+  "images": {
+    "machine": {
+      "src": "/homelab/machine.avif",
+      "alt": "The Mac mini that runs the homelab",
+      "caption": "The whole data center.",
+      "aspect": "4 / 3"
+    },
+    "share": { "src": "/homelab/share.jpg", "alt": "A Mac mini on top of its box" }
+  }
+}

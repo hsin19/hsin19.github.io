@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STAT_NAMES } from "./stats.ts";
+import type { HomelabTour } from "./types.ts";
 
 const defaultRootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -16,6 +17,13 @@ export interface ContentValidationResult {
 
 /** An entry as it comes out of the JSON: a hand-edited file may hold `null` where an object belongs. */
 type UncheckedEntry = Record<string, unknown> | null;
+
+/** What the type promises, as long as nobody has checked that the JSON keeps it. */
+type Unchecked<T> = T extends (infer Item)[]
+    ? Unchecked<Item>[]
+    : T extends object
+      ? { [Key in keyof T]?: Unchecked<T[Key]> }
+      : T;
 
 export function validateContent(paths?: ContentValidationPaths): ContentValidationResult {
     const dataDir = paths?.dataDir ?? resolve(defaultRootDir, "data");
@@ -119,19 +127,20 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
     }
 
+    const projectIds = new Set<string>();
+
     function validateProjects(): void {
         const raw = readJson("projects.json");
         if (!Array.isArray(raw) || raw.length === 0) {
             errors.push("projects.json must be a non-empty array");
             return;
         }
-        const ids = new Set<string>();
         for (const [i, entry] of raw.entries()) {
             const p = entry as UncheckedEntry;
             const label = `projects[${i}]`;
             if (assertNonEmptyString(p?.id, `${label}.id`)) {
-                if (ids.has(p.id)) errors.push(`${label}.id duplicate "${p.id}"`);
-                ids.add(p.id);
+                if (projectIds.has(p.id)) errors.push(`${label}.id duplicate "${p.id}"`);
+                projectIds.add(p.id);
             }
             assertNonEmptyString(p?.name, `${label}.name`);
             assertNonEmptyString(p?.category, `${label}.category`);
@@ -298,11 +307,59 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
         }
     }
 
+    function assertNoBlankText(value: unknown, label: string): void {
+        if (typeof value === "string") assertNonEmptyString(value, label);
+        else if (value !== null && typeof value === "object") {
+            for (const [key, child] of Object.entries(value))
+                assertNoBlankText(child, `${label}.${key}`);
+        }
+    }
+
+    function validateHomelab(): void {
+        const raw = readJson("homelab.json");
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+            errors.push("homelab.json must be an object");
+            return;
+        }
+        assertNoBlankText(raw, "homelab");
+
+        // A wrong id would silently draw a service with a missing connection, or a key that opens nothing.
+        const data = raw as Unchecked<HomelabTour>;
+        const networks = new Set(data.architecture?.networks?.map((network) => network.id));
+        const services = data.architecture?.services ?? [];
+        if (services.length === 0)
+            errors.push("homelab.architecture.services must be a non-empty array");
+        for (const service of services) {
+            const label = `homelab service "${service.id}"`;
+            if (service.icon !== undefined) assertIcon(service.icon, `${label} icon`);
+            if (service.project !== undefined && !projectIds.has(service.project))
+                errors.push(`${label} refers to unknown project "${service.project}"`);
+            if (!service.networks?.length) errors.push(`${label} must join at least one network`);
+            for (const id of service.networks ?? []) {
+                if (!networks.has(id)) errors.push(`${label} joins unknown network "${id}"`);
+            }
+        }
+        for (const note of data.delivery?.notes ?? []) {
+            if (note.project !== undefined && !projectIds.has(note.project))
+                errors.push(
+                    `homelab note "${note.title}" refers to unknown project "${note.project}"`,
+                );
+        }
+        const files = new Set(data.failure?.keys?.files?.map((file) => file.id));
+        for (const holder of data.failure?.keys?.holders ?? []) {
+            for (const id of holder.opens ?? []) {
+                if (!files.has(id))
+                    errors.push(`homelab key holder "${holder.name}" opens unknown file "${id}"`);
+            }
+        }
+    }
+
     assertIcon("crest", "core.crest");
     validateProfile();
     validateProjects();
     validateExperience();
     validateServices();
+    validateHomelab();
 
     return { errors };
 }

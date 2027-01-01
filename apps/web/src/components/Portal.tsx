@@ -6,7 +6,9 @@ import {
     Compass,
     Copy,
     CornerDownLeft,
+    House,
     LayoutDashboard,
+    MapIcon,
     Search,
     X,
 } from "lucide-react";
@@ -15,6 +17,8 @@ import { getClipboard } from "../lib/browser-apis.ts";
 import { ICONS } from "../lib/icons.ts";
 import { goTo } from "../lib/page-turns.ts";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons.tsx";
+
+const homelab = projects.find(({ id }) => id === "homelab");
 
 interface PortalProps {
     open: boolean;
@@ -34,6 +38,27 @@ interface CommandItem {
     run: () => void;
 }
 
+/** Where the navigation leads, less the page it is opened on. */
+const PAGES = [
+    { to: "/", label: "Home", detail: "/", keywords: "home public", badge: "PUBLIC", icon: House },
+    {
+        to: "/homelab",
+        label: "Homelab Tour",
+        detail: homelab?.kicker ?? "",
+        keywords: `homelab tour mac mini ${homelab?.stack.join(" ")}`.toLowerCase(),
+        badge: "PUBLIC",
+        icon: MapIcon,
+    },
+    {
+        to: "/admin",
+        label: "Admin",
+        detail: "/admin — Sign in via Cloudflare Access",
+        keywords: "admin dashboard control room desk console login signin",
+        badge: "ACCESS",
+        icon: LayoutDashboard,
+    },
+] as const;
+
 const withoutScheme = (url: string) => url.replace(/^https:\/\/(www\.)?|\/$/g, "");
 
 export default function Portal({ open, onClose }: PortalProps) {
@@ -48,12 +73,13 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const [activeIndex, setActiveIndex] = useState(0);
     const [copied, setCopied] = useState(false);
 
-    const onAdminPage = /^\/(admin|demo)(\/|$)/.test(location.pathname);
+    // The demo is the admin page over sample data.
+    const path = location.pathname.replace(/(?<=.)\/$/, "").replace("/demo", "/admin");
 
     const scrollToSection = (id: string) => {
         document.documentElement.style.overflow = "";
         onClose();
-        if (onAdminPage) {
+        if (path !== "/") {
             void navigate({ to: "/" }).then(() => {
                 window.setTimeout(() => goTo(id), 80);
             });
@@ -90,19 +116,18 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                       },
                   ],
         ),
-        {
-            id: "nav-toggle-mode",
-            group: "Navigation",
-            label: onAdminPage ? "Home" : "Admin",
-            detail: onAdminPage ? "/" : "/admin — Sign in via Cloudflare Access",
-            keywords: "admin dashboard control room desk console login signin home public",
-            badge: onAdminPage ? "PUBLIC" : "ACCESS",
-            icon: <LayoutDashboard className="h-4 w-4" />,
-            run: () => {
-                onClose();
-                void navigate({ to: onAdminPage ? "/" : "/admin" });
-            },
-        },
+        ...PAGES.filter(({ to }) => to !== path).map<CommandItem>(
+            ({ to, icon: Icon, ...page }) => ({
+                ...page,
+                id: `nav-${to}`,
+                group: "Navigation",
+                icon: <Icon className="h-4 w-4" />,
+                run: () => {
+                    onClose();
+                    void navigate({ to });
+                },
+            }),
+        ),
         {
             id: "nav-path",
             group: "Navigation",

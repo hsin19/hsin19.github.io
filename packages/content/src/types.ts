@@ -1,8 +1,11 @@
 export type IconId =
+    | "alloy"
+    | "cloudflare"
     | "crest"
     | "finchie"
     | "homelab"
     | "hop"
+    | "postgres"
     | "scout"
     | "show-me-way"
     | "teams-gateway";
@@ -117,4 +120,99 @@ export interface ServiceItem {
      * Omit for services that send no logs.
      */
     logServices?: string[] | "rest";
+}
+
+export interface LabeledValue {
+    label: string;
+    value: string;
+}
+
+export interface HomelabNetwork {
+    id: string;
+    name: string;
+    note: string;
+}
+
+export interface HomelabService {
+    id: string;
+    name: string;
+    role: string;
+    icon?: IconId;
+    /** Id in projects.json; its links (source, docs) are shown with the service. */
+    project?: string;
+    /** Ids from `architecture.networks`. */
+    networks: string[];
+    summary: string;
+    details: LabeledValue[];
+}
+
+export interface HomelabImage {
+    /** Path served by the site, e.g. `/homelab/machine.webp`. */
+    src: string;
+    alt: string;
+    caption: string;
+    /** CSS aspect-ratio, so the page does not jump while the image loads. */
+    aspect: string;
+    /** Aspect-ratio on phones, where only the left part is shown: for a picture too wide to read when scaled down. */
+    narrowAspect?: string;
+    /** Shown after the caption. */
+    link?: ProjectLink;
+}
+
+export interface HomelabShot {
+    label: string;
+    image: HomelabImage;
+}
+
+export interface HomelabAlerts {
+    caption: string;
+    /** `after` is how long the condition must hold before the alert fires. */
+    items: { when: string; after: string }[];
+}
+
+export interface HomelabTour {
+    title: string;
+    lead: string;
+    facts: LabeledValue[];
+    architecture: {
+        title: string;
+        intro: string;
+        ingress: LabeledValue[];
+        networks: HomelabNetwork[];
+        services: HomelabService[];
+    };
+    delivery: {
+        title: string;
+        intro: string;
+        steps: { name: string; where: string; text: string }[];
+        runs: { title: string; shots: HomelabShot[] };
+        /** `project` is an id in projects.json; its links are shown below the text. */
+        notes: { title: string; text: string; project?: string }[];
+    };
+    failure: {
+        title: string;
+        intro: string;
+        keys: {
+            title: string;
+            text: string;
+            files: { id: string; name: string; note: string }[];
+            /** `opens` holds ids from `files`. */
+            holders: { name: string; opens: string[] }[];
+        };
+        points: { title: string; text: string }[];
+        signals: {
+            title: string;
+            slides: (HomelabShot | { label: string; alerts: HomelabAlerts })[];
+        };
+    };
+    tradeoffs: {
+        title: string;
+        intro: string;
+        items: { choice: string; why: string; cost: string }[];
+    };
+    images: {
+        machine: HomelabImage;
+        /** For link previews: 1200x630 JPEG, the size and format every site accepts. */
+        share: { src: string; alt: string };
+    };
 }

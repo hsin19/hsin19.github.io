@@ -6,6 +6,7 @@ import { goTo } from "../../lib/page-turns.ts";
 import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
+import ContentLink from "../ContentLink.tsx";
 import ProjectDetails, { ProjectLinkIcon } from "./ProjectDetails.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
 import ProjectStatus from "./ProjectStatus.tsx";
@@ -145,10 +146,8 @@ export default function WorkSection() {
                                     </button>
 
                                     {project.links[0] && (
-                                        <a
-                                            href={project.links[0].href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                        <ContentLink
+                                            link={project.links[0]}
                                             className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 font-mono text-xs tracking-[0.08em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/10"
                                         >
                                             <ProjectLinkIcon
@@ -156,7 +155,7 @@ export default function WorkSection() {
                                                 className="h-3.5 w-3.5 shrink-0"
                                             />
                                             <span>{project.links[0].label}</span>
-                                        </a>
+                                        </ContentLink>
                                     )}
                                 </div>
 
