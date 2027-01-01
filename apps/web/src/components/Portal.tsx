@@ -79,13 +79,8 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const scrollToSection = (id: string) => {
         document.documentElement.style.overflow = "";
         onClose();
-        if (path !== "/") {
-            void navigate({ to: "/" }).then(() => {
-                window.setTimeout(() => goTo(id), 80);
-            });
-            return;
-        }
-        goTo(id);
+        if (path === "/") goTo(id);
+        else void navigate({ to: "/", hash: id });
     };
 
     const items: CommandItem[] = [

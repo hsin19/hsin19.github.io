@@ -322,6 +322,41 @@
     }
 }
 
+/*
+ * From another page of the site (router.tsx) the clouds pass over that page instead of the plain sky. A picture of it stays
+ * on top of the new page, holds still until the world is there, and goes when the sky would have gone.
+ */
+.cloud-curtain {
+    view-transition-name: clouds;
+}
+
+:root:active-view-transition-type(home) .cloud-curtain-sky {
+    visibility: hidden;
+}
+
+::view-transition-group(*),
+::view-transition-new(*),
+::view-transition-old(*) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+:root:has(.cloud-curtain)::view-transition-old(root) {
+    z-index: 1;
+    animation: curtain-sky 1.1s linear forwards;
+}
+
+:root:has(.cloud-curtain:not([data-opening]))::view-transition-old(root) {
+    animation-play-state: paused;
+}
+
+/* No clouds to wait for. */
+@media (prefers-reduced-motion: reduce) {
+    :root:has(.cloud-curtain)::view-transition-old(root) {
+        animation-duration: 0.2s;
+    }
+}
+
 @keyframes curtain-cloud {
     from {
         opacity: 0;

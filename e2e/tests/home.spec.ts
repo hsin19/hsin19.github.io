@@ -361,6 +361,24 @@ test.describe("home page", () => {
             await expect(page.locator(".cloud-curtain"), "the cover has its own").toHaveCount(0);
         });
 
+        test("a visitor from another page keeps seeing that one until the clouds cover it, and never the plain sky", async ({
+            page,
+        }) => {
+            const release = await hold(page, /\/assets\/world-water-map-/);
+            await page.goto("/homelab");
+            await page.getByRole("link", { name: "Contact", exact: true }).click();
+            const curtain = page.locator(".cloud-curtain");
+            await expect(curtain).toBeAttached();
+            expect(await backdrop(page), "until the world arrives").toBe("dark");
+
+            release();
+            const seen: string[] = [];
+            while ((await curtain.count()) > 0) seen.push(await backdrop(page));
+            expect(seen, "while the clouds pass").not.toContain("sky");
+            await expect(page.locator("#contact h2")).toBeInViewport();
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "1");
+        });
+
         test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
             await page.route(/\/assets\/world-clouds-/, (route) => route.fulfill({ status: 404 }));
             await page.goto("/");

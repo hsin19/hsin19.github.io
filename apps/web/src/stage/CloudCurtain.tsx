@@ -7,7 +7,8 @@ const PATIENCE_MS = 3000;
 
 /**
  * Brings visitors who start further down, as after a reload, in through the clouds too, like the dive from the cover. The
- * sky of the first paint stays over the page until the world is there, so that the page doesn't come in piece by piece.
+ * sky of the first paint stays over the page until the world is there, so that the page doesn't come in piece by piece. For
+ * those who come from another page of the site, that page does (index.css).
  * On a slow network it opens without the world, because the text shouldn't wait for long. The stage has the same sky, so
  * that nothing else shows in between, not even when the clouds are missing too.
  */

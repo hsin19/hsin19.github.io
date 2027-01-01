@@ -48,6 +48,7 @@ describe("portal", () => {
 
         await pickInPortal(app, /^Selected Work\b/);
         await arriveAt("/");
+        expect(window.location.hash).toBe("#work");
     });
 
     it("leads to a part of the home page from a page that does not exist", async () => {

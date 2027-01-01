@@ -9,3 +9,9 @@ export function getClipboard(): Clipboard | undefined {
 export function getFonts(): FontFaceSet | undefined {
     return document.fonts;
 }
+
+/** Missing in browsers without view transitions, or whose transitions have no types. */
+export function hasTypedViewTransitions(): boolean {
+    const css = globalThis.CSS as typeof CSS | undefined;
+    return css?.supports("selector(:active-view-transition-type(any))") ?? false;
+}

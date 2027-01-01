@@ -11,6 +11,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import NightPage, { NIGHT_ACTION } from "./components/NightPage.tsx";
 import { OpenPortalProvider } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
+import { hasTypedViewTransitions } from "./lib/browser-apis.ts";
 import HomePage from "./pages/HomePage.tsx";
 
 const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
@@ -106,6 +107,12 @@ export const router = createRouter({
     routeTree,
     defaultPreload: "intent",
     scrollRestoration: true,
+    // Keeps the page that the visitor leaves for the home page on the screen until the clouds cover it (index.css). Without
+    // that, they see the plain sky meanwhile, as after a reload.
+    defaultViewTransition: hasTypedViewTransitions() && {
+        types: ({ fromLocation, toLocation, pathChanged }) =>
+            fromLocation && pathChanged && toLocation.pathname === "/" ? ["home"] : false,
+    },
 });
 
 declare module "@tanstack/react-router" {
