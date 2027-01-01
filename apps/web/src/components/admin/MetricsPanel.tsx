@@ -6,10 +6,11 @@ import type {
     MetricTone,
     MetricUnit,
 } from "@hsin19/worker/contracts";
-import { Activity, TriangleAlert, X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import type { AdminApi } from "../../services/admin-api.ts";
+import { GLASS, SourceState } from "./Panel.tsx";
 
 interface MetricsPanelProps {
     fetchMetrics: AdminApi["fetchMetrics"];
@@ -22,10 +23,10 @@ interface MetricsPanelProps {
     onUnauthenticated: (reason: string) => void;
 }
 
-const TONE: Record<MetricTone, { tile: string; badge: string; label: string } | null> = {
-    normal: null,
-    warn: { tile: "border-amber-400/40", badge: "text-amber-400", label: "WARN" },
-    critical: { tile: "border-seal/50", badge: "text-seal", label: "ALERT" },
+const TONE: Record<MetricTone, { tile: string; badge?: { text: string; label: string } }> = {
+    normal: { tile: GLASS.plain },
+    warn: { tile: GLASS.warn, badge: { text: "text-amber-400", label: "WARN" } },
+    critical: { tile: GLASS.failed, badge: { text: "text-red-400", label: "ALERT" } },
 };
 
 const COUNT_FORMAT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -142,7 +143,7 @@ function Sparkline({ card, active, pinned, onHover, onPin }: SparklineProps) {
             aria-valuenow={marked}
             aria-valuetext={points[marked] && formatPoint(card, points[marked])}
             // The padding fills the gaps around the chart to make it easier to hit with a finger.
-            className="-my-2 cursor-pointer touch-pan-y py-2 select-none"
+            className="-my-2 cursor-pointer touch-pan-y rounded-md py-2 select-none"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -159,7 +160,10 @@ function Sparkline({ card, active, pinned, onHover, onPin }: SparklineProps) {
                             className="absolute inset-0 h-full w-full overflow-visible"
                             aria-hidden="true"
                         >
-                            <polygon points={`0,100 ${line} 100,100`} className="fill-ink-2/10" />
+                            <polygon
+                                points={`0,100 ${line} 100,100`}
+                                className="fill-white/[0.07]"
+                            />
                             <polyline
                                 points={line}
                                 fill="none"
@@ -167,12 +171,12 @@ function Sparkline({ card, active, pinned, onHover, onPin }: SparklineProps) {
                                 strokeLinejoin="round"
                                 strokeLinecap="round"
                                 vectorEffect="non-scaling-stroke"
-                                className="stroke-ink-2/70"
+                                className="stroke-white/50"
                             />
                         </svg>
                         <span
                             aria-hidden="true"
-                            className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-surface"
+                            className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-aether ring-2 ring-sky-deep"
                             style={{
                                 left: `${(marked / lastIndex) * 100}%`,
                                 top: `${y(points[marked]?.value ?? 0)}%`,
@@ -185,10 +189,10 @@ function Sparkline({ card, active, pinned, onHover, onPin }: SparklineProps) {
                             // The backdrop keeps a selected period visible when its bar is close to zero.
                             <span
                                 key={point.at}
-                                className={`flex h-full flex-1 items-end justify-center ${index === active ? "bg-ink-2/20" : ""}`}
+                                className={`flex h-full flex-1 items-end justify-center ${index === active ? "bg-white/10" : ""}`}
                             >
                                 <span
-                                    className={`min-h-px w-full max-w-4 rounded-t-[3px] ${index === marked ? "bg-ink" : "bg-ink-2/40"}`}
+                                    className={`min-h-px w-full max-w-4 rounded-t-[3px] ${index === marked ? "bg-aether" : "bg-white/25"}`}
                                     style={{ height: `${100 - y(point.value)}%` }}
                                 />
                             </span>
@@ -204,43 +208,39 @@ function MetricTile({ card }: { card: MetricCard }) {
     const [hovered, setHovered] = useState<number | null>(null);
     const [pinned, setPinned] = useState<number | null>(null);
     const service = services.find((item) => item.id === card.serviceId);
-    const tone = TONE[card.tone];
+    const { tile, badge } = TONE[card.tone];
     const active = pinned ?? hovered;
     const activePoint = active === null ? undefined : card.trend?.points[active];
 
     return (
-        <li
-            className={`flex min-w-0 flex-col gap-2 border bg-void p-3.5 ${tone?.tile ?? "border-white/10"}`}
-        >
+        <li className={`flex min-w-0 flex-col gap-2.5 p-4 ${tile}`}>
             <div className="flex items-center gap-2">
                 {service?.icon && (
                     <img
                         src={ICONS[service.icon]}
                         alt={service.name}
                         title={service.name}
-                        className="h-5 w-5 shrink-0 object-contain"
+                        className="h-5 w-5 shrink-0 rounded object-contain"
                     />
                 )}
-                <h3 className="min-w-0 flex-1 truncate text-xs font-medium text-ink-2">
-                    {card.label}
-                </h3>
-                {tone ? (
+                <h3 className="min-w-0 flex-1 truncate text-sm text-white/75">{card.label}</h3>
+                {badge ? (
                     <span
-                        className={`inline-flex items-center gap-1 font-mono text-[10px] ${tone.badge}`}
+                        className={`inline-flex items-center gap-1 font-mono text-[11px] ${badge.text}`}
                     >
                         <TriangleAlert className="h-3 w-3" aria-hidden="true" />
-                        {tone.label}
+                        {badge.label}
                     </span>
                 ) : (
                     card.trend && (
-                        <span className="font-mono text-[10px] text-ink-3">
+                        <span className="font-mono text-[11px] text-white/50">
                             {card.trend.window}
                         </span>
                     )
                 )}
             </div>
             <p
-                className={`text-2xl font-semibold ${card.value === null ? "text-ink-3" : "text-ink"}`}
+                className={`text-3xl font-semibold tracking-tight ${card.value === null ? "text-white/40" : "text-white"}`}
             >
                 {card.value === null ? "No data" : formatValue(card.value, card.unit)}
             </p>
@@ -251,8 +251,8 @@ function MetricTile({ card }: { card: MetricCard }) {
                 onHover={setHovered}
                 onPin={setPinned}
             />
-            <div className="flex min-h-[2lh] items-start font-mono text-[11px] leading-snug xl:min-h-[1lh]">
-                <p className={`min-w-0 flex-1 ${pinned === null ? "text-ink-3" : "text-ink"}`}>
+            <div className="flex min-h-[2lh] items-start text-xs leading-snug xl:min-h-[1lh]">
+                <p className={`min-w-0 flex-1 ${pinned === null ? "text-white/60" : "text-white"}`}>
                     {activePoint
                         ? formatPoint(card, activePoint)
                         : card.value === null
@@ -264,7 +264,7 @@ function MetricTile({ card }: { card: MetricCard }) {
                         type="button"
                         onClick={() => setPinned(null)}
                         aria-label={`Unpin ${card.label}`}
-                        className="-my-2 -mr-2.5 p-2.5 text-ink-3 transition-colors hover:text-ink"
+                        className="-my-2 -mr-2.5 rounded-full p-2.5 text-white/60 transition-colors hover:text-white"
                     >
                         <X className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -335,51 +335,32 @@ export default function MetricsPanel({
             : (fetchError ?? data?.message);
 
     return (
-        <section
-            aria-labelledby="metrics-heading"
-            className={`border bg-surface ${hasError ? "border-seal/40" : "border-white/[0.09]"}`}
-        >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
-                <div className="flex items-center gap-3">
-                    <Activity
-                        className={`h-4 w-4 shrink-0 ${hasError ? "text-seal" : "text-signal"}`}
-                        aria-hidden="true"
-                    />
-                    <h2
-                        id="metrics-heading"
-                        className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase"
-                    >
-                        Metrics
-                    </h2>
-                </div>
-                <span
-                    className={`border bg-void px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] uppercase ${
-                        hasError
-                            ? "border-seal/50 text-seal"
-                            : data?.status === "ok"
-                              ? "border-signal/40 text-signal"
-                              : "border-white/10 text-ink-2"
-                    }`}
+        <section aria-labelledby="metrics-heading">
+            <h2 id="metrics-heading" className="sr-only">
+                Metrics
+            </h2>
+            {/* On a wide screen in the row of the tabs, which already say what this is. */}
+            <div className="mb-3 flex justify-end sm:absolute sm:right-0 sm:bottom-full sm:mb-9">
+                <SourceState
+                    state={hasError ? "failed" : data?.status === "ok" ? "live" : "waiting"}
                 >
                     {badge}
-                </span>
+                </SourceState>
             </div>
 
             {notice && (
                 <p
-                    className={`px-4 pt-3 font-mono text-xs leading-relaxed ${hasError ? "text-seal" : "text-ink-2"} ${cards.length > 0 ? "" : "pb-3"}`}
+                    className={`mb-3 text-sm leading-relaxed ${hasError ? "text-red-400" : "text-white/70"}`}
                 >
                     {notice}
                 </p>
             )}
             {loading && !data && (
-                <p className="px-4 py-6 text-center font-mono text-xs text-ink-3">
-                    Loading metrics…
-                </p>
+                <p className="py-10 text-center text-sm text-white/60">Loading metrics…</p>
             )}
 
             {selected && cards.length === 0 && data?.status === "ok" && (
-                <p className="px-4 py-6 text-center font-mono text-xs text-ink-3">
+                <p className="py-10 text-center text-sm text-white/60">
                     No metrics for {selected.name} yet.
                 </p>
             )}
@@ -388,7 +369,7 @@ export default function MetricsPanel({
                 // The key drops pinned points on Refresh, so every tile goes back to the latest value.
                 <ul
                     key={refreshCount}
-                    className={`grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}
+                    className={`grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}
                 >
                     {cards.map((card) => (
                         <MetricTile key={card.id} card={card} />

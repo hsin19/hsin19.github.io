@@ -8,10 +8,9 @@ import {
     CornerDownLeft,
     LayoutDashboard,
     Search,
-    Terminal,
     X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { getClipboard } from "../lib/browser-apis.ts";
 import { ICONS } from "../lib/icons.ts";
 import { goTo } from "../lib/page-turns.ts";
@@ -29,9 +28,9 @@ interface CommandItem {
     detail: string;
     keywords: string;
     badge?: string;
-    iconUrl?: string;
-    brandIcon?: "github" | "linkedin";
-    kind: "external" | "route" | "section" | "action";
+    icon: ReactNode;
+    /** Opens in a new tab. */
+    external?: boolean;
     run: () => void;
 }
 
@@ -76,8 +75,14 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                           keywords:
                               `${service.name} ${service.note} ${service.scope} ${href}`.toLowerCase(),
                           badge: service.scope.toUpperCase(),
-                          iconUrl: service.icon ? ICONS[service.icon] : undefined,
-                          kind: "external",
+                          icon: service.icon && (
+                              <img
+                                  src={ICONS[service.icon]}
+                                  alt=""
+                                  className="h-full w-full rounded-lg object-contain"
+                              />
+                          ),
+                          external: true,
                           run: () => {
                               window.open(href, "_blank", "noopener,noreferrer");
                               onClose();
@@ -92,7 +97,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             detail: onAdminPage ? "/" : "/admin — Sign in via Cloudflare Access",
             keywords: "admin dashboard control room desk console login signin home public",
             badge: onAdminPage ? "PUBLIC" : "ACCESS",
-            kind: "route",
+            icon: <LayoutDashboard className="h-4 w-4" />,
             run: () => {
                 onClose();
                 if (onAdminPage) {
@@ -114,7 +119,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             ]
                 .join(" ")
                 .toLowerCase(),
-            kind: "section",
+            icon: <Compass className="h-4 w-4" />,
             run: () => scrollToSection("path"),
         },
         {
@@ -131,7 +136,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             ]
                 .join(" ")
                 .toLowerCase(),
-            kind: "section",
+            icon: <Compass className="h-4 w-4" />,
             run: () => scrollToSection("work"),
         },
         {
@@ -140,7 +145,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             label: "Contact",
             detail: profile.email,
             keywords: "contact email github reach out",
-            kind: "section",
+            icon: <Compass className="h-4 w-4" />,
             run: () => scrollToSection("contact"),
         },
         {
@@ -149,7 +154,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             label: copied ? "Email Copied" : "Copy Email Address",
             detail: profile.email,
             keywords: "copy email mail clipboard",
-            kind: "action",
+            icon: copied ? <Check className="h-4 w-4 text-aether" /> : <Copy className="h-4 w-4" />,
             run: () => {
                 void getClipboard()?.writeText(profile.email);
                 setCopied(true);
@@ -165,8 +170,8 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             label: "Open LinkedIn Profile",
             detail: withoutScheme(profile.linkedin),
             keywords: "linkedin profile career resume experience",
-            brandIcon: "linkedin",
-            kind: "external",
+            icon: <LinkedInIcon className="h-4 w-4" />,
+            external: true,
             run: () => {
                 window.open(profile.linkedin, "_blank", "noopener,noreferrer");
                 onClose();
@@ -178,8 +183,8 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             label: "Open Site on GitHub",
             detail: withoutScheme(profile.source),
             keywords: "source code github repository",
-            brandIcon: "github",
-            kind: "external",
+            icon: <GitHubIcon className="h-4 w-4" />,
+            external: true,
             run: () => {
                 window.open(profile.source, "_blank", "noopener,noreferrer");
                 onClose();
@@ -237,18 +242,20 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     return (
         <div className="past-bars relative z-50">
             <div
-                className="fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) flex items-start justify-center overscroll-contain bg-black/72 px-4 pt-[calc(12svh+var(--bleed-top))] backdrop-blur-md"
+                className="fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) flex items-start justify-center overscroll-contain bg-sky-deep/45 px-4 pt-[calc(12svh+var(--bleed-top))] backdrop-blur-md motion-safe:transition-opacity motion-safe:duration-150 motion-safe:starting:opacity-0"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Portal"
                 onClick={onClose}
             >
+                {/* No blur of its own: inside a blurred box it would only see that box, which has blurred the page already. */}
                 <div
-                    className="w-full max-w-xl overflow-hidden border border-white/15 bg-surface shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)]"
+                    className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/20 bg-sky-deep/80 shadow-[0_24px_64px_-16px_rgba(3,10,18,0.7)]"
                     onClick={(event) => event.stopPropagation()}
                 >
-                    <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
-                        <Search className="h-4 w-4 shrink-0 text-ink-3" />
+                    <div className="flex items-center gap-3 border-b border-white/12 px-5 py-3.5">
+                        <Search className="h-4 w-4 shrink-0 text-aether" />
+                        {/* Below 16px Safari on iOS zooms in on a field that gets the focus. */}
                         <input
                             autoFocus
                             type="text"
@@ -258,21 +265,21 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                                 setActiveIndex(0);
                             }}
                             placeholder="Jump to a service or section..."
-                            className="w-full bg-transparent font-mono text-sm text-ink placeholder:text-ink-3 focus:outline-none"
+                            className="w-full bg-transparent text-base text-white placeholder:text-white/50 focus:outline-none"
                         />
                         <button
                             type="button"
                             onClick={onClose}
                             aria-label="Close portal"
-                            className="flex h-6 w-6 items-center justify-center border border-white/10 text-ink-3 transition-colors hover:border-white/25 hover:text-ink"
+                            className="-mr-2 rounded-full p-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
                         >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-4 w-4" />
                         </button>
                     </div>
 
-                    <div className="max-h-[58svh] overflow-y-auto overscroll-contain py-2">
+                    <div className="max-h-[58svh] overflow-y-auto overscroll-contain p-2">
                         {filtered.length === 0 ? (
-                            <div className="px-4 py-10 text-center font-mono text-xs text-ink-3">
+                            <div className="px-4 py-10 text-center text-sm text-white/60">
                                 No matches for &ldquo;{query}&rdquo;
                             </div>
                         ) : (
@@ -282,13 +289,16 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
 
                                 return (
                                     <div key={group} className="mb-2 last:mb-0">
-                                        <div className="px-4 py-1.5 font-mono text-[10px] tracking-[0.18em] text-ink-3 uppercase">
+                                        <div className="px-3 pt-2 pb-1.5 font-mono text-[11px] tracking-[0.18em] text-white/60 uppercase">
                                             {group}
                                         </div>
                                         <ul>
                                             {groupItems.map((item) => {
                                                 const globalIndex = filtered.indexOf(item);
                                                 const active = globalIndex === safeIndex;
+                                                const Arrow = item.external
+                                                    ? ArrowUpRight
+                                                    : CornerDownLeft;
 
                                                 return (
                                                     <li key={item.id}>
@@ -298,56 +308,27 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                                                                 setActiveIndex(globalIndex)
                                                             }
                                                             onClick={item.run}
-                                                            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${active ? "bg-white/[0.07] text-ink" : "text-ink-2 hover:bg-white/[0.04]"}`}
+                                                            className={`flex w-full items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors ${active ? "bg-white/12" : ""}`}
                                                         >
-                                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-white/10 bg-void">
-                                                                {item.iconUrl ? (
-                                                                    <img
-                                                                        src={item.iconUrl}
-                                                                        alt=""
-                                                                        className="h-4 w-4 object-contain"
-                                                                    />
-                                                                ) : item.brandIcon === "github" ? (
-                                                                    <GitHubIcon className="h-3.5 w-3.5 text-ink-2" />
-                                                                ) : item.brandIcon ===
-                                                                  "linkedin" ? (
-                                                                    <LinkedInIcon className="h-3.5 w-3.5 text-ink-2" />
-                                                                ) : item.kind === "route" ? (
-                                                                    <LayoutDashboard className="h-3.5 w-3.5 text-signal" />
-                                                                ) : item.kind === "section" ? (
-                                                                    <Compass className="h-3.5 w-3.5 text-ink-2" />
-                                                                ) : item.id === "act-copy-email" ? (
-                                                                    copied ? (
-                                                                        <Check className="h-3.5 w-3.5 text-signal" />
-                                                                    ) : (
-                                                                        <Copy className="h-3.5 w-3.5 text-ink-2" />
-                                                                    )
-                                                                ) : (
-                                                                    <Terminal className="h-3.5 w-3.5 text-ink-2" />
-                                                                )}
+                                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white/85">
+                                                                {item.icon}
                                                             </span>
                                                             <span className="min-w-0 flex-1">
-                                                                <span className="block truncate text-sm font-medium text-ink">
+                                                                <span className="block truncate text-sm font-medium text-white">
                                                                     {item.label}
                                                                 </span>
-                                                                <span className="block truncate font-mono text-[11px] text-ink-3">
+                                                                <span className="block truncate text-xs text-white/65">
                                                                     {item.detail}
                                                                 </span>
                                                             </span>
                                                             {item.badge && (
-                                                                <span className="border border-white/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-3">
+                                                                <span className="font-mono text-[10px] tracking-[0.12em] text-white/55">
                                                                     {item.badge}
                                                                 </span>
                                                             )}
-                                                            {item.kind === "external" ? (
-                                                                <ArrowUpRight
-                                                                    className={`h-3.5 w-3.5 shrink-0 ${active ? "text-signal" : "text-ink-3"}`}
-                                                                />
-                                                            ) : (
-                                                                <CornerDownLeft
-                                                                    className={`h-3.5 w-3.5 shrink-0 ${active ? "text-signal" : "text-ink-3"}`}
-                                                                />
-                                                            )}
+                                                            <Arrow
+                                                                className={`h-3.5 w-3.5 shrink-0 ${active ? "text-aether" : "text-white/35"}`}
+                                                            />
                                                         </button>
                                                     </li>
                                                 );
@@ -359,13 +340,11 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-white/10 bg-void/70 px-4 py-2 font-mono text-[10px] tracking-wider text-ink-3">
-                        <span className="flex items-center gap-3">
-                            <span>↑↓ Navigate</span>
-                            <span>↵ Execute</span>
-                            <span>ESC Close</span>
-                        </span>
-                        <span className="text-signal/80">PORTAL</span>
+                    {/* Only for who has a keyboard. */}
+                    <div className="hidden items-center gap-4 border-t border-white/12 px-5 py-2.5 font-mono text-[11px] text-white/55 pointer-fine:flex">
+                        <span>↑↓ Navigate</span>
+                        <span>↵ Open</span>
+                        <span>Esc Close</span>
                     </div>
                 </div>
             </div>

@@ -1,9 +1,11 @@
 import { site } from "@hsin19/content";
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
+import SectionLabel from "./components/home/SectionLabel.tsx";
 import { OpenPortalProvider } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
 import HomePage from "./pages/HomePage.tsx";
+import NightWorld from "./stage/NightWorld.tsx";
 
 const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
 const LazyDemoPage = lazy(() => import("./pages/DemoPage.tsx"));
@@ -49,20 +51,21 @@ function RootLayout() {
 
 function NotFoundView() {
     return (
-        <main className="flex min-h-[100svh] flex-col items-center justify-center bg-void px-6 text-center">
-            <p className="font-mono text-xs tracking-[0.22em] text-signal uppercase">
-                404 · Route Not Found
-            </p>
-            <h1 className="mt-4 font-display text-5xl font-semibold tracking-[0.04em] text-ink sm:text-7xl">
-                {site.notFound.title}
-            </h1>
-            <p className="mt-4 max-w-md text-sm text-ink-2">{site.notFound.text}</p>
-            <Link
-                to="/"
-                className="mt-8 border border-white/20 bg-ink px-5 py-2.5 font-mono text-xs font-medium tracking-wider text-void uppercase transition-colors hover:bg-signal"
-            >
-                Home
-            </Link>
+        <main className="relative flex min-h-[100svh] flex-col items-center justify-center bg-void px-6 text-center">
+            <NightWorld className="h-full" />
+            <div className="relative flex flex-col items-center">
+                <SectionLabel>404 · Route Not Found</SectionLabel>
+                <h1 className="hero-text-shadow mt-4 font-display text-5xl font-semibold tracking-[0.03em] text-white sm:text-7xl">
+                    {site.notFound.title}
+                </h1>
+                <p className="mt-4 max-w-md text-white/80">{site.notFound.text}</p>
+                <Link
+                    to="/"
+                    className="world-glass-soft mt-8 rounded-full border border-white/30 px-6 py-2.5 font-mono text-xs tracking-[0.16em] text-white uppercase transition-colors hover:border-aether/75"
+                >
+                    Home
+                </Link>
+            </div>
         </main>
     );
 }

@@ -298,7 +298,7 @@ test.describe("motion", () => {
 
             // From /admin, so that going back leaves the home page without loading a new document.
             await page.goto("/admin");
-            await page.getByRole("link", { name: "Home", exact: true }).click();
+            await page.getByRole("link", { name: /home page/ }).click();
             await expectAlive(CONTEXTS);
             await page.goBack();
             await expectAlive(0);

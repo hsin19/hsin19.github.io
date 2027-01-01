@@ -126,7 +126,7 @@ describe("admin development tab", () => {
         );
         await openDevelopment(app);
         expect(screen.getByText(/Loading GitHub repositories/)).toBeTruthy();
-        await waitFor(() => expect(serviceTile("Finchie").textContent).toContain("ONLINE"));
+        await waitFor(() => expect(serviceTile("Finchie").textContent).toContain("Online"));
 
         release();
         expect(await screen.findByText("GitHub Request Failed")).toBeTruthy();
@@ -143,8 +143,8 @@ describe("admin service strip", () => {
     it("says where each service runs when their status is unknown, and never links away", async () => {
         await createAdminApp().open("/admin");
         await screen.findByRole("region", { name: "Services" });
-        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("EDGE"));
-        expect(serviceTile("Finchie").textContent).toContain("HOMELAB");
+        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("edge"));
+        expect(serviceTile("Finchie").textContent).toContain("homelab");
         expect(services().queryAllByRole("link")).toHaveLength(0);
     });
 

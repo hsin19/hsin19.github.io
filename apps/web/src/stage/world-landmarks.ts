@@ -21,6 +21,9 @@ export interface RealmLandmark {
 
 const ART_ASPECT = 16 / 9;
 
+/** The light of the spire starts in a core between its prongs, and has faded into the sky at the tip. In pixels of the art at 3840 by 2160. */
+export const SPIRE_LIGHT = { x: 3102, core: 754, tip: 260 };
+
 /**
  * Geographic camera route across world-ground.avif:
  * lower-left harbor bay & sailboat -> mid-left golden Treasury Vault -> eastern silver beacon spire -> center-bottom cyan crystal root core.

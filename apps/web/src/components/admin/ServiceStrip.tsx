@@ -1,6 +1,7 @@
 import { services } from "@hsin19/content";
 import type { ServiceState, TelemetryOverviewResponse } from "@hsin19/worker/contracts";
 import { ICONS } from "../../lib/icons.ts";
+import { GLASS } from "./Panel.tsx";
 
 interface ServiceStripProps {
     telemetry: TelemetryOverviewResponse | null;
@@ -11,10 +12,10 @@ interface ServiceStripProps {
 }
 
 const STATE: Record<ServiceState, { dot: string; label: string }> = {
-    online: { dot: "bg-signal", label: "ONLINE" },
-    degraded: { dot: "bg-amber-400", label: "DEGRADED" },
-    "no-data": { dot: "bg-amber-400", label: "NO DATA" },
-    down: { dot: "bg-seal", label: "DOWN" },
+    online: { dot: "bg-signal", label: "Online" },
+    degraded: { dot: "bg-amber-400", label: "Degraded" },
+    "no-data": { dot: "bg-amber-400", label: "No data" },
+    down: { dot: "bg-red-400", label: "Down" },
 };
 
 export default function ServiceStrip({
@@ -25,58 +26,51 @@ export default function ServiceStrip({
 }: ServiceStripProps) {
     return (
         <section aria-label="Services">
-            <ul className="flex snap-x gap-3 overflow-x-auto">
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
                 {services.map((service) => {
                     const state = telemetry?.states[service.id];
                     // Where a service runs is not a health claim, so that gets no color.
                     const { dot, label } = state
                         ? STATE[state]
-                        : { dot: "bg-white/25", label: service.scope.toUpperCase() };
+                        : { dot: "bg-white/35", label: service.scope };
                     const selected = selectedId === service.id;
 
                     return (
-                        <li
-                            key={service.id}
-                            title={`${service.name} · ${label}`}
-                            className="shrink-0 snap-start"
-                        >
+                        <li key={service.id} className="min-w-0">
                             <button
                                 type="button"
                                 aria-pressed={selected}
                                 onClick={() => onSelect(selected ? null : service.id)}
-                                className={`relative flex items-center gap-3 border p-3 -outline-offset-2 transition-colors sm:pr-8 ${selected ? "border-signal bg-signal/10" : "border-white/[0.09] bg-surface hover:border-white/25"}`}
+                                className={`flex h-full w-full items-center gap-2.5 p-2.5 text-left transition-colors sm:gap-3 sm:p-4 ${selected ? GLASS.selected : `${GLASS.plain} hover:border-white/35`}`}
                             >
-                                {service.icon ? (
+                                {service.icon && (
                                     <img
                                         src={ICONS[service.icon]}
                                         alt=""
-                                        className="h-12 w-12 object-contain"
+                                        className="h-8 w-8 shrink-0 rounded-lg object-contain sm:h-9 sm:w-9"
                                     />
-                                ) : (
-                                    <span
-                                        className="flex h-12 w-12 items-center justify-center font-mono text-base text-ink"
-                                        aria-hidden="true"
-                                    >
-                                        {service.name.slice(0, 2).toUpperCase()}
-                                    </span>
                                 )}
-                                <span className="text-sm font-medium whitespace-nowrap text-ink max-sm:sr-only">
-                                    {service.name}
+                                <span className="min-w-0 max-w-full">
+                                    <span className="block truncate text-[13px] font-medium text-white sm:text-sm">
+                                        {service.name}
+                                    </span>
+                                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/65">
+                                        <span
+                                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="truncate first-letter:uppercase">
+                                            {label}
+                                        </span>
+                                    </span>
                                 </span>
-                                <span className="sr-only">{label}</span>
-                                <span
-                                    className={`absolute top-2 right-2 h-2 w-2 rounded-full ${dot}`}
-                                    aria-hidden="true"
-                                />
                             </button>
                         </li>
                     );
                 })}
             </ul>
             {error && (
-                <p className="mt-2 font-mono text-[11px] text-seal">
-                    Service status unavailable: {error}
-                </p>
+                <p className="mt-3 text-xs text-red-400">Service status unavailable: {error}</p>
             )}
         </section>
     );

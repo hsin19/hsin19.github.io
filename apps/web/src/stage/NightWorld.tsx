@@ -1,0 +1,59 @@
+import worldGroundBlurImg from "../assets/world-ground-blur.avif";
+import { SPIRE_LIGHT } from "./world-landmarks.ts";
+
+const { x, core, tip } = SPIRE_LIGHT;
+
+/** The painted world at night, with the light of the spire on. It is at the top of pages that are not about it, and runs out into their colour. */
+export default function NightWorld({ className }: { className: string }) {
+    return (
+        <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 overflow-hidden ${className}`}
+        >
+            {/* Fills the box like object-fit: cover does. A phone only has room for the spire, and for that on the right of the text. */}
+            <svg
+                viewBox="0 0 3840 2160"
+                preserveAspectRatio="xMaxYMid slice"
+                className="h-full w-full max-sm:w-[calc(100%+6rem)]"
+            >
+                <defs>
+                    <linearGradient id="night-beam" x1="0" y1="1" x2="0" y2="0">
+                        <stop stopColor="#d8fffb" />
+                        <stop offset="0.35" stopColor="#62e5ff" stopOpacity="0.85" />
+                        <stop offset="1" stopColor="#62e5ff" stopOpacity="0" />
+                    </linearGradient>
+                    <radialGradient id="night-core">
+                        <stop stopColor="#b5f6ff" stopOpacity="0.9" />
+                        <stop offset="0.3" stopColor="#62e5ff" stopOpacity="0.4" />
+                        <stop offset="1" stopColor="#62e5ff" stopOpacity="0" />
+                    </radialGradient>
+                    {/* Not the CSS blur(), which Safari may leave out inside an SVG. */}
+                    <filter
+                        id="night-glow"
+                        filterUnits="userSpaceOnUse"
+                        x={x - 100}
+                        y={tip - 100}
+                        width="200"
+                        height={core - tip + 200}
+                    >
+                        <feGaussianBlur stdDeviation="14" />
+                    </filter>
+                </defs>
+                <image href={worldGroundBlurImg} width="3840" height="2160" />
+                <rect width="3840" height="2160" fill="#2a4f86" className="mix-blend-multiply" />
+                <rect width="3840" height="2160" fill="#07121d" opacity="0.38" />
+                <path
+                    d={`M${x - 34} ${core}L${x} ${tip}L${x + 34} ${core}Z`}
+                    fill="url(#night-beam)"
+                    filter="url(#night-glow)"
+                />
+                <path
+                    d={`M${x - 9} ${core}L${x} ${tip}L${x + 9} ${core}Z`}
+                    fill="url(#night-beam)"
+                />
+                <circle cx={x} cy={core} r="150" fill="url(#night-core)" />
+            </svg>
+            <div className="absolute inset-0 bg-linear-to-b from-transparent from-25% to-void" />
+        </div>
+    );
+}

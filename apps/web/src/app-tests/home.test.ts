@@ -71,7 +71,7 @@ describe("admin page", () => {
         const app = createApp();
         await app.open("/admin");
         expect(await screen.findByRole("heading", { name: "Sign in required" })).toBeTruthy();
-        await app.user.click(screen.getByRole("link", { name: "Home" }));
+        await app.user.click(screen.getByRole("link", { name: /home page/ }));
         expect(await screen.findByRole("button", { name: "Open portal" })).toBeTruthy();
         expect(window.location.pathname).toBe("/");
     });
