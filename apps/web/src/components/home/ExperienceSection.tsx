@@ -1,6 +1,7 @@
 import { experience, type ExperienceEntry, site } from "@hsin19/content";
 import { ArrowRight } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { useFadeAtTop } from "../../lib/use-fade-at-top.ts";
 import { useMediaQuery } from "../../lib/use-media-query.ts";
 import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { ExperienceDialog, ExperiencePanel } from "./ExperienceDetails.tsx";
@@ -101,7 +102,7 @@ function ExperienceRow({
     const id = `experience-${item.id}`;
     if (!hasDetails) {
         return (
-            <div id={id} className={className}>
+            <div id={id} data-fades-at-top className={className}>
                 {content}
             </div>
         );
@@ -110,6 +111,7 @@ function ExperienceRow({
         <button
             id={id}
             type="button"
+            data-fades-at-top
             aria-expanded={expanded}
             onClick={() => onSelect(item)}
             className={className}
@@ -121,7 +123,10 @@ function ExperienceRow({
 
 function TransferMark({ to }: { to: ExperienceEntry }) {
     return (
-        <div className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-xs tracking-[0.14em] text-white/75 uppercase">
+        <div
+            data-fades-at-top
+            className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-xs tracking-[0.14em] text-white/75 uppercase"
+        >
             {/* Transfer row has no border (padding-box at 28px / 40px); 9px diamond at -27/-39 centers at 5.5px on the spine. */}
             <span
                 data-timeline-marker
@@ -141,6 +146,8 @@ export default function ExperienceSection() {
     const [selected, setSelected] = useState<ExperienceEntry | null>(null);
     const [open, setOpen] = useState(false);
     const besideList = useMediaQuery(BESIDE_LIST);
+
+    useFadeAtTop(sectionRef);
 
     useMotion(sectionRef, (gsap) => {
         if (!listRef.current) return;
@@ -197,21 +204,23 @@ export default function ExperienceSection() {
                             className="section-scrim pointer-events-none absolute -inset-x-24 -inset-y-20 -z-10 sm:-inset-x-36 sm:-inset-y-28"
                             aria-hidden="true"
                         />
-                        <SectionLabel>Path</SectionLabel>
-                        <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-5xl">
-                            {site.experience.title}
-                        </h2>
+                        {/* Without the scrim, whose end would show as an edge across the sky. */}
+                        <div data-fades-at-top>
+                            <SectionLabel>Path</SectionLabel>
+                            <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-5xl">
+                                {site.experience.title}
+                            </h2>
+                        </div>
                     </div>
 
                     <ol ref={listRef} className="relative space-y-4 pl-7 sm:pl-10">
                         <span
+                            data-fades-at-top
                             className="pointer-events-none absolute top-2 bottom-2 left-[5px] w-px bg-white/25"
                             aria-hidden="true"
-                        />
-                        <span
-                            className="path-spine-fill pointer-events-none absolute top-2 bottom-2 left-[5px] w-px origin-top bg-aether"
-                            aria-hidden="true"
-                        />
+                        >
+                            <span className="path-spine-fill absolute inset-0 origin-top bg-aether" />
+                        </span>
 
                         {toBlocks(experience).map((block) => {
                             const [newest] = block.entries;
@@ -233,7 +242,10 @@ export default function ExperienceSection() {
 
                             return (
                                 <li key={newest.id}>
-                                    <div className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-[0.16em] uppercase">
+                                    <div
+                                        data-fades-at-top
+                                        className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-[0.16em] uppercase"
+                                    >
                                         <span className="text-white">{block.group}</span>
                                         <span className="text-white/70">
                                             {oldest.start} — {newest.end ?? "Present"}

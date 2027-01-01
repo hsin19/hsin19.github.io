@@ -118,6 +118,53 @@ test.describe("scrolling the home page on a desktop", () => {
     });
 });
 
+test.describe("reading down the list of experiences", () => {
+    // Without motion the background holds still, so that two pictures of it can be compared.
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    test("what has been read is gone before it gets to the logo", async ({ page }) => {
+        await page.goto("/");
+        const logo = page.getByRole("banner").getByRole("link", { name: "hsin19" });
+        const list = page.locator("#path ol");
+
+        for (const viewport of [
+            { width: 1440, height: 900 },
+            { width: 390, height: 844 },
+        ]) {
+            await page.setViewportSize(viewport);
+            const box = (await logo.boundingBox())!;
+            const bar = { x: 0, y: 0, width: viewport.width, height: box.y + box.height - 1 };
+
+            // Each entry in turn, with its middle level with the logo.
+            for (const entry of await list.locator(".path-entry").all()) {
+                const on = `${await entry.getAttribute("id")} at ${viewport.width}px`;
+                await entry.evaluate((element, y) => {
+                    const { top, height } = element.getBoundingClientRect();
+                    window.scrollBy({ top: top + height / 2 - y, behavior: "instant" });
+                }, bar.height / 2);
+                const takesClicks = () =>
+                    page.evaluate(
+                        ([x, y]) =>
+                            document.elementFromPoint(x!, y!)?.closest("#path button") != null,
+                        [viewport.width / 4 + 60, bar.height / 2],
+                    );
+                await expect
+                    .poll(takesClicks, `${on} takes clicks where it can't be seen`)
+                    .toBe(false);
+
+                // More than once, because the background may still be loading.
+                await expect(async () => {
+                    const withList = await page.screenshot({ clip: bar });
+                    await list.evaluate((element) => (element.style.visibility = "hidden"));
+                    const withoutList = await page.screenshot({ clip: bar });
+                    await list.evaluate((element) => (element.style.visibility = ""));
+                    expect(withList.equals(withoutList), `${on} shows behind the logo`).toBe(true);
+                }).toPass({ timeout: 5000 });
+            }
+        }
+    });
+});
+
 test.describe("reading about an experience beside the list", () => {
     // Too low for all of the longest one.
     test.use({ viewport: { width: 1440, height: 700 } });

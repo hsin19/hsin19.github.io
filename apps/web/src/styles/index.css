@@ -208,6 +208,23 @@
     );
 }
 
+/*
+ * Gone at the bottom of the logo, and all there where a link or the focus scrolls to (scroll-padding-top). use-fade-at-top.ts
+ * says where the top of the screen is. no-clip spares what sticks out, such as shadows and the dots on the timeline.
+ */
+[data-at-top] {
+    --gone: calc(var(--screen-top) + 3rem);
+
+    mask-image: linear-gradient(to bottom, transparent, #000 2rem);
+    mask-position: 0 var(--gone);
+    mask-size: 100% 9999px;
+    mask-repeat: repeat-x;
+    mask-origin: border-box;
+    mask-clip: no-clip;
+    /* A mask still lets clicks through to what it hides. */
+    clip-path: inset(var(--gone) -100vmax -100vmax);
+}
+
 /* Centered radial darkening behind open-panorama contact copy without dimming the surrounding landscape. */
 .section-scrim-center {
     background: radial-gradient(
