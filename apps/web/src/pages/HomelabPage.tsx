@@ -14,7 +14,7 @@ import HomeLink from "../components/HomeLink.tsx";
 import PortalButton, { PILL } from "../components/PortalButton.tsx";
 import { useMotion } from "../lib/use-motion.ts";
 import NightWorld from "../stage/NightWorld.tsx";
-import { nameHomelabPage } from "./homelab-meta.ts";
+import { namePage } from "./page-titles.ts";
 
 const SECTIONS = {
     map: "Map",
@@ -56,7 +56,7 @@ export default function HomelabPage() {
     const heroRef = useRef<HTMLElement>(null);
     const { architecture, delivery, failure, tradeoffs, images } = homelab;
 
-    useEffect(nameHomelabPage, []);
+    useEffect(() => namePage("/homelab"), []);
 
     useMotion(heroRef, (gsap) => {
         gsap.from(".hero-stagger", {

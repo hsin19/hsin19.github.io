@@ -439,41 +439,69 @@ test.describe("home page", () => {
                 for (const line of [name, kicker, ...highlights]) expect(text).toContain(line);
             await expect(page.getByRole("link", { name: "Resume" })).toHaveAttribute(
                 "href",
-                "/eric-yeh-resume.pdf",
+                `${profile.website}/eric-yeh-resume.pdf`,
             );
+        });
+
+        test("search engines and link previews find out whose page this is", async ({
+            page,
+            request,
+        }) => {
+            await page.goto("/");
+            await expect(page).toHaveTitle(
+                `${profile.name} ${profile.nativeName} · ${profile.role}`,
+            );
+            const property = (name: string) =>
+                page.locator(`meta[property="${name}"]`).getAttribute("content");
+            expect(await property("og:description")).toBe(profile.lead);
+            const picture = await request.get(new URL((await property("og:image"))!).pathname);
+            expect(picture.headers()["content-type"]).toBe("image/jpeg");
+
+            // Search engines tell people of the same name apart by it.
+            const structuredData = await page
+                .locator('script[type="application/ld+json"]')
+                .textContent();
+            expect(JSON.parse(structuredData!)).toMatchObject({
+                mainEntity: {
+                    name: profile.name,
+                    sameAs: [profile.github, profile.linkedin],
+                },
+            });
         });
     });
 
-    test("an AI agent finds out who this is, and where to read on, in llms.txt", async ({
+    test("an AI agent finds out who this is in llms.txt, and can read on from there", async ({
         request,
     }) => {
         const response = await request.get("/llms.txt");
         expect(response.status()).toBe(200);
         expect(response.headers()["content-type"]).toBe("text/plain; charset=utf-8");
         const text = await response.text();
-        // The format of llmstxt.org: the name, a summary, and lists of links with whole addresses.
+        // How llmstxt.org wants it to start.
         expect(text).toMatch(new RegExp(`^# ${profile.name}\n\n> `));
-        for (const { name, links } of projects)
-            if (links[0]) expect(text).toContain(`- [${name}](${links[0].href}): `);
-        expect(text).toContain(`(${profile.website}/eric-yeh-resume.pdf)`);
         expect(text).toContain(`(mailto:${profile.email})`);
+
+        const ownFiles = [...text.matchAll(/\]\((\S+)\)/g)]
+            .map(([, href]) => new URL(href!))
+            .filter(({ origin }) => origin === profile.website)
+            .map(({ pathname }) => pathname);
+        expect(new Set(ownFiles)).toEqual(
+            new Set(["/index.md", "/homelab.md", "/eric-yeh-resume.pdf"]),
+        );
+        for (const path of ownFiles) expect((await request.get(path)).status(), path).toBe(200);
     });
 
-    test("curl gets the home page as text to read in a terminal, and browsers get the page", async ({
-        request,
-    }) => {
-        const home = async (headers?: Record<string, string>) => request.get("/", { headers });
-        const forCurl = await home({ "User-Agent": "curl/8.7.1", Accept: "*/*" });
-        expect(forCurl.status()).toBe(200);
-        expect(forCurl.headers()["content-type"]).toBe("text/plain; charset=utf-8");
-        expect(await forCurl.text()).toBe(await (await request.get("/llms.txt")).text());
-
-        const page = await home();
-        expect(page.headers()["content-type"]).toContain("text/html");
-        // The Worker stands between the page and its file, and has to let through what a browser already has.
-        const again = await home({ "If-None-Match": page.headers()["etag"] ?? "" });
-        expect(again.status()).toBe(304);
-    });
+    for (const path of ["/", "/homelab"]) {
+        test(`an AI agent finds ${path} as Markdown from the page`, async ({ request }) => {
+            const html = await (await request.get(path)).text();
+            const address = html.match(/rel="alternate" type="text\/markdown" href="([^"]+)"/)![1]!;
+            const response = await request.get(new URL(address).pathname);
+            expect(response.status()).toBe(200);
+            expect(response.headers()["content-type"]).toBe("text/markdown; charset=utf-8");
+            const [, heading] = html.match(/<h1>(.+?)<\/h1>/)!;
+            expect(await response.text()).toMatch(new RegExp(`^# ${heading}\n`));
+        });
+    }
 
     test.describe("after a reload", () => {
         test.use({ contextOptions: { reducedMotion: "no-preference" } });

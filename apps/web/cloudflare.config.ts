@@ -14,8 +14,9 @@ export default defineConfig(({ mode, isPreview }) => ({
         assets: {
             // Requests that match no file go to the Worker, which tells missing build files from app routes.
             notFoundHandling: "none",
-            // "/" because curl gets another file there than browsers.
-            runWorkerFirst: ["/", "/api/*", "/healthz", "/stats.json"],
+            // Not the pages: over the daily limit of the free plan, Cloudflare answers what goes through the Worker with a 429,
+            // while files have no limit.
+            runWorkerFirst: ["/api/*", "/healthz", "/stats.json"],
         },
         env: {
             ASSETS: bindings.assets(),

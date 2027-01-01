@@ -1,8 +1,9 @@
-/**
- * Pages of the app besides the home page, which is a file. The Worker answers any other path with a 404. In the build /homelab is
- * a file as well (vite-plugin-homelab-html.ts), so the Worker only gets asked for it under `pnpm dev`.
- */
-export const APP_PAGES = ["/admin", "/demo", "/homelab"] as const;
+/** Pages that search engines should list. In the build they are files (vite-plugin-pages.ts), served without the Worker. */
+export const LISTED_PAGES = ["/", "/homelab"] as const;
+export type ListedPage = (typeof LISTED_PAGES)[number];
+
+/** All other pages of the app. The Worker answers a path that is in neither list with a 404. */
+export const APP_PAGES = ["/admin", "/demo"] as const;
 
 export type AuthMode = "cloudflare-access" | "dev-bypass";
 
