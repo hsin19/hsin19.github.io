@@ -9,9 +9,6 @@ export const GLASS = {
     failed: "rounded-2xl border border-red-400/65 bg-[#8fc1f5]/[0.09]",
 };
 
-export const PILL =
-    "inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.07] px-3.5 py-1.5 font-mono text-xs text-white/90 transition-colors hover:border-white/45 hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
-
 interface PanelProps {
     id: string;
     title: string;

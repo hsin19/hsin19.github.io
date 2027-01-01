@@ -10,6 +10,10 @@
   "contact": {
     "title": "Let's build something sharp."
   },
+  "signIn": {
+    "title": "Private grounds.",
+    "text": "I look after my services from here. Sign in with an authorized account to continue."
+  },
   "notFound": {
     "title": "Off the map.",
     "text": "That path does not exist here."

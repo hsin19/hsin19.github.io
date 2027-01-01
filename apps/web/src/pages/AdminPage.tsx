@@ -1,28 +1,20 @@
-import { profile, services } from "@hsin19/content";
+import { profile, services, site } from "@hsin19/content";
 import type {
     GitHubOverviewResponse,
     SessionResponse,
     TelemetryOverviewResponse,
 } from "@hsin19/worker/contracts";
 import { Link } from "@tanstack/react-router";
-import {
-    Activity,
-    Command,
-    GitPullRequest,
-    Lock,
-    RefreshCw,
-    ScrollText,
-    ShieldCheck,
-} from "lucide-react";
+import { Activity, GitPullRequest, RefreshCw, ScrollText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import DevelopmentPanel from "../components/admin/DevelopmentPanel.tsx";
 import LogsPanel from "../components/admin/LogsPanel.tsx";
 import MetricsPanel from "../components/admin/MetricsPanel.tsx";
-import { PILL } from "../components/admin/Panel.tsx";
 import ServiceStrip from "../components/admin/ServiceStrip.tsx";
-import CrestMark from "../components/CrestMark.tsx";
+import HomeLink from "../components/HomeLink.tsx";
 import LiveClock from "../components/LiveClock.tsx";
-import { useOpenPortal } from "../components/portal-context.tsx";
+import NightPage, { NIGHT_ACTION } from "../components/NightPage.tsx";
+import PortalButton, { PILL } from "../components/PortalButton.tsx";
 import { type AdminApi, adminApi } from "../services/admin-api.ts";
 import NightWorld from "../stage/NightWorld.tsx";
 
@@ -41,7 +33,6 @@ interface AdminPageProps {
 }
 
 export default function AdminPage({ demo }: AdminPageProps) {
-    const openPortal = useOpenPortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
     const selectedService = services.find((service) => service.id === selectedServiceId) ?? null;
@@ -153,6 +144,36 @@ export default function AdminPage({ demo }: AdminPageProps) {
         void loadCloudData(true);
     };
 
+    if (authState === "unauthenticated") {
+        return (
+            <NightPage
+                label="Admin · Sign in required"
+                title={site.signIn.title}
+                text={site.signIn.text}
+            >
+                <button
+                    type="button"
+                    onClick={() => window.location.assign("/admin")}
+                    className={NIGHT_ACTION}
+                >
+                    Sign in with Cloudflare Access
+                </button>
+                {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
+                {window.location.origin === profile.website ? (
+                    <p className="mt-5 text-xs text-white/60">{authReason}</p>
+                ) : (
+                    <p className="mt-5 text-sm text-white/85">
+                        Just looking around?{" "}
+                        <Link to="/demo" className="text-aether hover:underline">
+                            See the demo
+                        </Link>
+                        .
+                    </p>
+                )}
+            </NightPage>
+        );
+    }
+
     const panelSession =
         authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
 
@@ -164,7 +185,6 @@ export default function AdminPage({ demo }: AdminPageProps) {
     const visitor = {
         loading: { dot: "bg-white/35", text: "Checking the session…" },
         offline: { dot: "bg-amber-400", text: "Local preview" },
-        unauthenticated: null,
         authenticated: session && {
             dot: demo ? "bg-amber-400" : "bg-signal",
             text: demo
@@ -181,14 +201,7 @@ export default function AdminPage({ demo }: AdminPageProps) {
 
             <header className="sticky top-0 z-30 border-b border-white/10 bg-void/30 backdrop-blur-lg">
                 <div className="mx-auto flex h-12 max-w-7xl items-center gap-3 px-5 sm:gap-4 sm:px-8">
-                    <Link
-                        to="/"
-                        className="group inline-flex shrink-0 items-center gap-2.5 font-mono text-xs font-medium tracking-[0.18em] uppercase transition-opacity hover:opacity-90"
-                    >
-                        <CrestMark className="h-6 w-6 transition-transform duration-300 group-hover:scale-105" />
-                        <span className="max-sm:sr-only">{profile.handle}</span>
-                        <span className="sr-only">home page</span>
-                    </Link>
+                    <HomeLink />
                     <h1 className="shrink-0 border-l border-white/20 pl-3 font-display text-lg font-semibold tracking-[0.03em] sm:pl-4">
                         Admin
                     </h1>
@@ -208,144 +221,100 @@ export default function AdminPage({ demo }: AdminPageProps) {
                             showDate
                             className="mr-2 text-xs text-white/60 max-lg:hidden"
                         />
-                        {authState !== "unauthenticated" && (
-                            <button
-                                type="button"
-                                disabled={authState !== "authenticated" || cloudLoading}
-                                onClick={handleRefresh}
-                                aria-label="Refresh data"
-                                className={PILL}
-                            >
-                                <RefreshCw
-                                    className={`h-3 w-3 text-aether ${cloudLoading ? "animate-spin" : ""}`}
-                                />
-                                <span className="max-sm:hidden">Refresh</span>
-                            </button>
-                        )}
                         <button
                             type="button"
-                            onClick={openPortal}
-                            aria-label="Open portal"
+                            disabled={authState !== "authenticated" || cloudLoading}
+                            onClick={handleRefresh}
+                            aria-label="Refresh data"
                             className={PILL}
                         >
-                            <Command className="h-3 w-3 text-aether" />
-                            <span>K</span>
+                            <RefreshCw
+                                className={`h-3 w-3 text-aether ${cloudLoading ? "animate-spin" : ""}`}
+                            />
+                            <span className="max-sm:hidden">Refresh</span>
                         </button>
+                        <PortalButton />
                     </div>
                 </div>
             </header>
 
             <main className="relative mx-auto max-w-7xl px-5 py-4 sm:px-8">
-                {authState === "unauthenticated" ? (
-                    <section className="world-glass mt-4 max-w-lg sm:mt-10 rounded-2xl border border-white/20 p-6 sm:p-8">
-                        <Lock className="h-5 w-5 text-aether" aria-hidden="true" />
-                        <h2 className="mt-4 text-2xl font-semibold tracking-tight">
-                            Sign in required
-                        </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-white/80">
-                            This page and its APIs are protected by Cloudflare Access. Sign in with
-                            an authorized account to continue.
-                        </p>
-                        {authReason && <p className="mt-3 text-xs text-white/60">{authReason}</p>}
-                        {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
-                        {window.location.origin !== profile.website && (
-                            <p className="mt-3 text-sm text-white/80">
-                                Just looking around?{" "}
-                                <Link to="/demo" className="text-aether hover:underline">
-                                    See the demo
-                                </Link>
-                                .
-                            </p>
-                        )}
+                <ServiceStrip
+                    telemetry={telemetry}
+                    error={
+                        telemetryError ??
+                        (telemetry?.status === "error"
+                            ? (telemetry.message ?? "Grafana request failed")
+                            : null)
+                    }
+                    selectedId={selectedServiceId}
+                    onSelect={setSelectedServiceId}
+                />
+
+                <div
+                    role="tablist"
+                    aria-label="Admin sections"
+                    className="my-4 flex w-fit rounded-full border border-white/12 bg-white/[0.06] p-1 max-sm:w-full"
+                >
+                    {TABS.map(({ id, label, icon: Icon }) => (
                         <button
+                            key={id}
+                            id={`tab-${id}`}
                             type="button"
-                            onClick={() => window.location.assign("/admin")}
-                            className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-sky-deep transition-colors hover:bg-aether"
+                            role="tab"
+                            aria-selected={tab === id}
+                            aria-controls={`panel-${id}`}
+                            onClick={() => setTab(id)}
+                            className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs tracking-[0.1em] uppercase transition-colors max-sm:grow max-sm:px-2 ${
+                                tab === id
+                                    ? "bg-white/15 text-white"
+                                    : "text-white/65 hover:text-white"
+                            }`}
                         >
-                            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                            <span>Sign in with Cloudflare Access</span>
+                            <Icon
+                                className={`h-3.5 w-3.5 max-sm:hidden ${tab === id ? "text-aether" : ""}`}
+                                aria-hidden="true"
+                            />
+                            <span>{label}</span>
                         </button>
-                    </section>
-                ) : (
-                    <>
-                        <ServiceStrip
-                            telemetry={telemetry}
-                            error={
-                                telemetryError ??
-                                (telemetry?.status === "error"
-                                    ? (telemetry.message ?? "Grafana request failed")
-                                    : null)
-                            }
-                            selectedId={selectedServiceId}
-                            onSelect={setSelectedServiceId}
+                    ))}
+                </div>
+
+                <div
+                    role="tabpanel"
+                    id={`panel-${tab}`}
+                    aria-labelledby={`tab-${tab}`}
+                    className="relative"
+                >
+                    {tab === "metrics" && (
+                        <MetricsPanel
+                            fetchMetrics={api.fetchMetrics}
+                            session={panelSession}
+                            refreshCount={refreshCount}
+                            selected={selectedService}
+                            onUnauthenticated={requireSignIn}
                         />
+                    )}
 
-                        <div
-                            role="tablist"
-                            aria-label="Admin sections"
-                            className="my-4 flex w-fit rounded-full border border-white/12 bg-white/[0.06] p-1 max-sm:w-full"
-                        >
-                            {TABS.map(({ id, label, icon: Icon }) => (
-                                <button
-                                    key={id}
-                                    id={`tab-${id}`}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === id}
-                                    aria-controls={`panel-${id}`}
-                                    onClick={() => setTab(id)}
-                                    className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs tracking-[0.1em] uppercase transition-colors max-sm:grow max-sm:px-2 ${
-                                        tab === id
-                                            ? "bg-white/15 text-white"
-                                            : "text-white/65 hover:text-white"
-                                    }`}
-                                >
-                                    <Icon
-                                        className={`h-3.5 w-3.5 max-sm:hidden ${tab === id ? "text-aether" : ""}`}
-                                        aria-hidden="true"
-                                    />
-                                    <span>{label}</span>
-                                </button>
-                            ))}
-                        </div>
+                    {tab === "development" && (
+                        <DevelopmentPanel
+                            overview={github}
+                            loading={authState === "loading" || cloudLoading}
+                            offline={authState === "offline"}
+                            fetchError={githubError}
+                            selected={selectedService}
+                        />
+                    )}
 
-                        <div
-                            role="tabpanel"
-                            id={`panel-${tab}`}
-                            aria-labelledby={`tab-${tab}`}
-                            className="relative"
-                        >
-                            {tab === "metrics" && (
-                                <MetricsPanel
-                                    fetchMetrics={api.fetchMetrics}
-                                    session={panelSession}
-                                    refreshCount={refreshCount}
-                                    selected={selectedService}
-                                    onUnauthenticated={requireSignIn}
-                                />
-                            )}
-
-                            {tab === "development" && (
-                                <DevelopmentPanel
-                                    overview={github}
-                                    loading={authState === "loading" || cloudLoading}
-                                    offline={authState === "offline"}
-                                    fetchError={githubError}
-                                    selected={selectedService}
-                                />
-                            )}
-
-                            {tab === "logs" && (
-                                <LogsPanel
-                                    fetchLogs={api.fetchLogs}
-                                    session={panelSession}
-                                    selected={selectedService}
-                                    onUnauthenticated={requireSignIn}
-                                />
-                            )}
-                        </div>
-                    </>
-                )}
+                    {tab === "logs" && (
+                        <LogsPanel
+                            fetchLogs={api.fetchLogs}
+                            session={panelSession}
+                            selected={selectedService}
+                            onUnauthenticated={requireSignIn}
+                        />
+                    )}
+                </div>
             </main>
         </div>
     );

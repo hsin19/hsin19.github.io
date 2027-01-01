@@ -195,6 +195,6 @@ describe("admin logs panel", () => {
         ).toBeTruthy();
 
         await show(() => json({ error: "Cloudflare Access session expired" }, 401));
-        expect(await screen.findByRole("heading", { name: "Sign in required" })).toBeTruthy();
+        expect(await screen.findByText(/Sign in required/)).toBeTruthy();
     });
 });

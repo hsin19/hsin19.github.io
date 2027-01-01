@@ -23,7 +23,7 @@ describe("admin demo", () => {
         await openTab(app, "Logs");
         expect((await logLines()).getAllByRole("listitem").length).toBeGreaterThan(20);
 
-        expect(screen.queryByText("Sign in required")).toBeNull();
+        expect(screen.queryByText(/Sign in required/)).toBeNull();
     });
 
     it("filters its log lines like the real API", async () => {
@@ -54,7 +54,7 @@ describe("admin demo", () => {
         happyDOM.setURL(`${profile.website}/admin`);
         try {
             await app.open("/admin");
-            expect(await screen.findByText("Sign in required")).toBeTruthy();
+            expect(await screen.findByText(/Sign in required/)).toBeTruthy();
             expect(screen.queryByRole("link", { name: "See the demo" })).toBeNull();
         } finally {
             happyDOM.setURL(here);

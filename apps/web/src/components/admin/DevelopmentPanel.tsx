@@ -2,7 +2,8 @@ import type { ServiceItem } from "@hsin19/content";
 import type { CheckState, GitHubOverviewResponse } from "@hsin19/worker/contracts";
 import { ArrowUpRight, CircleDot, FolderGit2, GitPullRequest, Lock } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Notice, Panel, PILL } from "./Panel.tsx";
+import { PILL } from "../PortalButton.tsx";
+import { Notice, Panel } from "./Panel.tsx";
 
 interface DevelopmentPanelProps {
     overview: GitHubOverviewResponse | null;
