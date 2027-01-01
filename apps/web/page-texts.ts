@@ -1,0 +1,107 @@
+import {
+    type ExperienceEntry,
+    experience,
+    profile,
+    type Project,
+    projects,
+    site,
+} from "@hsin19/content";
+import { homelab } from "@hsin19/content/homelab";
+import { RESUME_FILE_NAME } from "@hsin19/resume";
+import { pageUrl } from "./src/pages/page-meta.ts";
+
+// All that the pages say as Markdown, with what they only show on a click. Nothing is escaped, so that it reads well as it is;
+// the E2E tests notice when a text comes out different in HTML.
+
+const blocks = (...parts: (string | undefined)[]) => parts.filter(Boolean).join("\n\n");
+const list = (items: readonly string[] = []) => items.map((item) => `- ${item}`).join("\n");
+const link = ({ label, href }: { label: string; href: string }) => `[${label}](${href})`;
+
+const job = (entry: ExperienceEntry) =>
+    blocks(
+        `### ${entry.role}, ${entry.org}`,
+        [`${entry.start} – ${entry.end ?? "Present"}`, entry.location].filter(Boolean).join(" · "),
+        entry.summary,
+        list(entry.highlights),
+        entry.stack?.join(", "),
+    );
+
+const work = (project: Project) =>
+    blocks(
+        `### ${project.name}`,
+        `${project.category} · ${project.year}`,
+        project.kicker,
+        list(project.highlights),
+        project.stack.join(", "),
+        project.links.map(link).join(" · "),
+    );
+
+/** Starts the way llmstxt.org asks for, with the name and a summary, because it is llms.txt as well. */
+export const homeText = blocks(
+    `# ${profile.name}`,
+    `> ${profile.role} in ${profile.location}. ${profile.lead}`,
+    `${profile.nativeName} / ${profile.romanizedName}. ${profile.bio}`,
+    list(profile.skills.map(({ group, items }) => `**${group}**: ${items.join(", ")}`)),
+    `## ${site.experience.title}`,
+    site.experience.intro,
+    ...experience.map(job),
+    `## ${site.work.title}`,
+    site.work.intro,
+    ...projects.map(work),
+    `## ${site.contact.title}`,
+    list(
+        [
+            { label: "Resume", href: pageUrl(RESUME_FILE_NAME) },
+            { label: "GitHub", href: profile.github },
+            { label: "LinkedIn", href: profile.linkedin },
+            { label: "Email", href: `mailto:${profile.email}` },
+        ].map(link),
+    ),
+);
+
+const NOT_TO_READ = new Set([
+    "id",
+    "icon",
+    "project",
+    "src",
+    "aspect",
+    "narrowAspect",
+    "link",
+    "images",
+]);
+const HEADINGS = new Set(["title", "name", "choice", "label"]);
+/** For what means little without the name of its field. */
+const LABELS: Record<string, string> = {
+    networks: "Networks: ",
+    opens: "Opens: ",
+    cost: "The cost: ",
+};
+
+/** Two texts that belong on one line, if the part is no more than that. */
+function pair(part: object): string | undefined {
+    const { label, value, when, after, name, note } = part as Record<string, string | undefined>;
+    const text = value ?? after ?? note;
+    return text && `**${label ?? when ?? name}**: ${text}`;
+}
+
+/** All the text in a part of homelab.json, so that nothing added there is missing here. */
+const read = (part: object, level = 1): string =>
+    blocks(
+        ...Object.entries(part).map(([key, value]: [string, string | string[] | object]) => {
+            if (NOT_TO_READ.has(key)) return "";
+            const items = [value].flat();
+            if (items.every((item) => typeof item === "string")) {
+                const text = items.join(", ");
+                return HEADINGS.has(key)
+                    ? `${"#".repeat(level)} ${text}`
+                    : (LABELS[key] ?? "") + text;
+            }
+            const parts = items as object[];
+            const pairs = parts.map(pair).filter((line) => line !== undefined);
+            return pairs.length === parts.length
+                ? list(pairs)
+                : blocks(...parts.map((item) => read(item, level + 1)));
+        }),
+    );
+
+export const homelabText = read(homelab);

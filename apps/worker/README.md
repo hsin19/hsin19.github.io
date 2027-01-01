@@ -17,7 +17,7 @@ Cloudflare Worker (Hono) serving `/api/*`, `/healthz` and `/stats.json` alongsid
 
 `/` goes through the Worker too, because `curl https://hsin19.com` gets `/llms.txt` instead of the page.
 
-Any other path that is not a file gets the page shell, with `X-Robots-Tag: noindex`: as a 200 for the pages in `APP_PAGES` (`src/contracts.ts`), otherwise as a 404. A page that search engines should list has to be a file in the build, like the home page and `/homelab`.
+Any other path that is not a file gets the page shell, with `X-Robots-Tag: noindex`: as a 200 for the pages in `APP_PAGES` (`src/contracts.ts`), otherwise as a 404. A page that search engines should list has to be a file in the build: add it to `PAGES` in `apps/web/vite-plugin-pages.ts`, like the home page and `/homelab`.
 
 ## Secrets and vars (Cloudflare Workers)
 

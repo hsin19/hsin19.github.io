@@ -1,6 +1,6 @@
 /**
  * Pages of the app besides the home page, which is a file. The Worker answers any other path with a 404. In the build /homelab is
- * a file as well (vite-plugin-homelab-html.ts), so the Worker only gets asked for it under `pnpm dev`.
+ * a file as well (vite-plugin-pages.ts), so the Worker only gets asked for it under `pnpm dev`.
  */
 export const APP_PAGES = ["/admin", "/demo", "/homelab"] as const;
 

@@ -84,7 +84,15 @@ export interface ExperienceEntry {
 
 export type ServiceScope = "public" | "edge" | "homelab";
 
+/** For where somebody pastes a link: 1200x630 JPEG, the size and format every site accepts. */
+export interface LinkPreviewImage {
+    src: string;
+    alt: string;
+}
+
 export interface SiteCopy {
+    /** `description` is for search results. */
+    home: { description: string; linkPreview: LinkPreviewImage };
     experience: { title: string; intro: string };
     work: { title: string; intro: string };
     contact: { title: string };
@@ -212,7 +220,6 @@ export interface HomelabTour {
     };
     images: {
         machine: HomelabImage;
-        /** For link previews: 1200x630 JPEG, the size and format every site accepts. */
-        linkPreview: { src: string; alt: string };
+        linkPreview: LinkPreviewImage;
     };
 }

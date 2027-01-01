@@ -10,7 +10,6 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // Only the owner's native name is intentionally non-English.
 const ALLOWED_HAN_TOKENS = new Map<string, RegExp>([
-    ["apps/web/index.html", /葉信賢/g],
     ["packages/content/data/profile.json", /葉信賢/g],
     // This test file names it above.
     ["tests/repo-hygiene.test.ts", /葉信賢/g],
@@ -123,45 +122,16 @@ describe("repository hygiene", () => {
             ),
         ];
         const repeated = textFiles
-            .filter(({ path }) => path.startsWith("apps/web/src/"))
+            .filter(
+                ({ path }) => path.startsWith("apps/web/src/") || path === "apps/web/index.html",
+            )
             .flatMap(({ path, text }) =>
                 facts.filter((fact) => text.includes(fact)).map((fact) => `${path}: ${fact}`),
             );
         expect(
             repeated,
-            'Read these from profile in "@hsin19/content", so one edit to profile.json changes them everywhere.',
+            'Read these from profile in "@hsin19/content", so one edit to profile.json changes them everywhere. What index.html needs of them, vite-plugin-pages.ts fills in.',
         ).toEqual([]);
-
-        // Search engines and link previews read index.html before any script runs, so it has to repeat them.
-        const title = `${profile.name} ${profile.nativeName} · ${profile.role}`;
-        const html = read("apps/web/index.html").replace(/\s+/g, " ");
-        for (const tag of [
-            `<title>${title}</title>`,
-            `<meta property="og:title" content="${title}" />`,
-            `<meta property="og:description" content="${profile.lead}" />`,
-            `<meta name="author" content="${profile.name}" />`,
-            `<link rel="canonical" href="${profile.website}/" />`,
-        ])
-            expect(html, "apps/web/index.html must say the same as profile.json").toContain(tag);
-
-        const [, structuredData = "null"] =
-            html.match(/<script type="application\/ld\+json">(.+?)<\/script>/) ?? [];
-        expect(
-            JSON.parse(structuredData),
-            "The JSON-LD in apps/web/index.html must say the same as profile.json. Search engines tell people of the same name apart by it.",
-        ).toEqual({
-            "@context": "https://schema.org",
-            "@type": "ProfilePage",
-            mainEntity: {
-                "@type": "Person",
-                name: profile.name,
-                alternateName: [profile.nativeName, profile.romanizedName, profile.handle],
-                jobTitle: profile.role,
-                description: profile.lead,
-                url: `${profile.website}/`,
-                sameAs: [profile.github, profile.linkedin],
-            },
-        });
     });
 
     it("keeps GitHub Pages redirect pointing to https://hsin19.com", () => {

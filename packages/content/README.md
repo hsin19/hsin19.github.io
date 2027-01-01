@@ -5,7 +5,7 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 ## Structure
 
 - `data/profile.json` — Identity, summary, contact endpoints, and grouped skills (shared by website & PDF resume)
-- `data/site.json` — Headings and intros of the home page sections, and the 404 page
+- `data/site.json` — What the home page says in search results and link previews, headings and intros of its sections, and the 404 page
 - `data/projects.json` — Featured & archive projects (`resume` puts an entry in the PDF resume; `featured.status` is the line on how a project is doing, with `{numbers}` listed in `src/stats.ts`)
 - `data/experience.json` — Career & education timeline (supports `highlights`, `group` for intra-group transfers, and `resume`)
 - `data/homelab.json` — Copy, network map, and pictures of the `/homelab` tour (`@hsin19/content/homelab`, apart from the rest so that other pages don't download it)
@@ -16,7 +16,7 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 
 All content is plain JSON, so other tools can read `data/*.json` directly; the Typst template in [`apps/resume`](../../apps/resume/) does.
 
-For readers that don't run scripts, [`vite-plugin-plain-text.ts`](../../apps/web/vite-plugin-plain-text.ts) writes it into the HTML of the site as plain text, and a summary with links into `/llms.txt`.
+For readers that don't run scripts, [`page-texts.ts`](../../apps/web/page-texts.ts) turns it into the Markdown of each page, and [`vite-plugin-pages.ts`](../../apps/web/vite-plugin-pages.ts) writes that as `/index.md` (also `/llms.txt`) and `/homelab.md`, and as HTML into the pages themselves. The same plugin fills in the title and link preview of each page.
 
 ## Validation
 

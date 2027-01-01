@@ -9,3 +9,6 @@
 # Cloudflare leaves out the charset, and then browsers show anything but ASCII as garbage. The local preview adds it by itself.
 /llms.txt
   Content-Type: text/plain; charset=utf-8
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
