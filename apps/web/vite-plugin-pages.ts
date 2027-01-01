@@ -3,7 +3,7 @@ import { PAGE_FILES } from "@hsin19/worker/contracts";
 import { marked } from "marked";
 import type { Plugin } from "vite-plus";
 import { type Page, PAGES } from "./pages.ts";
-import { pageUrl } from "./src/pages/page-meta.ts";
+import { pageUrl } from "./src/pages/page-titles.ts";
 
 const home = PAGES["/"];
 const allPages = Object.values(PAGES);

@@ -1,6 +1,7 @@
 import {
     type ExperienceEntry,
     experience,
+    type LinkPreviewImage,
     profile,
     type Project,
     projects,
@@ -9,7 +10,7 @@ import {
 import { homelab } from "@hsin19/content/homelab";
 import { RESUME_FILE_NAME } from "@hsin19/resume";
 import type { ListedPage } from "@hsin19/worker/contracts";
-import { HOME, HOMELAB, type PageMeta, pageUrl } from "./src/pages/page-meta.ts";
+import { pageUrl, TITLES } from "./src/pages/page-titles.ts";
 
 // All that the pages say as Markdown, with what they only show on a click. Nothing is escaped, so that it reads well as it is;
 // the E2E tests notice when a text comes out different in HTML.
@@ -107,17 +108,27 @@ const read = (part: object, level = 1): string =>
 
 const homelabText = read(homelab);
 
-export interface Page extends PageMeta {
+export interface Page {
+    path: ListedPage;
+    title: string;
+    /** For search results. */
+    description: string;
+    linkPreview: LinkPreviewImage & { text: string };
     /** As Markdown. */
     text: string;
     /** What search engines should know besides, in the vocabulary of schema.org. */
     structuredData?: object;
 }
 
-/** What vite-plugin-pages.ts writes. Apart from page-meta.ts, which visitors download. */
+const aboutHomelab = `${homelab.title} ${homelab.lead}`;
+
+/** What vite-plugin-pages.ts writes. */
 export const PAGES: Record<ListedPage, Page> = {
     "/": {
-        ...HOME,
+        path: "/",
+        title: TITLES["/"],
+        description: site.home.description,
+        linkPreview: { text: profile.lead, ...site.home.linkPreview },
         text: homeText,
         // Search engines tell people of the same name apart by it.
         structuredData: {
@@ -134,5 +145,11 @@ export const PAGES: Record<ListedPage, Page> = {
             },
         },
     },
-    "/homelab": { ...HOMELAB, text: homelabText },
+    "/homelab": {
+        path: "/homelab",
+        title: TITLES["/homelab"],
+        description: aboutHomelab,
+        linkPreview: { text: aboutHomelab, ...homelab.images.linkPreview },
+        text: homelabText,
+    },
 };
