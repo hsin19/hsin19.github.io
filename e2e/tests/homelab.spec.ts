@@ -149,17 +149,6 @@ test.describe("homelab tour", () => {
         expect(served.headers()["content-type"]).toBe("image/jpeg");
     });
 
-    test("an AI agent finds the tour as Markdown from its page", async ({ request }) => {
-        const html = await (await request.get("/homelab")).text();
-        const address = html.match(/type="text\/markdown" href="([^"]+)"/)![1]!;
-        const response = await request.get(new URL(address).pathname);
-        expect(response.status()).toBe(200);
-        expect(response.headers()["content-type"]).toBe("text/markdown; charset=utf-8");
-        const text = await response.text();
-        expect(text).toMatch(new RegExp(`^# ${homelab.title}\n`));
-        for (const { choice } of homelab.tradeoffs.items) expect(text).toContain(`### ${choice}\n`);
-    });
-
     test.describe("without scripts", () => {
         test.use({ javaScriptEnabled: false });
 

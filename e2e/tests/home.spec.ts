@@ -485,33 +485,21 @@ test.describe("home page", () => {
             .map(([, href]) => new URL(href!))
             .filter(({ origin }) => origin === profile.website)
             .map(({ pathname }) => pathname);
-        expect(ownFiles).toEqual(["/homelab.md", "/eric-yeh-resume.pdf"]);
+        expect(new Set(ownFiles)).toEqual(
+            new Set(["/index.md", "/homelab.md", "/eric-yeh-resume.pdf"]),
+        );
         for (const path of ownFiles) expect((await request.get(path)).status(), path).toBe(200);
     });
 
-    for (const [path, file] of [
-        ["/", "/index.md"],
-        ["/homelab", "/homelab.md"],
-    ] as const) {
-        test(`AI agents and curl get ${path} as Markdown, and browsers get the page`, async ({
-            request,
-        }) => {
-            const get = async (headers?: Record<string, string>) => request.get(path, { headers });
-            const markdown = await (await request.get(file)).text();
-            const agent = { Accept: "text/markdown, text/html, */*" };
-            const curl = { "User-Agent": "curl/8.7.1", Accept: "*/*" };
-            for (const headers of [agent, curl]) {
-                const response = await get(headers);
-                expect(response.status()).toBe(200);
-                expect(response.headers()["content-type"]).toBe("text/markdown; charset=utf-8");
-                expect(await response.text()).toBe(markdown);
-            }
-
-            const page = await get({ Accept: "text/html,application/xhtml+xml,*/*;q=0.8" });
-            expect(page.headers()["content-type"]).toContain("text/html");
-            // The Worker stands between the page and its file, and has to let through what a browser already has.
-            const again = await get({ "If-None-Match": page.headers()["etag"] ?? "" });
-            expect(again.status()).toBe(304);
+    for (const path of ["/", "/homelab"]) {
+        test(`an AI agent finds ${path} as Markdown from the page`, async ({ request }) => {
+            const html = await (await request.get(path)).text();
+            const address = html.match(/rel="alternate" type="text\/markdown" href="([^"]+)"/)![1]!;
+            const response = await request.get(new URL(address).pathname);
+            expect(response.status()).toBe(200);
+            expect(response.headers()["content-type"]).toBe("text/markdown; charset=utf-8");
+            const [, heading] = html.match(/<h1>(.+?)<\/h1>/)!;
+            expect(await response.text()).toMatch(new RegExp(`^# ${heading}\n`));
         });
     }
 

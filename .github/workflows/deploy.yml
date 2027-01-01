@@ -62,6 +62,5 @@ jobs:
 
       - name: Smoke check hsin19.com
         run: |
-          # Not as curl, which gets Markdown instead of the page.
-          grep -q '<div id="root">' <<<"$(curl -fsS -A smoke-check --retry 5 --retry-all-errors --retry-delay 3 https://hsin19.com/)"
+          grep -q '<div id="root">' <<<"$(curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://hsin19.com/)"
           grep -q '"ok":true' <<<"$(curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://hsin19.com/healthz)"

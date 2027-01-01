@@ -6,6 +6,9 @@
       "alt": "The crown of a giant tree under a blue sky, with the name Eric Yeh above it"
     }
   },
+  "pages": {
+    "title": "Pages in full."
+  },
   "experience": {
     "title": "Where I've been.",
     "intro": "From industrial pharmaceutical machinery control systems to backend platforms, edge utilities, and self-hosted homelab services."

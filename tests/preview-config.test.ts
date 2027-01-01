@@ -1,6 +1,5 @@
 import { expect, it } from "vite-plus/test";
 import config from "../apps/web/cloudflare.config.ts";
-import { PAGE_FILES } from "../apps/worker/src/contracts.ts";
 
 const workerFor = (isPreview: boolean) => config({ isPreview, mode: "production" }).worker;
 /** What a preview may be given. Anything else reaches a secret or real data. */
@@ -29,11 +28,4 @@ it("keeps the logs and traces of pull request previews out of Grafana", () => {
         destinations(true),
         "A preview would mix its logs or traces with those of the real site. Leave its destinations empty in apps/web/cloudflare.config.ts.",
     ).toEqual([]);
-});
-
-it("asks the Worker for every listed page, because only the Worker can answer with its Markdown", () => {
-    expect(
-        workerFor(false).assets.runWorkerFirst,
-        "Add the pages of PAGE_FILES to runWorkerFirst in apps/web/cloudflare.config.ts.",
-    ).toEqual(expect.arrayContaining(Object.keys(PAGE_FILES)));
 });

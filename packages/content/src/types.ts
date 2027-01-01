@@ -93,6 +93,8 @@ export interface LinkPreviewImage {
 export interface SiteCopy {
     /** `description` is for search results. */
     home: { description: string; linkPreview: LinkPreviewImage };
+    /** Over the list of pages in llms.txt. */
+    pages: { title: string };
     experience: { title: string; intro: string };
     work: { title: string; intro: string };
     contact: { title: string };

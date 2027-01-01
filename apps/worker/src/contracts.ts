@@ -1,9 +1,6 @@
-/**
- * Pages that search engines should list, with the name of their files: vite-plugin-pages.ts writes each as .html and as .md into
- * the build.
- */
-export const PAGE_FILES = { "/": "index", "/homelab": "homelab" } as const;
-export type ListedPage = keyof typeof PAGE_FILES;
+/** Pages that search engines should list. In the build they are files (vite-plugin-pages.ts), served without the Worker. */
+export const LISTED_PAGES = ["/", "/homelab"] as const;
+export type ListedPage = (typeof LISTED_PAGES)[number];
 
 /** All other pages of the app. The Worker answers a path that is in neither list with a 404. */
 export const APP_PAGES = ["/admin", "/demo"] as const;

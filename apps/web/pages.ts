@@ -19,10 +19,13 @@ const blocks = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(
 const list = (items: readonly string[] = []) => items.map((item) => `- ${item}`).join("\n");
 const link = ({ label, href }: { label: string; href: string }) => `[${label}](${href})`;
 
+const position = ({ role, org }: ExperienceEntry) => `${role}, ${org}`;
+const period = ({ start, end }: ExperienceEntry) => `${start} – ${end ?? "Present"}`;
+
 const job = (entry: ExperienceEntry) =>
     blocks(
-        `### ${entry.role}, ${entry.org}`,
-        [`${entry.start} – ${entry.end ?? "Present"}`, entry.location].filter(Boolean).join(" · "),
+        `### ${position(entry)}`,
+        [period(entry), entry.location].filter(Boolean).join(" · "),
         entry.summary,
         list(entry.highlights),
         entry.stack?.join(", "),
@@ -38,18 +41,13 @@ const work = (project: Project) =>
         project.links.map(link).join(" · "),
     );
 
-/** Starts the way llmstxt.org asks for, with the name and a summary, because it is llms.txt as well. */
-const homeText = blocks(
+const about = [
     `# ${profile.name}`,
     `> ${profile.role} in ${profile.location}. ${profile.lead}`,
     `${profile.nativeName} / ${profile.romanizedName}. ${profile.bio}`,
-    list(profile.skills.map(({ group, items }) => `**${group}**: ${items.join(", ")}`)),
-    `## ${site.experience.title}`,
-    site.experience.intro,
-    ...experience.map(job),
-    `## ${site.work.title}`,
-    site.work.intro,
-    ...projects.map(work),
+];
+
+const contact = [
     `## ${site.contact.title}`,
     list(
         [
@@ -59,6 +57,18 @@ const homeText = blocks(
             { label: "Email", href: `mailto:${profile.email}` },
         ].map(link),
     ),
+];
+
+const homeText = blocks(
+    ...about,
+    list(profile.skills.map(({ group, items }) => `**${group}**: ${items.join(", ")}`)),
+    `## ${site.experience.title}`,
+    site.experience.intro,
+    ...experience.map(job),
+    `## ${site.work.title}`,
+    site.work.intro,
+    ...projects.map(work),
+    ...contact,
 );
 
 const NOT_TO_READ = new Set([
@@ -153,3 +163,23 @@ export const PAGES: Record<ListedPage, Page> = {
         text: homelabText,
     },
 };
+
+/** The site in short, the way llmstxt.org asks for: under headings there is nothing but links. */
+export const llmsText = blocks(
+    ...about,
+    list(experience.map((entry) => `${position(entry)} (${period(entry)}): ${entry.summary}`)),
+    `## ${site.pages.title}`,
+    list(
+        Object.values(PAGES).map(
+            ({ path, title, description }) =>
+                `${link({ label: title, href: pageUrl(path) })}: ${description}`,
+        ),
+    ),
+    `## ${site.work.title}`,
+    list(
+        projects.flatMap(({ name, links: [first], kicker }) =>
+            first ? `${link({ label: name, href: first.href })}: ${kicker}` : [],
+        ),
+    ),
+    ...contact,
+);

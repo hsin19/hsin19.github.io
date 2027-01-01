@@ -1,23 +1,23 @@
 import { profile } from "@hsin19/content";
-import { PAGE_FILES } from "@hsin19/worker/contracts";
 import { marked } from "marked";
 import type { Plugin } from "vite-plus";
-import { type Page, PAGES } from "./pages.ts";
+import { llmsText, type Page, PAGES } from "./pages.ts";
 import { pageUrl } from "./src/pages/page-titles.ts";
 
 const home = PAGES["/"];
 const allPages = Object.values(PAGES);
 
-const markdownFile = ({ path }: Page) => `${PAGE_FILES[path]}.md`;
-const markdownUrl = (page: Page) => pageUrl(markdownFile(page));
+/** Without the ending. Cloudflare serves homelab.html at /homelab. */
+const fileName = ({ path }: Page) => (path === "/" ? "index" : path.slice(1));
+const markdownUrl = (page: Page) => pageUrl(`${fileName(page)}.md`);
 
 /** From one page to another, a reader of Markdown gets on to Markdown. */
 const toMarkdownFile = (text: string) =>
     `${allPages.reduce((linked, page) => linked.replaceAll(`](${pageUrl(page.path)})`, `](${markdownUrl(page)})`), text)}\n`;
 
 const MARKDOWN_FILES = new Map([
-    ["llms.txt", toMarkdownFile(home.text)],
-    ...allPages.map((page) => [markdownFile(page), toMarkdownFile(page.text)] as const),
+    ["llms.txt", toMarkdownFile(llmsText)],
+    ...allPages.map((page) => [`${fileName(page)}.md`, toMarkdownFile(page.text)] as const),
 ]);
 
 // Only visitors without scripts ever see these.
@@ -98,11 +98,11 @@ export function pages(): Plugin {
                 for (const page of allPages)
                     this.emitFile({
                         type: "asset",
-                        fileName: `${PAGE_FILES[page.path]}.html`,
+                        fileName: `${fileName(page)}.html`,
                         source: fillIn(html, page),
                     });
-                for (const [fileName, source] of MARKDOWN_FILES)
-                    this.emitFile({ type: "asset", fileName, source });
+                for (const [name, source] of MARKDOWN_FILES)
+                    this.emitFile({ type: "asset", fileName: name, source });
             },
         },
     };

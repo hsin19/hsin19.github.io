@@ -16,7 +16,7 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 
 All content is plain JSON, so other tools can read `data/*.json` directly; the Typst template in [`apps/resume`](../../apps/resume/) does.
 
-For readers that don't run scripts, [`pages.ts`](../../apps/web/pages.ts) turns it into the Markdown of each page, and [`vite-plugin-pages.ts`](../../apps/web/vite-plugin-pages.ts) writes that as `/index.md` (also `/llms.txt`) and `/homelab.md`, and as HTML into the pages themselves. The same plugin fills in the title and link preview of each page.
+For readers that don't run scripts, [`pages.ts`](../../apps/web/pages.ts) turns it into the Markdown of each page, and [`vite-plugin-pages.ts`](../../apps/web/vite-plugin-pages.ts) writes that as `/index.md` and `/homelab.md`, and as HTML into the pages themselves. `/llms.txt` is a short version that links to them. The same plugin fills in the title and link preview of each page.
 
 ## Validation
 
