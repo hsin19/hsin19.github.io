@@ -35,8 +35,8 @@ interface CameraFrame {
 const WORLD_OTHER = { scale: 1.38, xPercent: 0, yPercent: -10 };
 const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
 
-const reveal = (arrived: boolean) =>
-    arrived ? "opacity-100 transition-opacity duration-500 ease-out" : "opacity-0";
+const reveal = (arrived: boolean, duration = "duration-500") =>
+    arrived ? `opacity-100 transition-opacity ease-out ${duration}` : "opacity-0";
 
 /**
  * Whether every picture `selector` finds is decoded, so that they can show up in one go. Starts once they are `wanted`.
@@ -560,7 +560,7 @@ export default function WorldTreeStage() {
                         {/* Its left and right ends meet, so two of them side by side drift on forever. */}
                         <div
                             data-art="cover"
-                            className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${reveal(cover)}`}
+                            className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${reveal(cover, "duration-1000")}`}
                         >
                             <img src={skyBackdropImg} alt="" fetchPriority="high" />
                             <img src={skyBackdropImg} alt="" />
@@ -620,13 +620,22 @@ export default function WorldTreeStage() {
 
                     {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
                     <div className="parallax-front absolute -inset-6">
-                        <div data-art="cover" className={`absolute inset-0 ${reveal(cover)}`}>
+                        {/* Grows into the picture from below. */}
+                        <div
+                            data-art="cover"
+                            className={`absolute inset-0 ${cover ? "transition-[translate] duration-[1500ms] ease-[cubic-bezier(0.3,0,0.1,1)]" : "translate-y-[60vh] opacity-0"}`}
+                        >
                             <img
                                 src={canopyCutoutImg}
                                 alt=""
                                 fetchPriority="high"
                                 className="canopy-cutout absolute inset-x-0 -bottom-8 h-[calc(52vh+var(--bleed-bottom))] min-h-[calc(290px+var(--bleed-bottom))] w-full object-cover object-top sm:h-[calc(56vh+var(--bleed-bottom))]"
                             />
+                        </div>
+                        <div
+                            data-art="cover"
+                            className={`absolute inset-0 ${reveal(cover, "duration-1000")}`}
+                        >
                             {/* Over the treetop too, so that it lights up where the rays land. */}
                             <div className="cover-sun absolute inset-0">
                                 <SunRays over="cover" />
