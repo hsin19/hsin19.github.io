@@ -6,7 +6,6 @@ import type { WorkerEnv } from "./env.ts";
 import { fetchGitHubOverview } from "./github.ts";
 import { fetchLogs, parseLogsQuery } from "./logs.ts";
 import { fetchMetrics } from "./metrics.ts";
-import { isGrafanaConfigured } from "./prometheus.ts";
 import { fetchStats } from "./stats.ts";
 import { fetchTelemetryOverview } from "./telemetry.ts";
 
@@ -103,10 +102,6 @@ export function createApp(options?: CreateAppOptions) {
         const body: SessionResponse = {
             email: identity.email,
             authMode: identity.authMode,
-            integrations: {
-                github: Boolean(c.env.GITHUB_TOKEN?.trim()),
-                grafana: isGrafanaConfigured(c.env),
-            },
         };
         return c.json(body, 200, { "Cache-Control": "no-store" });
     });

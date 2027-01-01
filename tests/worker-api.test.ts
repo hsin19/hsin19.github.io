@@ -219,7 +219,6 @@ describe("worker admin API", () => {
         const session = (await okRes.json()) as SessionResponse;
         expect(session.email).toBe("owner@example.com");
         expect(session.authMode).toBe("cloudflare-access");
-        expect(session.integrations).toEqual({ github: true, grafana: false });
 
         const wrongAudToken = await signJwt({
             iss: `https://${TEAM_DOMAIN}`,

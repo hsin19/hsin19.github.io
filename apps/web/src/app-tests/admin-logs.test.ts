@@ -38,7 +38,7 @@ const HEALTH = entry("2", "GET /health 200");
 
 describe("admin logs filters", () => {
     it("asks for the picked levels, service, and range", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const asked = serveLogs(app, () =>
             logs({
                 services: ["finchie-backend", "postgres"],
@@ -69,7 +69,7 @@ describe("admin logs filters", () => {
     });
 
     it("searches once typing pauses", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const asked = serveLogs(app, () => logs({ entries: [HEALTH] }));
         await openLogs(app);
         await waitFor(() => expect(lines()).toHaveLength(1));
@@ -90,7 +90,7 @@ describe("admin logs filters", () => {
     });
 
     it("offers only the names behind the picked service, and asks nothing for one without logs", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const asked = serveLogs(app, (params) =>
             logs({
                 services: ["finchie-backend", "finchie-web", "integrations/db-o11y", "postgres"],
@@ -127,7 +127,7 @@ describe("admin logs filters", () => {
 
 describe("admin logs panel", () => {
     it("waits for the session instead of calling the visitor signed out", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const { opened, release } = gate();
         const signedIn = app.replyTo("/api/session");
         app.api("/api/session", async (request) => {
@@ -143,7 +143,7 @@ describe("admin logs panel", () => {
     });
 
     it("keeps an opened line open when newer ones arrive", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         serveLogs(app, () => logs({ entries: [PANIC] }));
         await openLogs(app);
         const row = () => panel().getByRole("button", { name: /panic: assignment/ });
@@ -157,7 +157,7 @@ describe("admin logs panel", () => {
     });
 
     it("never leaves old lines or a false count on screen", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const show = async (reply: () => Response) => {
             app.api("/api/telemetry/logs", reply);
             await refresh(app);

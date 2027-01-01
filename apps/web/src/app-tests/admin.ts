@@ -50,13 +50,12 @@ export function logs(overrides: Partial<LogsResponse> = {}): LogsResponse {
 }
 
 /** The app for a signed-in owner whose integrations answer, but have nothing configured behind them. */
-export function createAdminApp(integrations: Partial<SessionResponse["integrations"]> = {}): App {
+export function createAdminApp(): App {
     const app = createApp();
     app.api("/api/session", () =>
         json({
             email: "owner@example.com",
             authMode: "cloudflare-access",
-            integrations: { github: false, grafana: false, ...integrations },
         } satisfies SessionResponse),
     );
     app.api("/api/github/overview", () => json(githubOverview()));

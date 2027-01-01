@@ -81,7 +81,7 @@ const OVERVIEW = githubOverview({
 
 describe("admin development tab", () => {
     it("lists issues and pull requests, with Dependabot's on request", async () => {
-        const app = createAdminApp({ github: true });
+        const app = createAdminApp();
         app.api("/api/github/overview", () => json(OVERVIEW));
         await openDevelopment(app);
 
@@ -98,7 +98,7 @@ describe("admin development tab", () => {
     });
 
     it("narrows every block, totals included, to the picked service", async () => {
-        const app = createAdminApp({ github: true });
+        const app = createAdminApp();
         app.api("/api/github/overview", () => json(OVERVIEW));
         await openDevelopment(app);
         await screen.findByText("Shorten the cover text");
@@ -115,7 +115,7 @@ describe("admin development tab", () => {
     });
 
     it("tells loading, failed, and not configured apart, and shows services meanwhile", async () => {
-        const app = createAdminApp({ github: true });
+        const app = createAdminApp();
         const { opened, release } = gate();
         app.api("/api/github/overview", async () => {
             await opened;
@@ -149,7 +149,7 @@ describe("admin service strip", () => {
     });
 
     it("explains a failed status check", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         app.api("/api/telemetry/overview", () =>
             json(serviceStatus({ status: "error", message: "Prometheus returned HTTP 502" })),
         );
