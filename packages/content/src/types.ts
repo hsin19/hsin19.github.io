@@ -4,7 +4,6 @@ export type IconId =
     | "homelab"
     | "hop"
     | "scout"
-    | "seal"
     | "show-me-way"
     | "teams-gateway";
 
