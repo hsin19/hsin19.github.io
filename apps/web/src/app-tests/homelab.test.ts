@@ -12,13 +12,18 @@ async function pickInPortal(app: App, name: RegExp) {
 
 const arriveAt = (path: string) => waitFor(() => expect(window.location.pathname).toBe(path));
 
+/** The address changes first. Until the page is there too, its buttons are still those of the page before. */
+async function arriveAtTour() {
+    await arriveAt("/homelab");
+    await screen.findByRole("heading", { level: 1, name: /Mac mini/ });
+}
+
 describe("homelab tour", () => {
     it("opens from the project's card in the same tab, and has a name of its own until the visitor goes back", async () => {
         const app = createApp();
         await app.open("/");
         await app.user.click(await screen.findByRole("link", { name: "Read the tour" }));
-        await arriveAt("/homelab");
-        expect(await screen.findByRole("heading", { level: 1, name: /Mac mini/ })).toBeTruthy();
+        await arriveAtTour();
         expect(document.title).toBe(`Homelab · ${profile.name}`);
 
         await app.user.click(screen.getByRole("link", { name: "Other projects" }));
@@ -44,7 +49,7 @@ describe("portal", () => {
         const app = createApp();
         await app.open("/");
         await pickInPortal(app, /^Homelab Tour\b/);
-        await arriveAt("/homelab");
+        await arriveAtTour();
 
         await pickInPortal(app, /^Selected Work\b/);
         await arriveAt("/");
