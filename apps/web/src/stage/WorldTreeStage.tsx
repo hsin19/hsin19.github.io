@@ -552,8 +552,7 @@ export default function WorldTreeStage() {
                 <div
                     ref={stageRef}
                     data-stage
-                    // The haze is what the sections look like on average, for while the world is not there yet.
-                    className="pointer-events-none fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) overflow-hidden bg-[linear-gradient(to_bottom,#708a87_0%,#7d938a_32%,#6c7b73_58%,#5a6c60_100%)]"
+                    className="pointer-events-none fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) overflow-hidden bg-(image:--first-sky)"
                     aria-hidden="true"
                 >
                     {/* Act 1 sky. Outside the rigs, because it is too far away to sway with the pointer. */}

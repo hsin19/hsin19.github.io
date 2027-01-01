@@ -332,7 +332,8 @@ test.describe("home page", () => {
             await hold(page, /\/assets\/world-/);
             await page.goto("/#path", { waitUntil: "domcontentloaded" });
             await expect(page.locator(".cloud-curtain")).toBeVisible();
-            await expect(page.locator(".cloud-curtain")).toHaveCount(0);
+            await expect(page.locator(".cloud-curtain")).toHaveCount(0, { timeout: 10_000 });
+            expect(await backdrop(page), "until the world arrives").toBe("sky");
             await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "0");
 
             await page.goto("about:blank");
