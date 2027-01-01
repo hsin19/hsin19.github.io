@@ -2,7 +2,7 @@ import { projects, type Stats, site } from "@hsin19/content";
 import { ArrowRight, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
-import { useMotion } from "../../lib/use-motion.ts";
+import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { dispatchWorldJump } from "../../lib/world-jump.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
@@ -42,22 +42,7 @@ export default function WorkSection() {
             });
         }
 
-        const cards = gsap.utils.toArray<HTMLElement>(".realm-card");
-        for (const card of cards) {
-            if (card.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
-            gsap.from(card, {
-                y: 24,
-                opacity: 0,
-                duration: 0.7,
-                ease: "power3.out",
-                clearProps: "transform,opacity",
-                scrollTrigger: {
-                    trigger: card,
-                    start: "top 88%",
-                    once: true,
-                },
-            });
-        }
+        riseIntoView(gsap, gsap.utils.toArray<HTMLElement>(".realm-card"));
     });
 
     const jumpToElement = (elementId: string) => {

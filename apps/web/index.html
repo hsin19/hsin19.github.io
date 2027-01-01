@@ -10,11 +10,23 @@
         />
         <meta name="author" content="Eric Yeh" />
         <meta name="theme-color" content="#060708" />
-        <!-- Home starts out in the colours of what comes next: the cover's sky, or for links to a section the haze its world comes out of. Other pages start dark. HomePage.tsx takes over once the app runs. -->
+        <!-- Home starts out in the colours of what comes next: the cover's sky, or further down the haze its world comes out of. Other pages start dark. HomePage.tsx takes over once the app runs. -->
         <script>
             if (location.pathname === "/") {
-                document.documentElement.dataset.sky =
-                    !location.hash || location.hash === "#top" ? "" : "haze";
+                let pastCover = location.hash !== "" && location.hash !== "#top";
+                try {
+                    // After a reload the router scrolls back to where the visitor was, whatever the hash says. This is its own note of that.
+                    const places = JSON.parse(
+                        sessionStorage.getItem("tsr-scroll-restoration-v1_3"),
+                    );
+                    const place = places?.[history.state?.__TSR_key]?.window;
+                    if (place) pastCover = place.scrollY > innerHeight / 2;
+                } catch {
+                    // Without storage the router can't scroll back either.
+                }
+                const root = document.documentElement;
+                root.dataset.sky = pastCover ? "haze" : "";
+                root.toggleAttribute("data-past-cover", pastCover);
             }
         </script>
         <style>

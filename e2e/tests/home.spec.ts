@@ -369,6 +369,58 @@ test.describe("home page", () => {
         expect(await firstPaint("/no/such/page")).toBe("dark");
     });
 
+    test.describe("after a reload", () => {
+        test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+        test("the first paint has the colours of where the visitor was, whatever the address says", async ({
+            page,
+        }) => {
+            const scripts = /\/assets\/.+\.js$/;
+            /** Scrolls there, then reloads and looks at what shows before any script arrives. */
+            const firstPaintAfterReload = async (path: string, id: string) => {
+                await page.goto("about:blank");
+                await page.goto(path);
+                await expect(page.locator("html")).toHaveClass(/lenis/);
+                await page.evaluate((to) => document.getElementById(to)?.scrollIntoView(), id);
+                await expect(page.locator(`#${id}`)).toBeInViewport();
+                await page.route(scripts, (route) => route.abort());
+                await page.reload();
+                const colours = await backdrop(page);
+                await page.unroute(scripts);
+                return colours;
+            };
+            expect(await firstPaintAfterReload("/", "path")).toBe("haze");
+            expect(await firstPaintAfterReload("/#path", "top")).toBe("sky");
+        });
+
+        test("the career list is there at once, without coming in again", async ({ page }) => {
+            await page.addInitScript(() => {
+                const seen: number[] = [];
+                Object.assign(window, { seen });
+                const look = () => {
+                    for (const entry of document.querySelectorAll(".path-entry")) {
+                        const { top, bottom } = entry.getBoundingClientRect();
+                        if (top < window.innerHeight && bottom > 0)
+                            seen.push(Number(getComputedStyle(entry).opacity));
+                    }
+                    requestAnimationFrame(look);
+                };
+                requestAnimationFrame(look);
+            });
+            await page.goto("/");
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await page.evaluate(() => document.getElementById("path")?.scrollIntoView());
+            await expect(page.locator(".path-entry").first()).toBeInViewport();
+
+            await page.reload();
+            await expect(page.locator(".path-entry").first()).toBeInViewport();
+            await page.waitForTimeout(300);
+            const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+            expect(seen.length).toBeGreaterThan(0);
+            expect(Math.min(...seen)).toBe(1);
+        });
+    });
+
     test("the sky stays with the home page when the visitor moves on inside the app", async ({
         page,
     }) => {

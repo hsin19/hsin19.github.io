@@ -35,35 +35,29 @@ interface CameraFrame {
 const WORLD_OTHER = { scale: 1.38, xPercent: 0, yPercent: -10 };
 const WORLD_HORIZON = { scale: 1.02, xPercent: 0, yPercent: 0 };
 
-type Arrival = "loading" | "fading" | "instant";
-
-const REVEAL: Record<Arrival, string> = {
-    loading: "opacity-0",
-    fading: "opacity-100 transition-opacity duration-500 ease-out",
-    instant: "opacity-100",
-};
+const reveal = (arrived: boolean) =>
+    arrived ? "opacity-100 transition-opacity duration-500 ease-out" : "opacity-0";
 
 /**
- * Follows the pictures `selector` finds, from when they are `wanted` until every one is decoded, so that they can show up
- * in one go. `loadOthers` loads what else has to be there. Pictures the browser still had need no fade.
+ * Whether every picture `selector` finds is decoded, so that they can show up in one go. Starts once they are `wanted`.
+ * `loadOthers` loads what else has to be there.
  */
 function useArrival(
     stageRef: RefObject<HTMLElement | null>,
     selector: string,
     wanted: boolean,
     loadOthers?: () => Promise<unknown>,
-): Arrival {
-    const [arrival, setArrival] = useState<Arrival>("loading");
+): boolean {
+    const [arrived, setArrived] = useState(false);
 
     useEffect(() => {
         if (!wanted) return;
         const images = [...(stageRef.current?.querySelectorAll<HTMLImageElement>(selector) ?? [])];
-        const cached = images.every((image) => image.complete && image.naturalWidth > 0);
         let cancelled = false;
         // Settled, because one missing picture must not hide all the others.
         void Promise.allSettled([...images.map((image) => image.decode()), loadOthers?.()]).then(
             () => {
-                if (!cancelled) setArrival(cached ? "instant" : "fading");
+                if (!cancelled) setArrived(true);
             },
         );
         return () => {
@@ -71,7 +65,7 @@ function useArrival(
         };
     }, [stageRef, selector, wanted, loadOthers]);
 
-    return arrival;
+    return arrived;
 }
 
 /**
@@ -92,7 +86,7 @@ export default function WorldTreeStage() {
     // comes at once when the visitor leaves the cover.
     const [leftCover, setLeftCover] = useState(false);
     const cover = useArrival(stageRef, '[data-art="cover"] img', true);
-    const wantsWorld = cover !== "loading" || leftCover;
+    const wantsWorld = cover || leftCover;
     const world = useArrival(stageRef, '[data-art="world"] img', wantsWorld, loadEffectPictures);
 
     useEffect(() => {
@@ -675,7 +669,7 @@ export default function WorldTreeStage() {
                     {/* Its left and right ends meet, so two of them side by side drift on forever. */}
                     <div
                         data-art="cover"
-                        className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${REVEAL[cover]}`}
+                        className={`cloud-drift cover-clouds absolute top-1/2 left-0 [transform:translateY(-50%)] ${reveal(cover)}`}
                     >
                         <img src={skyBackdropImg} alt="" fetchPriority="high" />
                         <img src={skyBackdropImg} alt="" />
@@ -685,7 +679,7 @@ export default function WorldTreeStage() {
                 {/* Background multiplane rig: 16:9-locked single World Tree over Rack-Focus continent */}
                 <div
                     data-art="world"
-                    className={`parallax-back absolute -inset-4 ${REVEAL[world]}`}
+                    className={`parallax-back absolute -inset-4 ${reveal(world)}`}
                 >
                     <div className="world-frame absolute inset-0 flex items-center justify-center overflow-hidden">
                         <div className="world-camera relative opacity-0">
@@ -735,7 +729,7 @@ export default function WorldTreeStage() {
 
                 {/* Foreground multiplane rig: domed Act 1 canopy crown & 2-layer dive clouds */}
                 <div className="parallax-front absolute -inset-6">
-                    <div data-art="cover" className={`absolute inset-0 ${REVEAL[cover]}`}>
+                    <div data-art="cover" className={`absolute inset-0 ${reveal(cover)}`}>
                         <img
                             src={canopyCutoutImg}
                             alt=""
@@ -748,7 +742,7 @@ export default function WorldTreeStage() {
                         </div>
                         <div className="cloud-mist-dive pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_95%_75%_at_50%_50%,rgba(248,252,255,0.96)_15%,rgba(224,240,255,0.78)_62%,rgba(205,228,248,0.45)_100%)] opacity-0" />
                     </div>
-                    <div data-art="world" className={`absolute inset-0 ${REVEAL[world]}`}>
+                    <div data-art="world" className={`absolute inset-0 ${reveal(world)}`}>
                         <img
                             src={wantsWorld ? cloudsBankImg : undefined}
                             alt=""
