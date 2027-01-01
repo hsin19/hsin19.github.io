@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import type { CloudflareKvBinding } from "../apps/worker/src/adapters/cloudflare-kv.ts";
 import { type CacheLike, createApp } from "../apps/worker/src/app.ts";
 import { clearJwksCache } from "../apps/worker/src/auth.ts";
 import {
@@ -9,10 +8,8 @@ import {
     type MetricsResponse,
     type SessionResponse,
     type TelemetryOverviewResponse,
-    type WorkspaceResponse,
 } from "../apps/worker/src/contracts.ts";
 import type { WorkerEnv } from "../apps/worker/src/env.ts";
-import { createMemoryWorkspaceStore } from "../apps/worker/src/workspace.ts";
 
 const TEAM_DOMAIN = "example-team.cloudflareaccess.com";
 const ACCESS_AUD = "test-aud-tag-123";
@@ -68,20 +65,6 @@ async function createSigningFixture() {
     }
 
     return { publicJwk, signJwt };
-}
-
-function createFakeCloudflareKv(): CloudflareKvBinding {
-    const store = new Map<string, string>();
-    return {
-        get<T = unknown>(key: string, _type: "json"): Promise<T | null> {
-            const raw = store.get(key);
-            return Promise.resolve(raw === undefined ? null : (JSON.parse(raw) as T));
-        },
-        put(key: string, value: string): Promise<void> {
-            store.set(key, value);
-            return Promise.resolve();
-        },
-    };
 }
 
 function createMemoryCache(options?: {
@@ -236,7 +219,7 @@ describe("worker admin API", () => {
         const session = (await okRes.json()) as SessionResponse;
         expect(session.email).toBe("owner@example.com");
         expect(session.authMode).toBe("cloudflare-access");
-        expect(session.integrations).toEqual({ github: true, grafana: false, workspace: false });
+        expect(session.integrations).toEqual({ github: true, grafana: false });
 
         const wrongAudToken = await signJwt({
             iss: `https://${TEAM_DOMAIN}`,
@@ -286,7 +269,7 @@ describe("worker admin API", () => {
         expect(tamperedRes.status).toBe(401);
     });
 
-    it("filters GitHub repositories to 6 months, uses totalCount, handles missing branches, and caches via public s-maxage", async () => {
+    it("filters GitHub repositories to 6 months, uses totalCount, and caches via public s-maxage", async () => {
         let graphqlCalls = 0;
         const fakeFetch = fetchAnswering((url) => {
             if (url === "https://api.github.com/graphql") {
@@ -355,7 +338,6 @@ describe("worker admin API", () => {
                                                     title: "Investigate OCR edge case",
                                                     url: "https://github.com/hsin19/finchie/issues/12",
                                                     updatedAt: "2026-12-11T09:00:00Z",
-                                                    comments: { totalCount: 2 },
                                                     labels: { nodes: [{ name: "bug" }] },
                                                 },
                                             ],
@@ -374,23 +356,6 @@ describe("worker admin API", () => {
                             },
                         },
                     },
-                });
-            }
-
-            if (url.startsWith("https://api.github.com/repos/hsin19/finchie/actions/runs")) {
-                return Response.json({
-                    workflow_runs: [
-                        {
-                            id: 9001,
-                            name: "CI",
-                            display_title: "fix: parser edge case",
-                            head_branch: null,
-                            event: "push",
-                            html_url: "https://github.com/hsin19/finchie/actions/runs/9001",
-                            updated_at: "2026-12-13T09:00:00Z",
-                            conclusion: "failure",
-                        },
-                    ],
                 });
             }
 
@@ -417,7 +382,6 @@ describe("worker admin API", () => {
         expect(body.totalOpenPrs).toBe(30);
         expect(body.totalOpenIssues).toBe(28);
         expect(body.pullRequests.find((p) => p.id === "pr-bot")?.isDependabot).toBe(true);
-        expect(body.failedRuns[0]?.branch).toBe("—");
         expect(graphqlCalls).toBe(1);
 
         // Allow microtask queue for background cache.put to settle.
@@ -504,20 +468,17 @@ describe("worker admin API", () => {
 
         const body = (await res.json()) as TelemetryOverviewResponse;
         expect(body.status).toBe("ok");
-        expect(body.services.find((s) => s.id === "finchie")?.state).toBe("degraded");
-        expect(body.services.find((s) => s.id === "teams-gateway")?.state).toBe("down");
-        expect(body.services.find((s) => s.id === "homelab")?.state).toBe("online");
-        expect(
-            body.services.find((s) => s.id === "scout")?.state,
-            "scout stopped pushing metrics",
-        ).toBe("no-data");
+        expect(body.states.finchie).toBe("degraded");
+        expect(body.states["teams-gateway"]).toBe("down");
+        expect(body.states.homelab).toBe("online");
+        expect(body.states.scout, "scout stopped pushing metrics").toBe("no-data");
 
         returnNoSamples = true;
         const silentRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
         const silent = (await silentRes.json()) as TelemetryOverviewResponse;
         expect(silent.status).toBe("ok");
         expect(
-            silent.services.find((s) => s.id === "finchie")?.state,
+            silent.states.finchie,
             "a probed service without samples must not look healthy",
         ).toBe("no-data");
 
@@ -699,14 +660,15 @@ describe("worker admin API", () => {
             );
             const body = (await res.json()) as TelemetryOverviewResponse;
             expect(body.status).toBe("unconfigured");
-            return body.services.find((s) => s.id === id)?.state;
+            return body.states[id];
         };
 
         expect(await stateOf("hop")).toBe("online");
         expect(await stateOf("show-me-way")).toBe("online");
-        expect(await stateOf("finchie"), "probed services are not requested directly").toBe(
-            "standby",
-        );
+        expect(
+            await stateOf("finchie"),
+            "probed services are not requested directly",
+        ).toBeUndefined();
         expect(requested.every((url) => /^https:\/\/(hop|trip)\.hsin19\.com\//.test(url))).toBe(
             true,
         );
@@ -777,7 +739,7 @@ describe("worker admin API", () => {
         }
     });
 
-    it("throttles unknown-kid JWKS refreshes, rejects javascript: links, and returns JSON 429 on KV rate limits", async () => {
+    it("throttles unknown-kid JWKS refreshes", async () => {
         const { publicJwk, signJwt } = await createSigningFixture();
         let nowMs = FIXED_NOW_MS;
         let jwksFetches = 0;
@@ -836,55 +798,15 @@ describe("worker admin API", () => {
             ).status,
         ).toBe(401);
         expect(jwksFetches).toBe(2);
-
-        // Reject unsafe javascript: bookmark links with 400.
-        const rateLimitedKv: CloudflareKvBinding = {
-            get: () => Promise.resolve(null),
-            put: () => Promise.reject(new Error("KV PUT failed: 429 Too Many Requests")),
-        };
-        const devEnv: WorkerEnv = { DEV_AUTH_BYPASS: "true", ADMIN_KV: rateLimitedKv };
-
-        const xssRes = await app.request(
-            "http://localhost/api/workspace/links",
-            {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify([
-                    {
-                        id: "bad",
-                        label: "XSS",
-                        href: "javascript:alert(1)",
-                        createdAt: "2026-12-13T00:00:00Z",
-                    },
-                ]),
-            },
-            devEnv,
-        );
-        expect(xssRes.status).toBe(400);
-
-        // KV rate-limit errors become JSON HTTP 429 instead of plain-text 500.
-        const rateRes = await app.request(
-            "http://localhost/api/workspace/note",
-            {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content: "hi", updatedAt: "2026-12-13T00:00:00Z" }),
-            },
-            devEnv,
-        );
-        expect(rateRes.status).toBe(429);
-        expect(rateRes.headers.get("content-type")).toContain("application/json");
     });
 
-    it("degrades gracefully when secrets are unset and persists workspace items via WorkspaceStore and Cloudflare KV adapter", async () => {
-        const kv = createFakeCloudflareKv();
+    it("degrades gracefully when secrets are unset", async () => {
         const app = createApp({
             fetchImpl: fetchAnswering(() => new Response("ok")),
             nowMs: () => FIXED_NOW_MS,
         });
         const env: WorkerEnv = {
             DEV_AUTH_BYPASS: "true",
-            ADMIN_KV: kv,
         };
 
         const ghRes = await app.request("http://localhost/api/github/overview", {}, env);
@@ -893,61 +815,6 @@ describe("worker admin API", () => {
         const telRes = await app.request("http://localhost/api/telemetry/overview", {}, env);
         const tel = (await telRes.json()) as TelemetryOverviewResponse;
         expect(tel.status).toBe("unconfigured");
-        expect(tel.services.length).toBeGreaterThan(0);
-
-        const putLinks = await app.request(
-            "http://localhost/api/workspace/links",
-            {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify([
-                    {
-                        id: "l1",
-                        label: "Grafana",
-                        href: "https://grafana.com",
-                        createdAt: "2026-12-13T00:00:00Z",
-                    },
-                ]),
-            },
-            env,
-        );
-        expect(putLinks.status).toBe(200);
-
-        const putNote = await app.request(
-            "http://localhost/api/workspace/note",
-            {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    content: "Check alert rules",
-                    updatedAt: "2026-12-13T00:00:00Z",
-                }),
-            },
-            env,
-        );
-        expect(putNote.status).toBe(200);
-
-        const wsRes = await app.request("http://localhost/api/workspace", {}, env);
-        const ws = (await wsRes.json()) as WorkspaceResponse;
-        expect(ws.storage).toBe("remote");
-        expect(ws.quickLinks).toHaveLength(1);
-        expect(ws.note.content).toBe("Check alert rules");
-
-        // Swapping in a non-Cloudflare WorkspaceStore works without touching ADMIN_KV.
-        const memoryApp = createApp({
-            nowMs: () => FIXED_NOW_MS,
-            workspaceStore: createMemoryWorkspaceStore({
-                note: { content: "In-memory note", updatedAt: "2026-12-13T00:00:00Z" },
-            }),
-        });
-        const memWsRes = await memoryApp.request(
-            "http://localhost/api/workspace",
-            {},
-            { DEV_AUTH_BYPASS: "true" },
-        );
-        const memWs = (await memWsRes.json()) as WorkspaceResponse;
-        expect(memWs.storage).toBe("remote");
-        expect(memWs.note.content).toBe("In-memory note");
     });
 
     it("queries Loki logs by service and level with escaped LogQL, merges streams newest-first, and counts levels without the level filter", async () => {

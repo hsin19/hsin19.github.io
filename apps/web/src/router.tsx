@@ -1,7 +1,7 @@
 import { site } from "@hsin19/content";
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { PortalContext } from "./components/portal-context.tsx";
+import { OpenPortalProvider } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
 import HomePage from "./pages/HomePage.tsx";
 
@@ -40,16 +40,10 @@ function RootLayout() {
     }, []);
 
     return (
-        <PortalContext.Provider
-            value={{
-                isOpen,
-                openPortal: () => setIsOpen(true),
-                closePortal: () => setIsOpen(false),
-            }}
-        >
+        <OpenPortalProvider value={() => setIsOpen(true)}>
             <Outlet />
             <Portal open={isOpen} onClose={() => setIsOpen(false)} />
-        </PortalContext.Provider>
+        </OpenPortalProvider>
     );
 }
 

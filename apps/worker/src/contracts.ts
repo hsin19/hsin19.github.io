@@ -1,18 +1,14 @@
-import type { ServiceScope } from "@hsin19/content";
-
 export type AuthMode = "cloudflare-access" | "dev-bypass";
 
 export interface IntegrationStatus {
     github: boolean;
     grafana: boolean;
-    workspace: boolean;
 }
 
 export interface SessionResponse {
     email: string;
     authMode: AuthMode;
     integrations: IntegrationStatus;
-    checkedAt: string;
 }
 
 export type CheckState = "success" | "failure" | "pending" | "neutral";
@@ -46,60 +42,27 @@ export interface GitHubIssue {
     title: string;
     url: string;
     labels: string[];
-    comments: number;
-    updatedAt: string;
-}
-
-export interface GitHubFailedRun {
-    id: number;
-    repo: string;
-    workflowName: string;
-    branch: string;
-    event: string;
-    title: string;
-    url: string;
     updatedAt: string;
 }
 
 export interface GitHubOverviewResponse {
     status: "ok" | "unconfigured" | "error";
-    owner: string;
     windowDays: number;
-    fetchedAt: string;
     message?: string;
-    ciScanWarning?: string;
     activeRepos: GitHubActiveRepo[];
     totalOpenPrs: number;
     totalOpenIssues: number;
     pullRequests: GitHubPullRequest[];
     issues: GitHubIssue[];
-    failedRuns: GitHubFailedRun[];
 }
 
-export type TelemetryServiceState =
-    | "online"
-    | "degraded"
-    | "down"
-    | "no-data"
-    | "standby"
-    | "ready";
-
-export interface TelemetryServiceSummary {
-    id: string;
-    name: string;
-    note: string;
-    href?: string;
-    scope: ServiceScope;
-    state: TelemetryServiceState;
-    label: string;
-    uptime24h?: number;
-}
+export type ServiceState = "online" | "degraded" | "down" | "no-data";
 
 export interface TelemetryOverviewResponse {
     status: "ok" | "unconfigured" | "error";
-    fetchedAt: string;
     message?: string;
-    services: TelemetryServiceSummary[];
+    /** By id in services.json. Services that nothing checks are left out. */
+    states: Partial<Record<string, ServiceState>>;
 }
 
 export type MetricUnit = "percent" | "hours-ago" | "usd" | "count";
@@ -127,58 +90,8 @@ export interface MetricCard {
 
 export interface MetricsResponse {
     status: "ok" | "unconfigured" | "error";
-    fetchedAt: string;
     message?: string;
     cards: MetricCard[];
-}
-
-export interface QuickLink {
-    id: string;
-    label: string;
-    href: string;
-    group?: string;
-    createdAt: string;
-}
-
-export interface ScratchpadNote {
-    content: string;
-    updatedAt: string;
-}
-
-function isSafeHttpUrl(raw: string): boolean {
-    try {
-        const parsed = new URL(raw);
-        return parsed.protocol === "http:" || parsed.protocol === "https:";
-    } catch {
-        return false;
-    }
-}
-
-export function isQuickLink(value: unknown): value is QuickLink {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const item = value as Record<string, unknown>;
-    return (
-        typeof item.id === "string" &&
-        item.id.length > 0 &&
-        typeof item.label === "string" &&
-        item.label.length > 0 &&
-        typeof item.href === "string" &&
-        isSafeHttpUrl(item.href) &&
-        typeof item.createdAt === "string" &&
-        (item.group === undefined || typeof item.group === "string")
-    );
-}
-
-export function isScratchpadNote(value: unknown): value is ScratchpadNote {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const item = value as Record<string, unknown>;
-    return typeof item.content === "string" && typeof item.updatedAt === "string";
-}
-
-export interface WorkspaceResponse {
-    storage: "remote" | "unconfigured";
-    quickLinks: QuickLink[];
-    note: ScratchpadNote;
 }
 
 export const LOG_LEVELS = [
@@ -227,7 +140,6 @@ export interface LogLevelCount {
 
 export interface LogsResponse {
     status: "ok" | "unconfigured" | "error";
-    fetchedAt: string;
     /** Why the status is not `ok`; on `ok`, which optional part (service list, level counts) could not be fetched. */
     message?: string;
     range: LogRange;

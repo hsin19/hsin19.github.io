@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createAdminApp } from "./admin.ts";
 import { createApp, json } from "./harness.tsx";
@@ -85,6 +86,15 @@ describe("portal", () => {
         expect(await screen.findByRole("dialog")).toBeTruthy();
         await app.user.keyboard("{Escape}");
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("takes what is typed right after the shortcut", async () => {
+        const app = createApp();
+        await app.open("/");
+        await screen.findByRole("heading", { level: 1 });
+        // Without a pause between the keys, so that a portal that takes its focus a frame later misses the first ones.
+        await userEvent.setup({ delay: null }).keyboard("{Control>}k{/Control}finchie");
+        expect((await screen.findByRole<HTMLInputElement>("textbox")).value).toBe("finchie");
     });
 
     it("finds public projects and pages, and leads to the admin page", async () => {

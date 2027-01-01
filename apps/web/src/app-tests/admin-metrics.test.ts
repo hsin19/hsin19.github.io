@@ -1,7 +1,7 @@
+import type { MetricCard } from "@hsin19/worker/contracts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import type { MetricCard } from "../contracts/admin.ts";
-import { createAdminApp, FETCHED_AT, metrics } from "./admin.ts";
+import { createAdminApp, TODAY, metrics } from "./admin.ts";
 import { json } from "./harness.tsx";
 
 const card = (overrides: Partial<MetricCard>): MetricCard => ({
@@ -26,7 +26,7 @@ const COST = card({
         window: "7d",
         points: [
             { at: "2026-12-12T12:00:00.000Z", value: 2.4 },
-            { at: FETCHED_AT, value: 0.82 },
+            { at: TODAY, value: 0.82 },
         ],
     },
 });
@@ -88,7 +88,7 @@ describe("admin metrics tab", () => {
         await waitFor(() => expect(caption()).toContain(today));
     });
 
-    it("narrows to the picked service, which is offered only where it applies", async () => {
+    it("narrows to the picked service, and stays on it from tab to tab", async () => {
         const app = createAdminApp({ grafana: true });
         const jobs = card({ id: "jobs", serviceId: "finchie", label: "Jobs", unit: "count" });
         app.api("/api/telemetry/metrics", () => json(metrics({ cards: [card({}), jobs] })));
@@ -99,9 +99,7 @@ describe("admin metrics tab", () => {
 
         await pick(/^Finchie/);
         expect(panel().getAllByRole("listitem")).toEqual([tile("Jobs")]);
-        await app.user.click(screen.getByRole("tab", { name: "Workspace" }));
-        expect(strip.queryAllByRole("button")).toHaveLength(0);
-
+        await app.user.click(screen.getByRole("tab", { name: "Logs" }));
         await app.user.click(screen.getByRole("tab", { name: "Metrics" }));
         await waitFor(() => expect(panel().getAllByRole("listitem")).toEqual([tile("Jobs")]));
         await pick(/^Hop/);

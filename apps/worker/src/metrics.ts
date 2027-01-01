@@ -292,10 +292,9 @@ export async function fetchMetrics(
     const fetchImpl = options?.fetchImpl ?? fetch;
     // Whole seconds, so the last range step lands exactly on `now` and comes back with the same timestamp.
     const nowSeconds = Math.floor((options?.nowMs ?? Date.now()) / 1000);
-    const fetchedAt = new Date(nowSeconds * 1000).toISOString();
 
     if (!isGrafanaConfigured(env)) {
-        return { status: "unconfigured", fetchedAt, message: PROM_UNCONFIGURED_MESSAGE, cards: [] };
+        return { status: "unconfigured", message: PROM_UNCONFIGURED_MESSAGE, cards: [] };
     }
 
     const names = Object.keys(QUERIES) as QueryName[];
@@ -320,7 +319,7 @@ export async function fetchMetrics(
         result.status === "rejected" ? [describePromFailure(result.reason)] : [],
     );
     if (failures.length === settled.length) {
-        return { status: "error", fetchedAt, message: failures[0], cards: [] };
+        return { status: "error", message: failures[0], cards: [] };
     }
 
     const results = Object.fromEntries(
@@ -332,7 +331,6 @@ export async function fetchMetrics(
 
     return {
         status: "ok",
-        fetchedAt,
         ...(failures.length > 0
             ? { message: `${failures.length} of ${settled.length} queries failed: ${failures[0]}` }
             : {}),

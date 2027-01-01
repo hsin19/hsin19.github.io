@@ -1,6 +1,6 @@
+import type { LogEntry, LogsResponse } from "@hsin19/worker/contracts";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { LogEntry, LogsResponse } from "../contracts/admin.ts";
 import { createAdminApp, gate, logs } from "./admin.ts";
 import { type App, json } from "./harness.tsx";
 

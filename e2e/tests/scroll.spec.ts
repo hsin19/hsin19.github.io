@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Needs a real browser: layout and scrolling. The rules, such as how far to push and where to stop, are covered in
-// apps/web/src/app-tests/page-scroll.test.ts. Scrolling only differs from the browser's own for visitors who accept motion.
+// Needs a real browser: layout and scrolling. Scrolling only differs from the browser's own for visitors who accept motion.
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
 const NOTCH_PX = 100;
@@ -15,12 +14,26 @@ async function openHome(page: Page) {
     await page.mouse.move(width / 2, height / 2);
 }
 
-/** One wheel notch at a time with a pause between, the way a careful visitor scrolls. */
-async function scrollSlowly(page: Page, notches: number, direction: 1 | -1 = 1) {
-    for (let i = 0; i < notches; i += 1) {
-        await page.mouse.wheel(0, NOTCH_PX * direction);
-        await page.waitForTimeout(300);
-    }
+/**
+ * Swipes over a trackpad: steps that grow, and then the ever smaller ones that it goes on sending for a second or so.
+ * Like a browser, it hands over all the steps since the last frame as one event with the time of the newest.
+ */
+async function swipe(page: Page, direction: 1 | -1 = 1) {
+    await page.evaluate(async (sign) => {
+        const steps = [1, 4, 10, 20, 34, 50, 64, 73, 76, 73];
+        for (let step = 68; step > 1; step *= 0.95) steps.push(step);
+        const start = performance.now();
+        for (let sent = 0; sent < steps.length;) {
+            await new Promise(requestAnimationFrame);
+            const due = steps.slice(sent, Math.floor((performance.now() - start) / 16) + 1);
+            if (due.length === 0) continue;
+            sent += due.length;
+            const deltaY = sign * due.reduce((sum, step) => sum + step, 0);
+            const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+            Object.defineProperty(event, "timeStamp", { value: start + sent * 16 });
+            document.elementFromPoint(innerWidth / 2, innerHeight / 2)!.dispatchEvent(event);
+        }
+    }, direction);
 }
 
 /** The page has come to rest with this section's top edge at the top of the screen. */
@@ -74,17 +87,34 @@ async function dragFinger(page: Page, distance: number) {
     await session.detach();
 }
 
-test.describe("scrolling the home page with a wheel", () => {
-    test("slow wheel notches open the cover and then turn one page each", async ({ page }) => {
+test.describe("scrolling the home page on a desktop", () => {
+    test("one push turns one page, through the clouds and back", async ({ page }) => {
         await openHome(page);
-        await scrollSlowly(page, 5);
+        await page.mouse.wheel(0, NOTCH_PX);
+        await expectParkedOn(page, "path");
+        await page.mouse.wheel(0, -NOTCH_PX);
+        await expectParkedOn(page, "top");
+        await page.keyboard.press("Space");
+        await expectParkedOn(page, "path");
+    });
+
+    test("what a trackpad sends after a swipe neither turns a second page nor skips the end of a tall one", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await swipe(page);
         await expectParkedOn(page, "path");
 
-        await goTo(page, "work-intro");
-        await page.mouse.wheel(0, NOTCH_PX);
-        await expectParkedOn(page, "realm-show-me-way");
-        await page.mouse.wheel(0, -NOTCH_PX);
+        await swipe(page);
+        await page.waitForTimeout(500);
+        const { y, height } = (await page.locator("#path").boundingBox())!;
+        expect(Math.abs(y + height - page.viewportSize()!.height)).toBeLessThan(3);
+
+        await swipe(page);
         await expectParkedOn(page, "work-intro");
+        await swipe(page, -1);
+        await page.waitForTimeout(500);
+        expect((await page.locator("#path").boundingBox())!.y).toBeLessThan(-100);
     });
 });
 
@@ -131,7 +161,7 @@ test.describe("scrolling the home page on a small phone", () => {
         page,
     }) => {
         await openHome(page);
-        await dragFinger(page, 90);
+        await dragFinger(page, 25);
         await expectParkedOn(page, "top");
         await dragFinger(page, 320);
         await expectParkedOn(page, "path");

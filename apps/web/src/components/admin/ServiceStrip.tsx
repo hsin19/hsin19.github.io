@@ -1,76 +1,38 @@
 import { services } from "@hsin19/content";
-import type {
-    ServiceHealth,
-    TelemetryOverviewResponse,
-    TelemetryServiceState,
-} from "../../contracts/admin.ts";
+import type { ServiceState, TelemetryOverviewResponse } from "@hsin19/worker/contracts";
 import { ICONS } from "../../lib/icons.ts";
 
 interface ServiceStripProps {
     telemetry: TelemetryOverviewResponse | null;
-    localHealth: Record<string, ServiceHealth>;
     /** Why live status is missing; without it a failed check would look like services that are simply not probed. */
     error: string | null;
     selectedId: string | null;
-    /** `null` where nothing below can be filtered by service; tiles then only show status. */
-    onSelect: ((id: string | null) => void) | null;
+    onSelect: (id: string | null) => void;
 }
 
-// Only measured states get a color; anything else is a static scope label, not a health claim.
-const STATE_DOT: Partial<Record<TelemetryServiceState | ServiceHealth["state"], string>> = {
-    online: "bg-signal",
-    degraded: "bg-amber-400",
-    "no-data": "bg-amber-400",
-    down: "bg-seal",
-    unreachable: "bg-seal",
+const STATE: Record<ServiceState, { dot: string; label: string }> = {
+    online: { dot: "bg-signal", label: "ONLINE" },
+    degraded: { dot: "bg-amber-400", label: "DEGRADED" },
+    "no-data": { dot: "bg-amber-400", label: "NO DATA" },
+    down: { dot: "bg-seal", label: "DOWN" },
 };
 
 export default function ServiceStrip({
     telemetry,
-    localHealth,
     error,
     selectedId,
     onSelect,
 }: ServiceStripProps) {
-    const telemetryById = new Map((telemetry?.services ?? []).map((item) => [item.id, item]));
-
     return (
         <section aria-label="Services">
             <ul className="flex snap-x gap-3 overflow-x-auto">
                 {services.map((service) => {
-                    const remote = telemetryById.get(service.id);
-                    const fallback = localHealth[service.id];
-                    const state = remote?.state ?? fallback?.state ?? "ready";
-                    const label = remote?.label ?? fallback?.label ?? service.scope;
-                    const selected = onSelect !== null && selectedId === service.id;
-                    const tileClass = "relative flex items-center gap-3 border p-3 sm:pr-8";
-
-                    const content = (
-                        <>
-                            {service.icon ? (
-                                <img
-                                    src={ICONS[service.icon]}
-                                    alt=""
-                                    className="h-12 w-12 object-contain"
-                                />
-                            ) : (
-                                <span
-                                    className="flex h-12 w-12 items-center justify-center font-mono text-base text-ink"
-                                    aria-hidden="true"
-                                >
-                                    {service.name.slice(0, 2).toUpperCase()}
-                                </span>
-                            )}
-                            <span className="text-sm font-medium whitespace-nowrap text-ink max-sm:sr-only">
-                                {service.name}
-                            </span>
-                            <span className="sr-only">{label}</span>
-                            <span
-                                className={`absolute top-2 right-2 h-2 w-2 rounded-full ${STATE_DOT[state] ?? "bg-white/25"}`}
-                                aria-hidden="true"
-                            />
-                        </>
-                    );
+                    const state = telemetry?.states[service.id];
+                    // Where a service runs is not a health claim, so that gets no color.
+                    const { dot, label } = state
+                        ? STATE[state]
+                        : { dot: "bg-white/25", label: service.scope.toUpperCase() };
+                    const selected = selectedId === service.id;
 
                     return (
                         <li
@@ -78,20 +40,35 @@ export default function ServiceStrip({
                             title={`${service.name} · ${label}`}
                             className="shrink-0 snap-start"
                         >
-                            {onSelect ? (
-                                <button
-                                    type="button"
-                                    aria-pressed={selected}
-                                    onClick={() => onSelect(selected ? null : service.id)}
-                                    className={`${tileClass} -outline-offset-2 transition-colors ${selected ? "border-signal bg-signal/10" : "border-white/[0.09] bg-surface hover:border-white/25"}`}
-                                >
-                                    {content}
-                                </button>
-                            ) : (
-                                <div className={`${tileClass} border-white/[0.09] bg-surface`}>
-                                    {content}
-                                </div>
-                            )}
+                            <button
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => onSelect(selected ? null : service.id)}
+                                className={`relative flex items-center gap-3 border p-3 -outline-offset-2 transition-colors sm:pr-8 ${selected ? "border-signal bg-signal/10" : "border-white/[0.09] bg-surface hover:border-white/25"}`}
+                            >
+                                {service.icon ? (
+                                    <img
+                                        src={ICONS[service.icon]}
+                                        alt=""
+                                        className="h-12 w-12 object-contain"
+                                    />
+                                ) : (
+                                    <span
+                                        className="flex h-12 w-12 items-center justify-center font-mono text-base text-ink"
+                                        aria-hidden="true"
+                                    >
+                                        {service.name.slice(0, 2).toUpperCase()}
+                                    </span>
+                                )}
+                                <span className="text-sm font-medium whitespace-nowrap text-ink max-sm:sr-only">
+                                    {service.name}
+                                </span>
+                                <span className="sr-only">{label}</span>
+                                <span
+                                    className={`absolute top-2 right-2 h-2 w-2 rounded-full ${dot}`}
+                                    aria-hidden="true"
+                                />
+                            </button>
                         </li>
                     );
                 })}

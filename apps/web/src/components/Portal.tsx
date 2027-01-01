@@ -11,10 +11,10 @@ import {
     Terminal,
     X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { getClipboard } from "../lib/browser-apis.ts";
 import { ICONS } from "../lib/icons.ts";
-import { scrollBehavior } from "../lib/scroll-behavior.ts";
+import { goTo } from "../lib/page-turns.ts";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons.tsx";
 
 interface PortalProps {
@@ -48,7 +48,6 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
     const [copied, setCopied] = useState(false);
-    const inputRef = useRef<HTMLInputElement>(null);
 
     const onAdminPage = /^\/(admin|demo)(\/|$)/.test(location.pathname);
 
@@ -57,13 +56,11 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
         onClose();
         if (onAdminPage) {
             void navigate({ to: "/" }).then(() => {
-                window.setTimeout(() => {
-                    document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
-                }, 80);
+                window.setTimeout(() => goTo(id), 80);
             });
             return;
         }
-        document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
+        goTo(id);
     };
 
     const items: CommandItem[] = [
@@ -93,8 +90,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             group: "Navigation",
             label: onAdminPage ? "Home" : "Admin",
             detail: onAdminPage ? "/" : "/admin — Sign in via Cloudflare Access",
-            keywords:
-                "admin dashboard control room desk console login signin workspace home public",
+            keywords: "admin dashboard control room desk console login signin home public",
             badge: onAdminPage ? "PUBLIC" : "ACCESS",
             kind: "route",
             run: () => {
@@ -206,10 +202,8 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     useEffect(() => {
         const prevOverflow = document.documentElement.style.overflow;
         document.documentElement.style.overflow = "hidden";
-        const frame = requestAnimationFrame(() => inputRef.current?.focus());
         return () => {
             document.documentElement.style.overflow = prevOverflow;
-            cancelAnimationFrame(frame);
         };
     }, []);
 
@@ -243,7 +237,6 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
     return (
         <div className="past-bars relative z-50">
             <div
-                data-lenis-prevent
                 className="fixed inset-x-0 -top-(--bleed-top) -bottom-(--bleed-bottom) flex items-start justify-center overscroll-contain bg-black/72 px-4 pt-[calc(12svh+var(--bleed-top))] backdrop-blur-md"
                 role="dialog"
                 aria-modal="true"
@@ -257,7 +250,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
                     <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
                         <Search className="h-4 w-4 shrink-0 text-ink-3" />
                         <input
-                            ref={inputRef}
+                            autoFocus
                             type="text"
                             value={query}
                             onChange={(event) => {

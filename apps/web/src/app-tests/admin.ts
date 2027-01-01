@@ -4,27 +4,24 @@ import type {
     MetricsResponse,
     SessionResponse,
     TelemetryOverviewResponse,
-} from "../contracts/admin.ts";
+} from "@hsin19/worker/contracts";
 import { type App, createApp, json } from "./harness.tsx";
 
 // Typed against the Worker contract, so a contract change breaks these at typecheck instead of drifting.
 
-export const FETCHED_AT = "2026-12-13T12:00:00.000Z";
+export const TODAY = "2026-12-13T12:00:00.000Z";
 
 export function githubOverview(
     overrides: Partial<GitHubOverviewResponse> = {},
 ): GitHubOverviewResponse {
     return {
         status: "unconfigured",
-        owner: "hsin19",
         windowDays: 180,
-        fetchedAt: FETCHED_AT,
         activeRepos: [],
         totalOpenPrs: 0,
         totalOpenIssues: 0,
         pullRequests: [],
         issues: [],
-        failedRuns: [],
         ...overrides,
     };
 }
@@ -32,17 +29,16 @@ export function githubOverview(
 export function serviceStatus(
     overrides: Partial<TelemetryOverviewResponse> = {},
 ): TelemetryOverviewResponse {
-    return { status: "unconfigured", fetchedAt: FETCHED_AT, services: [], ...overrides };
+    return { status: "unconfigured", states: {}, ...overrides };
 }
 
 export function metrics(overrides: Partial<MetricsResponse> = {}): MetricsResponse {
-    return { status: "ok", fetchedAt: FETCHED_AT, cards: [], ...overrides };
+    return { status: "ok", cards: [], ...overrides };
 }
 
 export function logs(overrides: Partial<LogsResponse> = {}): LogsResponse {
     return {
         status: "ok",
-        fetchedAt: FETCHED_AT,
         range: "1h",
         limit: 200,
         services: [],
@@ -53,15 +49,6 @@ export function logs(overrides: Partial<LogsResponse> = {}): LogsResponse {
     };
 }
 
-export const FINCHIE_ONLINE: TelemetryOverviewResponse["services"][number] = {
-    id: "finchie",
-    name: "Finchie",
-    note: "",
-    scope: "homelab",
-    state: "online",
-    label: "ONLINE",
-};
-
 /** The app for a signed-in owner whose integrations answer, but have nothing configured behind them. */
 export function createAdminApp(integrations: Partial<SessionResponse["integrations"]> = {}): App {
     const app = createApp();
@@ -69,8 +56,7 @@ export function createAdminApp(integrations: Partial<SessionResponse["integratio
         json({
             email: "owner@example.com",
             authMode: "cloudflare-access",
-            integrations: { github: false, grafana: false, workspace: false, ...integrations },
-            checkedAt: FETCHED_AT,
+            integrations: { github: false, grafana: false, ...integrations },
         } satisfies SessionResponse),
     );
     app.api("/api/github/overview", () => json(githubOverview()));

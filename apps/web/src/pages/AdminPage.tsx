@@ -1,9 +1,13 @@
 import { profile, services } from "@hsin19/content";
+import type {
+    GitHubOverviewResponse,
+    SessionResponse,
+    TelemetryOverviewResponse,
+} from "@hsin19/worker/contracts";
 import { Link } from "@tanstack/react-router";
 import {
     Activity,
     ArrowLeft,
-    Bookmark,
     Command,
     GitPullRequest,
     Lock,
@@ -11,60 +15,32 @@ import {
     ScrollText,
     ShieldCheck,
 } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DevelopmentPanel from "../components/admin/DevelopmentPanel.tsx";
 import LogsPanel from "../components/admin/LogsPanel.tsx";
 import MetricsPanel from "../components/admin/MetricsPanel.tsx";
 import ServiceStrip from "../components/admin/ServiceStrip.tsx";
-import WorkspacePanel, { type NoteSaveStatus } from "../components/admin/WorkspacePanel.tsx";
 import LiveClock from "../components/LiveClock.tsx";
-import { usePortal } from "../components/portal-context.tsx";
+import { useOpenPortal } from "../components/portal-context.tsx";
 import SealMark from "../components/SealMark.tsx";
-import type {
-    GitHubOverviewResponse,
-    QuickLink,
-    ScratchpadNote,
-    ServiceHealth,
-    SessionResponse,
-    TelemetryOverviewResponse,
-} from "../contracts/admin.ts";
 import { type AdminApi, adminApi } from "../services/admin-api.ts";
-import { type AdminStore, adminStore } from "../services/admin-store.ts";
-import { healthProbe } from "../services/health-probe.ts";
 
 const TABS = [
-    { id: "metrics", label: "Metrics", icon: Activity, byService: true },
-    { id: "development", label: "Development", icon: GitPullRequest, byService: true },
-    { id: "logs", label: "Logs", icon: ScrollText, byService: true },
-    { id: "workspace", label: "Workspace", icon: Bookmark, byService: false },
+    { id: "metrics", label: "Metrics", icon: Activity },
+    { id: "development", label: "Development", icon: GitPullRequest },
+    { id: "logs", label: "Logs", icon: ScrollText },
 ] as const;
 
 type AdminTab = (typeof TABS)[number]["id"];
 type AuthState = "loading" | "authenticated" | "unauthenticated" | "offline";
 
-// Debounce remote note saves to avoid hitting per-key write rate limits (e.g. 1/sec on KV).
-const REMOTE_NOTE_DEBOUNCE_MS = 1500;
-
-function isNewerIso(candidate: string, baseline: string): boolean {
-    const a = Date.parse(candidate);
-    if (!Number.isFinite(a)) return false;
-    const b = Date.parse(baseline);
-    return !Number.isFinite(b) || a > b;
-}
-
-/**
- * Whether nothing is queued right now. A function, because after `queue.current = null` TypeScript takes the null
- * for granted, even past an `await` during which the next edit was queued.
- */
-const isEmpty = (queue: RefObject<unknown>) => queue.current === null;
-
 interface AdminPageProps {
-    /** Stands in for the real API and browser storage, on /demo. */
-    demo?: { api: AdminApi; store: AdminStore };
+    /** Stands in for the real API, on /demo. */
+    demo?: AdminApi;
 }
 
 export default function AdminPage({ demo }: AdminPageProps) {
-    const { openPortal } = usePortal();
+    const openPortal = useOpenPortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
     const selectedService = services.find((service) => service.id === selectedServiceId) ?? null;
@@ -76,148 +52,12 @@ export default function AdminPage({ demo }: AdminPageProps) {
     const [githubError, setGithubError] = useState<string | null>(null);
     const [telemetry, setTelemetry] = useState<TelemetryOverviewResponse | null>(null);
     const [telemetryError, setTelemetryError] = useState<string | null>(null);
-    const [localHealth, setLocalHealth] = useState<Record<string, ServiceHealth>>({});
     const [cloudLoading, setCloudLoading] = useState(false);
     const [refreshCount, setRefreshCount] = useState(0);
 
-    const [links, setLinks] = useState<QuickLink[]>([]);
-    const [note, setNote] = useState<ScratchpadNote>({ content: "", updatedAt: "" });
-    const [usingRemoteStore, setUsingRemoteStore] = useState(false);
-    const [workspaceLoading, setWorkspaceLoading] = useState(false);
-    const [workspaceLoadError, setWorkspaceLoadError] = useState<string | null>(null);
-    const [noteSaveStatus, setNoteSaveStatus] = useState<NoteSaveStatus>("idle");
-    const [noteSaveError, setNoteSaveError] = useState<string | null>(null);
-    const [linksSaveError, setLinksSaveError] = useState<string | null>(null);
-
-    const backendRef = useRef(demo ?? { api: adminApi, store: adminStore });
-    const mountedRef = useRef(true);
-    const usingRemoteRef = useRef(false);
+    const api = demo ?? adminApi;
+    const apiRef = useRef(api);
     const refreshIdRef = useRef(0);
-    const localNoteBackupRef = useRef<ScratchpadNote>({ content: "", updatedAt: "" });
-
-    // Serialized note write queue (debounce -> queuedNoteRef -> single in-flight PUT).
-    const noteTimerRef = useRef<number | null>(null);
-    const noteGenRef = useRef(0);
-    const noteInFlightRef = useRef(false);
-    const queuedNoteRef = useRef<{ note: ScratchpadNote; gen: number } | null>(null);
-    const latestNoteRef = useRef<ScratchpadNote>({ content: "", updatedAt: "" });
-
-    // Serialized links write queue (latest snapshot always wins; never overlaps PUTs).
-    const linksInFlightRef = useRef(false);
-    const queuedLinksRef = useRef<QuickLink[] | null>(null);
-    const latestLinksRef = useRef<QuickLink[]>([]);
-
-    const drainNoteQueue = async () => {
-        if (noteInFlightRef.current) return;
-        noteInFlightRef.current = true;
-        try {
-            while (queuedNoteRef.current !== null) {
-                const { note: next, gen } = queuedNoteRef.current;
-                queuedNoteRef.current = null;
-                if (mountedRef.current) {
-                    setNoteSaveStatus("saving");
-                    setNoteSaveError(null);
-                }
-                const result = await backendRef.current.api.saveRemoteNote(next);
-                if (!mountedRef.current) return;
-
-                if (result.ok) {
-                    if (isEmpty(queuedNoteRef) && noteGenRef.current === gen) {
-                        setNoteSaveStatus("saved");
-                    }
-                    continue;
-                }
-                if (result.unauthenticated) {
-                    setAuthState("unauthenticated");
-                    setAuthReason(result.error);
-                    return;
-                }
-                if (isEmpty(queuedNoteRef) && noteGenRef.current === gen) {
-                    setNoteSaveStatus("error");
-                    setNoteSaveError(result.error);
-                    return;
-                }
-            }
-        } finally {
-            noteInFlightRef.current = false;
-        }
-    };
-
-    const drainLinksQueue = async () => {
-        if (linksInFlightRef.current) return;
-        linksInFlightRef.current = true;
-        try {
-            while (queuedLinksRef.current !== null) {
-                const next = queuedLinksRef.current;
-                queuedLinksRef.current = null;
-                const result = await backendRef.current.api.saveRemoteLinks(next);
-                if (!mountedRef.current) return;
-
-                if (result.ok) {
-                    if (isEmpty(queuedLinksRef)) {
-                        setLinksSaveError(null);
-                    }
-                    continue;
-                }
-                if (result.unauthenticated) {
-                    setAuthState("unauthenticated");
-                    setAuthReason(result.error);
-                    return;
-                }
-                if (isEmpty(queuedLinksRef)) {
-                    setLinksSaveError(result.error);
-                    return;
-                }
-            }
-        } finally {
-            linksInFlightRef.current = false;
-        }
-    };
-
-    const loadRemoteWorkspace = async () => {
-        setWorkspaceLoading(true);
-        setWorkspaceLoadError(null);
-        const wsRes = await backendRef.current.api.fetchRemoteWorkspace();
-        if (!mountedRef.current) return;
-
-        if (wsRes.kind === "unauthenticated") {
-            setWorkspaceLoading(false);
-            setAuthState("unauthenticated");
-            setAuthReason(wsRes.reason);
-            return;
-        }
-        if (wsRes.kind === "error") {
-            setWorkspaceLoadError(wsRes.message);
-            setWorkspaceLoading(false);
-            return;
-        }
-
-        if (wsRes.data.storage === "remote") {
-            usingRemoteRef.current = true;
-            setUsingRemoteStore(true);
-            setLinks(wsRes.data.quickLinks);
-            latestLinksRef.current = wsRes.data.quickLinks;
-
-            // Recover a newer local draft if the previous session expired before syncing.
-            const localBackup = localNoteBackupRef.current;
-            if (
-                localBackup.updatedAt &&
-                localBackup.content !== wsRes.data.note.content &&
-                isNewerIso(localBackup.updatedAt, wsRes.data.note.updatedAt)
-            ) {
-                setNote(localBackup);
-                latestNoteRef.current = localBackup;
-                const gen = ++noteGenRef.current;
-                queuedNoteRef.current = { note: localBackup, gen };
-                setNoteSaveStatus("dirty");
-                void drainNoteQueue();
-            } else {
-                setNote(wsRes.data.note);
-                latestNoteRef.current = wsRes.data.note;
-            }
-        }
-        setWorkspaceLoading(false);
-    };
 
     const requireSignIn = (reason: string) => {
         setAuthState("unauthenticated");
@@ -226,9 +66,9 @@ export default function AdminPage({ demo }: AdminPageProps) {
 
     const loadCloudData = async (forceRefresh: boolean) => {
         const requestId = ++refreshIdRef.current;
-        const isStale = () => !mountedRef.current || refreshIdRef.current !== requestId;
+        const isStale = () => refreshIdRef.current !== requestId;
         const loadGitHub = async () => {
-            const res = await backendRef.current.api.fetchGitHubOverview(forceRefresh);
+            const res = await apiRef.current.fetchGitHubOverview(forceRefresh);
             if (isStale()) return;
             if (res.kind === "unauthenticated") {
                 requireSignIn(res.reason);
@@ -254,7 +94,7 @@ export default function AdminPage({ demo }: AdminPageProps) {
         };
 
         const loadTelemetry = async () => {
-            const res = await backendRef.current.api.fetchTelemetryOverview();
+            const res = await apiRef.current.fetchTelemetryOverview();
             if (isStale()) return;
             if (res.kind === "unauthenticated") {
                 requireSignIn(res.reason);
@@ -278,147 +118,40 @@ export default function AdminPage({ demo }: AdminPageProps) {
     };
 
     useEffect(() => {
-        mountedRef.current = true;
         let active = true;
 
-        const flushPendingOnLeave = (event?: PageTransitionEvent) => {
-            let flushedNote = false;
-            if (noteTimerRef.current !== null) {
-                window.clearTimeout(noteTimerRef.current);
-                noteTimerRef.current = null;
-            }
-            if (usingRemoteRef.current && queuedNoteRef.current !== null) {
-                const pending = queuedNoteRef.current.note;
-                queuedNoteRef.current = null;
-                flushedNote = true;
-                void backendRef.current.api.saveRemoteNote(pending, { keepalive: true });
-            }
-            if (usingRemoteRef.current && queuedLinksRef.current !== null) {
-                const pendingLinks = queuedLinksRef.current;
-                queuedLinksRef.current = null;
-                void backendRef.current.api.saveRemoteLinks(pendingLinks, { keepalive: true });
-            }
-            if (flushedNote && event?.persisted && mountedRef.current) {
-                setNoteSaveStatus("saved");
-            }
-        };
-
-        window.addEventListener("pagehide", flushPendingOnLeave);
-
         const bootstrap = async () => {
-            const [localSnapshot, staticHealth, sessionResult] = await Promise.all([
-                backendRef.current.store.load(),
-                healthProbe.checkAll(services),
-                backendRef.current.api.fetchSession(),
-            ]);
+            const result = await apiRef.current.fetchSession();
             if (!active) return;
-
-            setLinks(localSnapshot.quickLinks);
-            latestLinksRef.current = localSnapshot.quickLinks;
-            setNote(localSnapshot.note);
-            latestNoteRef.current = localSnapshot.note;
-            localNoteBackupRef.current = localSnapshot.note;
-            setLocalHealth(staticHealth);
-
-            if (sessionResult.kind === "unauthenticated") {
-                setAuthState("unauthenticated");
-                setAuthReason(sessionResult.reason);
+            if (result.kind === "unauthenticated") {
+                requireSignIn(result.reason);
                 return;
             }
-
-            if (sessionResult.kind === "offline") {
+            if (result.kind === "offline") {
                 setAuthState("offline");
                 return;
             }
 
-            const hasRemoteWorkspace = sessionResult.session.integrations.workspace;
-            // Mark loading states true in the same batch as authenticated so neither panel flashes wrong state.
-            setSession(sessionResult.session);
+            // Loading starts in the same batch as authenticated, so that no panel flashes the wrong state.
+            setSession(result.session);
             setCloudLoading(true);
-            setWorkspaceLoading(hasRemoteWorkspace);
             setAuthState("authenticated");
-
-            if (hasRemoteWorkspace) {
-                void loadRemoteWorkspace();
-            }
-
             await loadCloudData(false);
         };
 
         void bootstrap();
         return () => {
             active = false;
-            mountedRef.current = false;
-            window.removeEventListener("pagehide", flushPendingOnLeave);
-            flushPendingOnLeave();
+            // Answers still on their way belong to a page that is gone.
+            refreshIdRef.current += 1;
         };
     }, []);
 
-    const handleRefresh = async () => {
-        if (authState === "loading" || cloudLoading) return;
-        if (authState === "authenticated") {
-            setRefreshCount((count) => count + 1);
-            await loadCloudData(true);
-            return;
-        }
-        setCloudLoading(true);
-        const results = await healthProbe.checkAll(services);
-        if (mountedRef.current) {
-            setLocalHealth(results);
-            setCloudLoading(false);
-        }
+    const handleRefresh = () => {
+        setRefreshCount((count) => count + 1);
+        void loadCloudData(true);
     };
 
-    const handleSaveLinks = (updated: QuickLink[]) => {
-        setLinks(updated);
-        latestLinksRef.current = updated;
-        setLinksSaveError(null);
-        void backendRef.current.store.saveQuickLinks(updated);
-        if (usingRemoteStore) {
-            queuedLinksRef.current = updated;
-            void drainLinksQueue();
-        }
-    };
-
-    const handleRetryLinks = () => {
-        if (!usingRemoteStore) return;
-        setLinksSaveError(null);
-        queuedLinksRef.current = queuedLinksRef.current ?? latestLinksRef.current;
-        void drainLinksQueue();
-    };
-
-    const handleSaveNote = (updated: ScratchpadNote) => {
-        setNote(updated);
-        latestNoteRef.current = updated;
-        localNoteBackupRef.current = updated;
-        void backendRef.current.store.saveNote(updated);
-        if (!usingRemoteStore) {
-            setNoteSaveStatus("saved");
-            return;
-        }
-
-        const gen = ++noteGenRef.current;
-        queuedNoteRef.current = { note: updated, gen };
-        setNoteSaveStatus("dirty");
-        setNoteSaveError(null);
-        if (noteTimerRef.current !== null) {
-            window.clearTimeout(noteTimerRef.current);
-        }
-        noteTimerRef.current = window.setTimeout(() => {
-            noteTimerRef.current = null;
-            void drainNoteQueue();
-        }, REMOTE_NOTE_DEBOUNCE_MS);
-    };
-
-    const handleRetryNote = () => {
-        if (!usingRemoteStore) return;
-        const gen = ++noteGenRef.current;
-        queuedNoteRef.current = { note: latestNoteRef.current, gen };
-        setNoteSaveError(null);
-        void drainNoteQueue();
-    };
-
-    const api = demo?.api ?? adminApi;
     const panelSession =
         authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
 
@@ -473,8 +206,8 @@ export default function AdminPage({ demo }: AdminPageProps) {
                         {authState !== "unauthenticated" && (
                             <button
                                 type="button"
-                                disabled={authState === "loading" || cloudLoading}
-                                onClick={() => void handleRefresh()}
+                                disabled={authState !== "authenticated" || cloudLoading}
+                                onClick={handleRefresh}
                                 aria-label="Refresh data"
                                 className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                             >
@@ -544,8 +277,7 @@ export default function AdminPage({ demo }: AdminPageProps) {
                             <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.08] bg-surface/60 px-4 py-2.5 font-mono text-[11px]">
                                 {demo ? (
                                     <p className="text-amber-400">
-                                        Sample data: none of this is real, and changes are gone
-                                        after a reload.
+                                        Sample data: none of this is real.
                                     </p>
                                 ) : (
                                     <div className="flex flex-wrap items-center gap-2 text-ink-2">
@@ -570,18 +302,12 @@ export default function AdminPage({ demo }: AdminPageProps) {
                                     >
                                         Grafana {session.integrations.grafana ? "ON" : "OFF"}
                                     </span>
-                                    <span
-                                        className={`border px-2 py-0.5 ${session.integrations.workspace ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
-                                    >
-                                        Sync {session.integrations.workspace ? "ON" : "LOCAL"}
-                                    </span>
                                 </div>
                             </div>
                         )}
 
                         <ServiceStrip
                             telemetry={telemetry}
-                            localHealth={localHealth}
                             error={
                                 telemetryError ??
                                 (telemetry?.status === "error"
@@ -589,11 +315,7 @@ export default function AdminPage({ demo }: AdminPageProps) {
                                     : null)
                             }
                             selectedId={selectedServiceId}
-                            onSelect={
-                                TABS.some((item) => item.id === tab && item.byService)
-                                    ? setSelectedServiceId
-                                    : null
-                            }
+                            onSelect={setSelectedServiceId}
                         />
 
                         <div
@@ -649,30 +371,6 @@ export default function AdminPage({ demo }: AdminPageProps) {
                                     session={panelSession}
                                     selected={selectedService}
                                     onUnauthenticated={requireSignIn}
-                                />
-                            )}
-
-                            {tab === "workspace" && (
-                                <WorkspacePanel
-                                    storageLabel={
-                                        demo
-                                            ? "Kept until reload"
-                                            : usingRemoteStore
-                                              ? "Synced remotely"
-                                              : "Local browser storage"
-                                    }
-                                    loading={workspaceLoading}
-                                    loadError={workspaceLoadError}
-                                    links={links}
-                                    note={note}
-                                    noteSaveStatus={noteSaveStatus}
-                                    noteSaveError={noteSaveError}
-                                    linksSaveError={linksSaveError}
-                                    onSaveLinks={handleSaveLinks}
-                                    onSaveNote={handleSaveNote}
-                                    onRetryNote={handleRetryNote}
-                                    onRetryLinks={handleRetryLinks}
-                                    onRetryLoad={() => void loadRemoteWorkspace()}
                                 />
                             )}
                         </div>

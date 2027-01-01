@@ -3,12 +3,9 @@ import type {
     LogsQuery,
     LogsResponse,
     MetricsResponse,
-    QuickLink,
-    ScratchpadNote,
     SessionResponse,
     TelemetryOverviewResponse,
-    WorkspaceResponse,
-} from "../contracts/admin.ts";
+} from "@hsin19/worker/contracts";
 
 export type SessionProbeResult =
     | { kind: "authenticated"; session: SessionResponse }
@@ -19,8 +16,6 @@ export type ApiResult<T> =
     | { kind: "ok"; data: T }
     | { kind: "unauthenticated"; reason: string }
     | { kind: "error"; message: string };
-
-export type SaveResult = { ok: true } | { ok: false; unauthenticated?: boolean; error: string };
 
 function isJsonResponse(response: Response): boolean {
     const contentType = response.headers.get("content-type") ?? "";
@@ -141,71 +136,11 @@ export function fetchLogs(filter: LogsQuery): Promise<ApiResult<LogsResponse>> {
     });
 }
 
-export function fetchRemoteWorkspace(): Promise<ApiResult<WorkspaceResponse>> {
-    return fetchApiJson<WorkspaceResponse>("/api/workspace", { noStore: true });
-}
-
-async function putWorkspace(
-    url: string,
-    payload: unknown,
-    options?: { keepalive?: boolean },
-): Promise<SaveResult> {
-    try {
-        const response = await fetch(url, {
-            method: "PUT",
-            credentials: "same-origin",
-            redirect: "manual",
-            keepalive: options?.keepalive,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-        });
-        if (
-            response.type === "opaqueredirect" ||
-            (response.status >= 300 && response.status < 400) ||
-            response.status === 401 ||
-            response.status === 403
-        ) {
-            return {
-                ok: false,
-                unauthenticated: true,
-                error: "Session expired — sign in again to save",
-            };
-        }
-        if (response.status === 429) {
-            return { ok: false, error: "Rate limited (HTTP 429) — retry shortly" };
-        }
-        if (!response.ok) {
-            const error = await readErrorMessage(response, `Save failed (HTTP ${response.status})`);
-            return { ok: false, error };
-        }
-        return { ok: true };
-    } catch {
-        return { ok: false, error: "Network error — changes not saved remotely" };
-    }
-}
-
-export function saveRemoteLinks(
-    links: QuickLink[],
-    options?: { keepalive?: boolean },
-): Promise<SaveResult> {
-    return putWorkspace("/api/workspace/links", links, options);
-}
-
-export function saveRemoteNote(
-    note: ScratchpadNote,
-    options?: { keepalive?: boolean },
-): Promise<SaveResult> {
-    return putWorkspace("/api/workspace/note", note, options);
-}
-
 export const adminApi = {
     fetchSession,
     fetchGitHubOverview,
     fetchTelemetryOverview,
     fetchMetrics,
     fetchLogs,
-    fetchRemoteWorkspace,
-    saveRemoteLinks,
-    saveRemoteNote,
 };
 export type AdminApi = typeof adminApi;

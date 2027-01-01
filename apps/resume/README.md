@@ -12,7 +12,7 @@ The Typst compiler is an npm package, so `pnpm install` is the only setup.
 
 ## What goes in
 
-- `experience.json` and `projects.json` entries with `"resume": true`; `draft` entries stay out.
+- `experience.json` and `projects.json` entries with `"resume": true`.
 - Jobs show every highlight. Projects show their first three and their first link, so put the strongest first.
 - Keep projects to the few that support the target role; the header links to the website for the rest.
 
