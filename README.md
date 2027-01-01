@@ -2,6 +2,27 @@
 
 Personal homepage, portal (`⌘K`), and private admin page for Eric Yeh (`hsin19`), deployed to `https://hsin19.com/` on Cloudflare Workers Static Assets, with `https://hsin19.github.io/` redirecting there via GitHub Pages.
 
+## One source, five readers
+
+Everything the site says about me and the services I run is JSON in [`packages/content`](packages/content/), and each reader gets it in the form that suits them. One edit there changes all of them with the next deploy.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400, "nodeSpacing": 24, "rankSpacing": 110}}}%%
+flowchart LR
+    json[("<b>packages/content</b><br/>JSON, edited by hand")]
+    json -- React --> visitors["<b>Visitors</b><br/>home page, homelab tour, ⌘K portal"]
+    json -- Vite plugin --> search["<b>Search engines and link previews</b><br/>title, picture, text without scripts"]
+    json -- Vite plugin --> agents["<b>AI agents</b><br/>llms.txt and a Markdown file per page"]
+    json -- Typst --> recruiters["<b>Recruiters</b><br/>PDF resume"]
+    json -- Worker --> me["<b>Me</b><br/>health, metrics, and logs in /admin"]
+```
+
+Checks keep it the only source:
+
+- A lint rule rejects sentences written into a component, and a test rejects my name, email, or links anywhere in the app.
+- A validator rejects content that points at something missing, such as an icon, a project, or a network on the homelab map.
+- A test typesets the PDF and fails when an edit pushes it past two pages.
+
 ## Workspace
 
 | Path                                                 | Purpose                                                                                                                                                                                            |
