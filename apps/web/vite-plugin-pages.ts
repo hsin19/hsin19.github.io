@@ -1,50 +1,51 @@
 import { profile } from "@hsin19/content";
+import { type ListedPage, PAGE_FILES } from "@hsin19/worker/contracts";
 import { marked } from "marked";
 import type { Plugin } from "vite-plus";
 import { homelabText, homeText } from "./page-texts.ts";
 import { HOME, HOMELAB, type PageMeta, pageUrl } from "./src/pages/page-meta.ts";
 
 interface Page extends PageMeta {
-    /** Name of its files, without the ending. Cloudflare serves homelab.html at /homelab. */
-    file: string;
     /** As Markdown. */
     text: string;
     /** What search engines should know besides, in the vocabulary of schema.org. */
     structuredData?: object;
 }
 
-const home: Page = {
-    ...HOME,
-    file: "index",
-    text: homeText,
-    // Search engines tell people of the same name apart by it.
-    structuredData: {
-        "@context": "https://schema.org",
-        "@type": "ProfilePage",
-        mainEntity: {
-            "@type": "Person",
-            name: profile.name,
-            alternateName: [profile.nativeName, profile.romanizedName, profile.handle],
-            jobTitle: profile.role,
-            description: profile.lead,
-            url: pageUrl("/"),
-            sameAs: [profile.github, profile.linkedin],
+const PAGES: Record<ListedPage, Page> = {
+    "/": {
+        ...HOME,
+        text: homeText,
+        // Search engines tell people of the same name apart by it.
+        structuredData: {
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            mainEntity: {
+                "@type": "Person",
+                name: profile.name,
+                alternateName: [profile.nativeName, profile.romanizedName, profile.handle],
+                jobTitle: profile.role,
+                description: profile.lead,
+                url: pageUrl("/"),
+                sameAs: [profile.github, profile.linkedin],
+            },
         },
     },
+    "/homelab": { ...HOMELAB, text: homelabText },
 };
+const home = PAGES["/"];
+const allPages = Object.values(PAGES);
 
-/** The pages that search engines should list. All others are for people who are on the site already. */
-const PAGES: Page[] = [home, { ...HOMELAB, file: "homelab", text: homelabText }];
-
-const markdownUrl = ({ file }: Page) => pageUrl(`${file}.md`);
+const markdownFile = ({ path }: Page) => `${PAGE_FILES[path]}.md`;
+const markdownUrl = (page: Page) => pageUrl(markdownFile(page));
 
 /** From one page to another, a reader of Markdown gets on to Markdown. */
 const toMarkdownFile = (text: string) =>
-    `${PAGES.reduce((linked, page) => linked.replaceAll(`](${pageUrl(page.path)})`, `](${markdownUrl(page)})`), text)}\n`;
+    `${allPages.reduce((linked, page) => linked.replaceAll(`](${pageUrl(page.path)})`, `](${markdownUrl(page)})`), text)}\n`;
 
 const MARKDOWN_FILES = new Map([
     ["llms.txt", toMarkdownFile(home.text)],
-    ...PAGES.map(({ file, text }) => [`${file}.md`, toMarkdownFile(text)] as const),
+    ...allPages.map((page) => [markdownFile(page), toMarkdownFile(page.text)] as const),
 ]);
 
 // Only visitors without scripts ever see these.
@@ -122,10 +123,10 @@ export function pages(): Plugin {
                 if (template?.type !== "asset") throw new Error("The build has no index.html");
                 const html = String(template.source);
                 delete bundle["index.html"];
-                for (const page of PAGES)
+                for (const page of allPages)
                     this.emitFile({
                         type: "asset",
-                        fileName: `${page.file}.html`,
+                        fileName: `${PAGE_FILES[page.path]}.html`,
                         source: fillIn(html, page),
                     });
                 for (const [fileName, source] of MARKDOWN_FILES)

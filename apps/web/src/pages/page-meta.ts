@@ -1,9 +1,10 @@
 import { type LinkPreviewImage, profile, site } from "@hsin19/content";
 import { homelab } from "@hsin19/content/homelab";
+import type { ListedPage } from "@hsin19/worker/contracts";
 
 /** How a page presents itself outside of the site. The build reads this too, so it can't be in the file of a component. */
 export interface PageMeta {
-    path: string;
+    path: ListedPage;
     title: string;
     /** For search results. */
     description: string;

@@ -489,21 +489,31 @@ test.describe("home page", () => {
         for (const path of ownFiles) expect((await request.get(path)).status(), path).toBe(200);
     });
 
-    test("curl gets the home page as text to read in a terminal, and browsers get the page", async ({
-        request,
-    }) => {
-        const home = async (headers?: Record<string, string>) => request.get("/", { headers });
-        const forCurl = await home({ "User-Agent": "curl/8.7.1", Accept: "*/*" });
-        expect(forCurl.status()).toBe(200);
-        expect(forCurl.headers()["content-type"]).toBe("text/plain; charset=utf-8");
-        expect(await forCurl.text()).toBe(await (await request.get("/llms.txt")).text());
+    for (const [path, file] of [
+        ["/", "/index.md"],
+        ["/homelab", "/homelab.md"],
+    ] as const) {
+        test(`AI agents and curl get ${path} as Markdown, and browsers get the page`, async ({
+            request,
+        }) => {
+            const get = async (headers?: Record<string, string>) => request.get(path, { headers });
+            const markdown = await (await request.get(file)).text();
+            const agent = { Accept: "text/markdown, text/html, */*" };
+            const curl = { "User-Agent": "curl/8.7.1", Accept: "*/*" };
+            for (const headers of [agent, curl]) {
+                const response = await get(headers);
+                expect(response.status()).toBe(200);
+                expect(response.headers()["content-type"]).toBe("text/markdown; charset=utf-8");
+                expect(await response.text()).toBe(markdown);
+            }
 
-        const page = await home();
-        expect(page.headers()["content-type"]).toContain("text/html");
-        // The Worker stands between the page and its file, and has to let through what a browser already has.
-        const again = await home({ "If-None-Match": page.headers()["etag"] ?? "" });
-        expect(again.status()).toBe(304);
-    });
+            const page = await get({ Accept: "text/html,application/xhtml+xml,*/*;q=0.8" });
+            expect(page.headers()["content-type"]).toContain("text/html");
+            // The Worker stands between the page and its file, and has to let through what a browser already has.
+            const again = await get({ "If-None-Match": page.headers()["etag"] ?? "" });
+            expect(again.status()).toBe(304);
+        });
+    }
 
     test.describe("after a reload", () => {
         test.use({ contextOptions: { reducedMotion: "no-preference" } });

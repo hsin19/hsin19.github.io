@@ -15,9 +15,9 @@ Cloudflare Worker (Hono) serving `/api/*`, `/healthz` and `/stats.json` alongsid
 | `GET /api/telemetry/metrics`  | Cloudflare Access | Metric cards from Grafana Cloud Prometheus: current values with their recent history                                                                                                     |
 | `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `serviceId` (entry of `services.json`), `service` (exact Loki name), `level` (comma list), `range`, `q`                      |
 
-`/` goes through the Worker too, because `curl https://hsin19.com` gets `/llms.txt` instead of the page.
+The pages in `PAGE_FILES` (`src/contracts.ts`) go through the Worker too: a request that accepts `text/markdown`, as those of several AI agents do, gets the Markdown of the page, and so does `curl https://hsin19.com`.
 
-Any other path that is not a file gets the page shell, with `X-Robots-Tag: noindex`: as a 200 for the pages in `APP_PAGES` (`src/contracts.ts`), otherwise as a 404. A page that search engines should list has to be a file in the build: add it to `PAGES` in `apps/web/vite-plugin-pages.ts`, like the home page and `/homelab`.
+Any other path that is not a file gets the page shell, with `X-Robots-Tag: noindex`: as a 200 for the pages in `APP_PAGES`, otherwise as a 404. A page that search engines should list has to be a file in the build, so it belongs in `PAGE_FILES`.
 
 ## Secrets and vars (Cloudflare Workers)
 
