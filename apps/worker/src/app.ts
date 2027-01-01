@@ -97,6 +97,12 @@ export function createApp(options?: CreateAppOptions) {
         await next();
     });
 
+    // Where the sign-in button leads. Cloudflare Access stops whoever is not signed in on the way, and sends them on to here afterwards.
+    app.get("/api/login", (c) => {
+        c.header("Cache-Control", "no-store");
+        return c.redirect("/admin");
+    });
+
     app.get("/api/session", (c) => {
         const identity = c.get("identity");
         const body: SessionResponse = {

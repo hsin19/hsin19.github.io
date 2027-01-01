@@ -8,6 +8,7 @@ Cloudflare Worker (Hono) serving `/api/*`, `/healthz` and `/stats.json` alongsid
 | ----------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                                                                                                     |
 | `GET /stats.json`             | Public            | Numbers about the projects for the home page, from Grafana Cloud Prometheus, cached for 5 minutes. Only numbers: which apps the homelab runs is not public. What is not known is left out |
+| `GET /api/login`              | Cloudflare Access | Where the sign-in button leads: back to `/admin`, after Access has asked for a sign-in                                                                                                    |
 | `GET /api/session`            | Cloudflare Access | Verified user email and auth mode                                                                                                                                                         |
 | `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d) with their open PRs and issues                                                                                                            |
 | `GET /api/telemetry/overview` | Cloudflare Access | State of each service, from probes in Grafana Cloud Prometheus or a request to its public `healthUrl`                                                                                     |
@@ -25,7 +26,7 @@ Non-secret config lives in `env` of `apps/web/cloudflare.config.ts` (applied on 
 
 - `GITHUB_OWNER` — GitHub account the dev overview scans
 - `CF_ACCESS_TEAM_DOMAIN` — Cloudflare Access team domain (`<team>.cloudflareaccess.com`); JWT issuer and JWKS host
-- `CF_ACCESS_AUD` — Application Audience (AUD) tag of the Access application protecting `hsin19.com/admin` and `hsin19.com/api/*`; shown as "Token" in the application's overview
+- `CF_ACCESS_AUD` — Application Audience (AUD) tag of the Access application protecting `hsin19.com/api/*`; shown as "Token" in the application's overview
 - `GRAFANA_PROM_URL`, `GRAFANA_PROM_USER` — Grafana Cloud Prometheus query endpoint and metrics instance ID; queried with `GRAFANA_READ_TOKEN`
 - `GRAFANA_LOKI_URL`, `GRAFANA_LOKI_USER` — Grafana Cloud Loki query endpoint (no `/loki/api/v1` suffix) and logs instance ID; queried with `GRAFANA_READ_TOKEN`. Logs are filtered by the `service_name` label and Loki's `detected_level`, folding aliases such as `fatal` and `WARNING` into the dashboard's levels. Any user Cloudflare Access lets in can read every service's lines; there is no allowlist or redaction
 

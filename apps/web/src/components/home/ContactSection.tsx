@@ -1,4 +1,5 @@
 import { profile, site } from "@hsin19/content";
+import { Link } from "@tanstack/react-router";
 import { Check, Copy, FileDown, Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { getClipboard } from "../../lib/browser-apis.ts";
@@ -120,14 +121,13 @@ export default function ContactSection() {
                         </span>
                     </div>
                     <div className="hero-text-shadow flex items-center gap-5">
-                        {/* Full navigation, because Cloudflare Access gates /admin at the edge. */}
-                        <a
-                            href="/admin"
+                        <Link
+                            to="/admin"
                             className="inline-flex items-center gap-1.5 transition-colors hover:text-white max-sm:py-2.5"
                         >
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             <span>Admin</span>
-                        </a>
+                        </Link>
                         <a
                             href={profile.source}
                             target="_blank"

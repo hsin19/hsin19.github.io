@@ -19,7 +19,5 @@ test("the Worker answers its health check, and the admin page asks for a sign-in
     );
     await page.goto("/admin");
     await expect(page.getByText("Sign in required")).toBeVisible();
-    await expect(
-        page.getByRole("button", { name: "Sign in with Cloudflare Access" }),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "See the demo" })).toBeVisible();
 });

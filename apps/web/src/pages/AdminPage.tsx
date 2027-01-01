@@ -151,24 +151,25 @@ export default function AdminPage({ demo }: AdminPageProps) {
                 title={site.signIn.title}
                 text={site.signIn.text}
             >
-                <button
-                    type="button"
-                    onClick={() => window.location.assign("/admin")}
-                    className={NIGHT_ACTION}
-                >
-                    Sign in with Cloudflare Access
-                </button>
                 {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
                 {window.location.origin === profile.website ? (
-                    <p className="mt-5 text-xs text-white/60">{authReason}</p>
+                    <>
+                        <a href="/api/login" className={NIGHT_ACTION}>
+                            Sign in with Cloudflare Access
+                        </a>
+                        {authReason && <p className="mt-5 text-xs text-white/60">{authReason}</p>}
+                        <p className="mt-5 text-sm text-white/85">
+                            Just looking around?{" "}
+                            <Link to="/demo" className="text-aether hover:underline">
+                                See the demo
+                            </Link>
+                            .
+                        </p>
+                    </>
                 ) : (
-                    <p className="mt-5 text-sm text-white/85">
-                        Just looking around?{" "}
-                        <Link to="/demo" className="text-aether hover:underline">
-                            See the demo
-                        </Link>
-                        .
-                    </p>
+                    <Link to="/demo" className={NIGHT_ACTION}>
+                        See the demo
+                    </Link>
                 )}
             </NightPage>
         );

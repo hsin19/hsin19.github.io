@@ -1,4 +1,5 @@
 import { profile } from "@hsin19/content";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchSession } from "../../services/admin-api.ts";
 import CrestMark from "../CrestMark.tsx";
@@ -33,9 +34,8 @@ export default function TopBar() {
 
                     {/* A shortcut for the signed-in owner only; signing in starts from the footer or the portal. */}
                     {signedIn && (
-                        // Full navigation lets Cloudflare Access renew a session that expired while this page was open.
-                        <a
-                            href="/admin"
+                        <Link
+                            to="/admin"
                             className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs tracking-[0.08em] text-white/90 uppercase transition-colors hover:border-aether/60 hover:text-white"
                         >
                             <span
@@ -43,7 +43,7 @@ export default function TopBar() {
                                 aria-hidden="true"
                             />
                             <span>Admin</span>
-                        </a>
+                        </Link>
                     )}
                 </div>
             </div>

@@ -100,12 +100,7 @@ function PortalDialog({ onClose }: { onClose: () => void }) {
             icon: <LayoutDashboard className="h-4 w-4" />,
             run: () => {
                 onClose();
-                if (onAdminPage) {
-                    void navigate({ to: "/" });
-                } else {
-                    // Full navigation triggers Cloudflare Access OAuth directly when /admin is edge-gated.
-                    window.location.assign("/admin");
-                }
+                void navigate({ to: onAdminPage ? "/" : "/admin" });
             },
         },
         {
