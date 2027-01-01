@@ -15,6 +15,8 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 
 All content is plain JSON, so other tools can read `data/*.json` directly; the Typst template in [`apps/resume`](../../apps/resume/) does.
 
+For readers that don't run scripts, [`vite-plugin-plain-text.ts`](../../apps/web/vite-plugin-plain-text.ts) writes it into the HTML of the site as plain text, and a summary with links into `/llms.txt`.
+
 ## Validation
 
 Run `pnpm --filter @hsin19/content validate` (included in root `pnpm run check`) to verify all JSON files against the schema contract.
