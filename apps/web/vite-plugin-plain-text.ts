@@ -42,11 +42,13 @@ const work = (project: Project) => [
     project.links.length > 0 ? `<p>${project.links.map(link).join(" · ")}</p>` : "",
 ];
 
-// Without the email address: Cloudflare would put a script into the page to hide it. The resume has it.
 const elsewhere = [
     { label: "GitHub", href: profile.github },
     { label: "LinkedIn", href: profile.linkedin },
 ];
+
+// Not in the HTML, where Cloudflare may replace an address with one that takes a script to read.
+const email = { label: "Email", href: `mailto:${profile.email}` };
 
 /** All that the home page says, with what it only shows on a click. */
 function plainPage(): string {
@@ -89,7 +91,7 @@ function llmsTxt(): string {
         `## ${site.contact.title}`,
         [
             bullet("Resume", `${profile.website}/${RESUME_FILE_NAME}`, "PDF"),
-            ...elsewhere.map(({ label, href }) => `- [${label}](${href})`),
+            ...[...elsewhere, email].map(({ label, href }) => `- [${label}](${href})`),
         ].join("\n"),
     ].join("\n\n")}\n`;
 }

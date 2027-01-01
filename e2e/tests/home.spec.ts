@@ -437,6 +437,23 @@ test.describe("home page", () => {
         for (const { name, links } of projects)
             if (links[0]) expect(text).toContain(`- [${name}](${links[0].href}): `);
         expect(text).toContain(`(${profile.website}/eric-yeh-resume.pdf)`);
+        expect(text).toContain(`(mailto:${profile.email})`);
+    });
+
+    test("curl gets the home page as text to read in a terminal, and browsers get the page", async ({
+        request,
+    }) => {
+        const home = async (headers?: Record<string, string>) => request.get("/", { headers });
+        const forCurl = await home({ "User-Agent": "curl/8.7.1", Accept: "*/*" });
+        expect(forCurl.status()).toBe(200);
+        expect(forCurl.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+        expect(await forCurl.text()).toBe(await (await request.get("/llms.txt")).text());
+
+        const page = await home();
+        expect(page.headers()["content-type"]).toContain("text/html");
+        // The Worker stands between the page and its file, and has to let through what a browser already has.
+        const again = await home({ "If-None-Match": page.headers()["etag"] ?? "" });
+        expect(again.status()).toBe(304);
     });
 
     test.describe("after a reload", () => {

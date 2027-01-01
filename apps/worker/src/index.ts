@@ -11,7 +11,14 @@ export default {
         if (url.pathname.startsWith("/api/") || PUBLIC_PATHS.includes(url.pathname)) {
             return app.fetch(request, env, ctx);
         }
-        // Existing files are served without the Worker, so anything below matched none.
+        // All of the request goes on, so that a browser that has the page already still gets a 304.
+        if (env.ASSETS && url.pathname === "/") {
+            const isCurl = request.headers.get("User-Agent")?.startsWith("curl/") ?? false;
+            return env.ASSETS.fetch(
+                isCurl ? new Request(new URL("/llms.txt", url), request) : request,
+            );
+        }
+        // Other existing files are served without the Worker, so anything below matched none.
         // A missing build file (e.g. a request in the middle of a deploy) must not get the page shell:
         // _headers would have browsers keep that HTML as the script or stylesheet for a year.
         if (env.ASSETS && !url.pathname.startsWith("/assets/")) {
@@ -21,7 +28,7 @@ export default {
             );
             const isPage = APP_PAGES.some((page) => page === url.pathname.replace(/\/$/, ""));
             const headers = new Headers(shell.headers);
-            // All of them have the title and description of the home page, which is a file and never comes through here.
+            // All of them have the title and description of the home page, which is handled above.
             headers.set("X-Robots-Tag", "noindex");
             return new Response(shell.body, {
                 status: shell.ok && !isPage ? 404 : shell.status,
