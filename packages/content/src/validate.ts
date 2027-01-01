@@ -299,7 +299,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
     }
 
     assertIcon("crest", "core.crest");
-    assertIcon("seal", "core.seal");
     validateProfile();
     validateProjects();
     validateExperience();

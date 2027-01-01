@@ -1,14 +1,8 @@
 export type AuthMode = "cloudflare-access" | "dev-bypass";
 
-export interface IntegrationStatus {
-    github: boolean;
-    grafana: boolean;
-}
-
 export interface SessionResponse {
     email: string;
     authMode: AuthMode;
-    integrations: IntegrationStatus;
 }
 
 export type CheckState = "success" | "failure" | "pending" | "neutral";

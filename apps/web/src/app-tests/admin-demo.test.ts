@@ -23,7 +23,7 @@ describe("admin demo", () => {
         await openTab(app, "Logs");
         expect((await logLines()).getAllByRole("listitem").length).toBeGreaterThan(20);
 
-        expect(screen.queryByText("Sign in required")).toBeNull();
+        expect(screen.queryByText(/Sign in required/)).toBeNull();
     });
 
     it("filters its log lines like the real API", async () => {
@@ -43,10 +43,13 @@ describe("admin demo", () => {
         expect(await screen.findByText(/No log lines match these filters/)).toBeTruthy();
     });
 
-    it("is offered on the sign-in prompt of a preview, but not on the real site", async () => {
+    it("is offered to whoever is not signed in, and only the real site has a way to sign in", async () => {
+        const signIn = () => screen.queryByRole("link", { name: /^Sign in/ });
         const app = createApp();
         await app.open("/admin");
-        await app.user.click(await screen.findByRole("link", { name: "See the demo" }));
+        const demo = await screen.findByRole("link", { name: "See the demo" });
+        expect(signIn()).toBeNull();
+        await app.user.click(demo);
         expect(await screen.findByText(/^Sample data/)).toBeTruthy();
 
         const { happyDOM } = window as unknown as { happyDOM: { setURL: (url: string) => void } };
@@ -54,8 +57,9 @@ describe("admin demo", () => {
         happyDOM.setURL(`${profile.website}/admin`);
         try {
             await app.open("/admin");
-            expect(await screen.findByText("Sign in required")).toBeTruthy();
-            expect(screen.queryByRole("link", { name: "See the demo" })).toBeNull();
+            expect(await screen.findByRole("link", { name: "See the demo" })).toBeTruthy();
+            // Behind Cloudflare Access, which asks for the sign-in on the way.
+            expect(signIn()?.getAttribute("href")).toBe("/api/login");
         } finally {
             happyDOM.setURL(here);
         }

@@ -150,7 +150,6 @@ export const adminDemo: AdminApi = {
             session: {
                 email: "demo@example.com",
                 authMode: "cloudflare-access",
-                integrations: { github: true, grafana: true },
             },
         };
     },

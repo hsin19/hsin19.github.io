@@ -1,29 +1,22 @@
-import { profile, services } from "@hsin19/content";
+import { profile, services, site } from "@hsin19/content";
 import type {
     GitHubOverviewResponse,
     SessionResponse,
     TelemetryOverviewResponse,
 } from "@hsin19/worker/contracts";
 import { Link } from "@tanstack/react-router";
-import {
-    Activity,
-    ArrowLeft,
-    Command,
-    GitPullRequest,
-    Lock,
-    RefreshCw,
-    ScrollText,
-    ShieldCheck,
-} from "lucide-react";
+import { Activity, GitPullRequest, RefreshCw, ScrollText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import DevelopmentPanel from "../components/admin/DevelopmentPanel.tsx";
 import LogsPanel from "../components/admin/LogsPanel.tsx";
 import MetricsPanel from "../components/admin/MetricsPanel.tsx";
 import ServiceStrip from "../components/admin/ServiceStrip.tsx";
+import HomeLink from "../components/HomeLink.tsx";
 import LiveClock from "../components/LiveClock.tsx";
-import { useOpenPortal } from "../components/portal-context.tsx";
-import SealMark from "../components/SealMark.tsx";
+import NightPage, { NIGHT_ACTION } from "../components/NightPage.tsx";
+import PortalButton, { PILL } from "../components/PortalButton.tsx";
 import { type AdminApi, adminApi } from "../services/admin-api.ts";
+import NightWorld from "../stage/NightWorld.tsx";
 
 const TABS = [
     { id: "metrics", label: "Metrics", icon: Activity },
@@ -40,7 +33,6 @@ interface AdminPageProps {
 }
 
 export default function AdminPage({ demo }: AdminPageProps) {
-    const openPortal = useOpenPortal();
     const [tab, setTab] = useState<AdminTab>("metrics");
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
     const selectedService = services.find((service) => service.id === selectedServiceId) ?? null;
@@ -152,230 +144,178 @@ export default function AdminPage({ demo }: AdminPageProps) {
         void loadCloudData(true);
     };
 
+    if (authState === "unauthenticated") {
+        return (
+            <NightPage
+                label="Admin · Sign in required"
+                title={site.signIn.title}
+                text={site.signIn.text}
+            >
+                {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
+                {window.location.origin === profile.website ? (
+                    <>
+                        <a href="/api/login" className={NIGHT_ACTION}>
+                            Sign in with Cloudflare Access
+                        </a>
+                        {authReason && <p className="mt-5 text-xs text-white/60">{authReason}</p>}
+                        <p className="mt-5 text-sm text-white/85">
+                            Just looking around?{" "}
+                            <Link to="/demo" className="text-aether hover:underline">
+                                See the demo
+                            </Link>
+                            .
+                        </p>
+                    </>
+                ) : (
+                    <Link to="/demo" className={NIGHT_ACTION}>
+                        See the demo
+                    </Link>
+                )}
+            </NightPage>
+        );
+    }
+
     const panelSession =
         authState === "authenticated" ? "ready" : authState === "loading" ? "checking" : "offline";
 
-    return (
-        <div className="min-h-[100svh] bg-void text-ink">
-            <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-void/90 backdrop-blur-md">
-                <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-                    <div className="flex items-center gap-3">
-                        <Link
-                            to="/"
-                            className="inline-flex items-center gap-1.5 border border-white/12 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-white/30 hover:text-ink"
-                        >
-                            <ArrowLeft className="h-3.5 w-3.5" />
-                            <span>Home</span>
-                        </Link>
-                        <span className="h-3.5 w-px bg-white/12" aria-hidden="true" />
-                        <h1 className="flex items-center gap-2 font-mono text-xs font-normal tracking-[0.12em] uppercase">
-                            <SealMark className="h-3.5 w-3.5" decorative />
-                            <span className="text-ink">Admin</span>
-                        </h1>
-                    </div>
+    const sampleData = (
+        <>
+            Sample data<span className="max-md:hidden">: none of this is real.</span>
+        </>
+    );
+    const visitor = {
+        loading: { dot: "bg-white/35", text: "Checking the session…" },
+        offline: { dot: "bg-amber-400", text: "Local preview" },
+        authenticated: session && {
+            dot: demo ? "bg-amber-400" : "bg-signal",
+            text: demo
+                ? sampleData
+                : session.authMode === "cloudflare-access"
+                  ? session.email
+                  : `${session.email} · Local dev bypass`,
+        },
+    }[authState];
 
-                    <div className="hidden items-center gap-3 font-mono text-[11px] text-ink-2 md:flex">
-                        <LiveClock timezone={profile.timezone} showDate />
-                        <span className="text-white/20">|</span>
-                        <span className="inline-flex items-center gap-1.5 border border-white/10 bg-surface px-2 py-0.5 text-[10px] tracking-[0.1em] text-ink-2">
+    return (
+        <div className="relative min-h-[100svh] bg-void text-white">
+            <NightWorld className="h-[max(26rem,40vw)]" />
+
+            <header className="sticky top-0 z-30 border-b border-white/10 bg-void/30 backdrop-blur-lg">
+                <div className="mx-auto flex h-12 max-w-7xl items-center gap-3 px-5 sm:gap-4 sm:px-8">
+                    <HomeLink />
+                    <h1 className="shrink-0 border-l border-white/20 pl-3 font-display text-lg font-semibold tracking-[0.03em] sm:pl-4">
+                        Admin
+                    </h1>
+                    {visitor && (
+                        <p className="flex min-w-0 items-center gap-2 text-xs text-white/75">
                             <span
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                    authState === "authenticated" && !demo
-                                        ? "bg-signal"
-                                        : authState === "unauthenticated"
-                                          ? "bg-seal"
-                                          : "bg-amber-400"
-                                }`}
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${visitor.dot}`}
                                 aria-hidden="true"
                             />
-                            <span>
-                                {authState === "authenticated" && session
-                                    ? demo
-                                        ? "SAMPLE DATA"
-                                        : session.email
-                                    : authState === "unauthenticated"
-                                      ? "SIGN IN REQUIRED"
-                                      : authState === "offline"
-                                        ? "LOCAL PREVIEW"
-                                        : "CHECKING..."}
-                            </span>
-                        </span>
-                    </div>
+                            <span className="truncate">{visitor.text}</span>
+                        </p>
+                    )}
 
-                    <div className="flex items-center gap-2">
-                        {authState !== "unauthenticated" && (
-                            <button
-                                type="button"
-                                disabled={authState !== "authenticated" || cloudLoading}
-                                onClick={handleRefresh}
-                                aria-label="Refresh data"
-                                className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/30 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <RefreshCw
-                                    className={`h-3 w-3 ${cloudLoading ? "animate-spin text-signal" : ""}`}
-                                />
-                                <span className="hidden sm:inline">Refresh</span>
-                            </button>
-                        )}
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                        <LiveClock
+                            timezone={profile.timezone}
+                            showDate
+                            className="mr-2 text-xs text-white/60 max-lg:hidden"
+                        />
                         <button
                             type="button"
-                            onClick={openPortal}
-                            className="inline-flex items-center gap-1.5 border border-white/12 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 transition-colors hover:border-white/30 hover:text-ink"
+                            disabled={authState !== "authenticated" || cloudLoading}
+                            onClick={handleRefresh}
+                            aria-label="Refresh data"
+                            className={PILL}
                         >
-                            <Command className="h-3 w-3 text-signal" />
-                            <span>K</span>
+                            <RefreshCw
+                                className={`h-3 w-3 text-aether ${cloudLoading ? "animate-spin" : ""}`}
+                            />
+                            <span className="max-sm:hidden">Refresh</span>
                         </button>
+                        <PortalButton />
                     </div>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
-                {authState === "unauthenticated" ? (
-                    <section className="mx-auto max-w-lg border border-white/[0.1] bg-surface p-8 text-center">
-                        <div className="mx-auto flex h-11 w-11 items-center justify-center border border-white/12 bg-void">
-                            <Lock className="h-5 w-5 text-signal" />
-                        </div>
-                        <h2 className="mt-5 font-sans text-2xl font-bold tracking-tight text-ink">
-                            Sign in required
-                        </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                            This page and its APIs are protected by Cloudflare Access. Sign in with
-                            an authorized account to continue.
-                        </p>
-                        {authReason && (
-                            <p className="mt-3 font-mono text-[11px] text-ink-3">{authReason}</p>
-                        )}
-                        {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
-                        {window.location.origin !== profile.website && (
-                            <p className="mt-3 text-sm text-ink-2">
-                                This is not the real site, so signing in does not work here.{" "}
-                                <Link to="/demo" className="text-signal hover:underline">
-                                    See the demo
-                                </Link>
-                            </p>
-                        )}
-                        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                            <button
-                                type="button"
-                                onClick={() => window.location.assign("/admin")}
-                                className="inline-flex items-center gap-2 border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium tracking-[0.08em] text-void uppercase transition-colors hover:border-signal hover:bg-signal"
-                            >
-                                <ShieldCheck className="h-3.5 w-3.5" />
-                                <span>Sign in with Cloudflare Access</span>
-                            </button>
-                            <Link
-                                to="/"
-                                className="inline-flex items-center gap-1.5 border border-white/15 px-4 py-2 font-mono text-xs tracking-[0.08em] text-ink-2 uppercase transition-colors hover:border-white/35 hover:text-ink"
-                            >
-                                <span>Back to Home</span>
-                            </Link>
-                        </div>
-                    </section>
-                ) : (
-                    <div className="space-y-6">
-                        {session && (
-                            <div className="flex flex-wrap items-center justify-between gap-3 border border-white/[0.08] bg-surface/60 px-4 py-2.5 font-mono text-[11px]">
-                                {demo ? (
-                                    <p className="text-amber-400">
-                                        Sample data: none of this is real.
-                                    </p>
-                                ) : (
-                                    <div className="flex flex-wrap items-center gap-2 text-ink-2">
-                                        <ShieldCheck className="h-3.5 w-3.5 text-signal" />
-                                        <span className="text-ink">{session.email}</span>
-                                        <span className="text-white/20">/</span>
-                                        <span className="text-ink-3 uppercase">
-                                            {session.authMode === "cloudflare-access"
-                                                ? "Cloudflare Access"
-                                                : "Local Dev Bypass"}
-                                        </span>
-                                    </div>
-                                )}
-                                <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.1em] uppercase">
-                                    <span
-                                        className={`border px-2 py-0.5 ${session.integrations.github ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
-                                    >
-                                        GitHub {session.integrations.github ? "ON" : "OFF"}
-                                    </span>
-                                    <span
-                                        className={`border px-2 py-0.5 ${session.integrations.grafana ? "border-signal/40 text-signal" : "border-white/10 text-ink-3"}`}
-                                    >
-                                        Grafana {session.integrations.grafana ? "ON" : "OFF"}
-                                    </span>
-                                </div>
-                            </div>
-                        )}
+            <main className="relative mx-auto max-w-7xl px-5 py-4 sm:px-8">
+                <ServiceStrip
+                    telemetry={telemetry}
+                    error={
+                        telemetryError ??
+                        (telemetry?.status === "error"
+                            ? (telemetry.message ?? "Grafana request failed")
+                            : null)
+                    }
+                    selectedId={selectedServiceId}
+                    onSelect={setSelectedServiceId}
+                />
 
-                        <ServiceStrip
-                            telemetry={telemetry}
-                            error={
-                                telemetryError ??
-                                (telemetry?.status === "error"
-                                    ? (telemetry.message ?? "Grafana request failed")
-                                    : null)
-                            }
-                            selectedId={selectedServiceId}
-                            onSelect={setSelectedServiceId}
-                        />
-
-                        <div
-                            role="tablist"
-                            aria-label="Admin sections"
-                            className="flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-3"
+                <div
+                    role="tablist"
+                    aria-label="Admin sections"
+                    className="my-4 flex w-fit rounded-full border border-white/12 bg-white/[0.06] p-1 max-sm:w-full"
+                >
+                    {TABS.map(({ id, label, icon: Icon }) => (
+                        <button
+                            key={id}
+                            id={`tab-${id}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === id}
+                            aria-controls={`panel-${id}`}
+                            onClick={() => setTab(id)}
+                            className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs tracking-[0.1em] uppercase transition-colors max-sm:grow max-sm:px-2 ${
+                                tab === id
+                                    ? "bg-white/15 text-white"
+                                    : "text-white/65 hover:text-white"
+                            }`}
                         >
-                            {TABS.map(({ id, label, icon: Icon }) => (
-                                <button
-                                    key={id}
-                                    id={`tab-${id}`}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === id}
-                                    aria-controls={`panel-${id}`}
-                                    onClick={() => setTab(id)}
-                                    className={`inline-flex shrink-0 items-center gap-2 border px-3.5 py-2 font-mono text-xs tracking-[0.1em] uppercase -outline-offset-2 transition-colors ${
-                                        tab === id
-                                            ? "border-signal bg-signal/10 text-signal"
-                                            : "border-white/10 text-ink-2 hover:border-white/25 hover:text-ink"
-                                    }`}
-                                >
-                                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>{label}</span>
-                                </button>
-                            ))}
-                        </div>
+                            <Icon
+                                className={`h-3.5 w-3.5 max-sm:hidden ${tab === id ? "text-aether" : ""}`}
+                                aria-hidden="true"
+                            />
+                            <span>{label}</span>
+                        </button>
+                    ))}
+                </div>
 
-                        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-                            {tab === "metrics" && (
-                                <MetricsPanel
-                                    fetchMetrics={api.fetchMetrics}
-                                    session={panelSession}
-                                    refreshCount={refreshCount}
-                                    selected={selectedService}
-                                    onUnauthenticated={requireSignIn}
-                                />
-                            )}
+                <div
+                    role="tabpanel"
+                    id={`panel-${tab}`}
+                    aria-labelledby={`tab-${tab}`}
+                    className="relative"
+                >
+                    {tab === "metrics" && (
+                        <MetricsPanel
+                            fetchMetrics={api.fetchMetrics}
+                            session={panelSession}
+                            refreshCount={refreshCount}
+                            selected={selectedService}
+                            onUnauthenticated={requireSignIn}
+                        />
+                    )}
 
-                            {tab === "development" && (
-                                <DevelopmentPanel
-                                    overview={github}
-                                    loading={authState === "loading" || cloudLoading}
-                                    offline={authState === "offline"}
-                                    fetchError={githubError}
-                                    selected={selectedService}
-                                />
-                            )}
+                    {tab === "development" && (
+                        <DevelopmentPanel
+                            overview={github}
+                            loading={authState === "loading" || cloudLoading}
+                            offline={authState === "offline"}
+                            fetchError={githubError}
+                            selected={selectedService}
+                        />
+                    )}
 
-                            {tab === "logs" && (
-                                <LogsPanel
-                                    fetchLogs={api.fetchLogs}
-                                    session={panelSession}
-                                    selected={selectedService}
-                                    onUnauthenticated={requireSignIn}
-                                />
-                            )}
-                        </div>
-                    </div>
-                )}
+                    {tab === "logs" && (
+                        <LogsPanel
+                            fetchLogs={api.fetchLogs}
+                            session={panelSession}
+                            selected={selectedService}
+                            onUnauthenticated={requireSignIn}
+                        />
+                    )}
+                </div>
             </main>
         </div>
     );

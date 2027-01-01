@@ -3,13 +3,11 @@ import GroundShader, {
     type ShaderSetup,
     type ShaderTexture,
 } from "./GroundShader.tsx";
+import { SPIRE_LIGHT } from "./world-landmarks.ts";
 
-/** The light starts in a glowing core between the prongs and comes into the open at their tips. In world-ground.avif pixels. */
-const BEAM_X = 3102;
-const CORE_Y = 754;
+const { x: BEAM_X, core: CORE_Y, tip: TIP_Y } = SPIRE_LIGHT;
+/** Where it comes into the open, at the tips of the prongs. */
 const ROOT_Y = 550;
-/** Where the beam has faded into the sky. */
-const TIP_Y = 260;
 /** The beam, with room for what a flare lights up beside it. */
 const REGION: GroundRegion = { x: BEAM_X - 140, y: 0, w: 280, h: 860 };
 

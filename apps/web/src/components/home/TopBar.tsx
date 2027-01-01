@@ -1,12 +1,11 @@
 import { profile } from "@hsin19/content";
-import { Command } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchSession } from "../../services/admin-api.ts";
 import CrestMark from "../CrestMark.tsx";
-import { useOpenPortal } from "../portal-context.tsx";
+import PortalButton from "../PortalButton.tsx";
 
 export default function TopBar() {
-    const openPortal = useOpenPortal();
     const [signedIn, setSignedIn] = useState(false);
 
     useEffect(() => {
@@ -31,21 +30,12 @@ export default function TopBar() {
                 </a>
 
                 <div className="pointer-events-auto flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={openPortal}
-                        aria-label="Open portal"
-                        className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs text-white/90 transition-colors hover:border-white/45 hover:text-white"
-                    >
-                        <Command className="h-3 w-3 text-aether" />
-                        <span>K</span>
-                    </button>
+                    <PortalButton />
 
                     {/* A shortcut for the signed-in owner only; signing in starts from the footer or the portal. */}
                     {signedIn && (
-                        // Full navigation lets Cloudflare Access renew a session that expired while this page was open.
-                        <a
-                            href="/admin"
+                        <Link
+                            to="/admin"
                             className="world-glass-soft inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-mono text-xs tracking-[0.08em] text-white/90 uppercase transition-colors hover:border-aether/60 hover:text-white"
                         >
                             <span
@@ -53,7 +43,7 @@ export default function TopBar() {
                                 aria-hidden="true"
                             />
                             <span>Admin</span>
-                        </a>
+                        </Link>
                     )}
                 </div>
             </div>

@@ -81,7 +81,7 @@ const OVERVIEW = githubOverview({
 
 describe("admin development tab", () => {
     it("lists issues and pull requests, with Dependabot's on request", async () => {
-        const app = createAdminApp({ github: true });
+        const app = createAdminApp();
         app.api("/api/github/overview", () => json(OVERVIEW));
         await openDevelopment(app);
 
@@ -98,7 +98,7 @@ describe("admin development tab", () => {
     });
 
     it("narrows every block, totals included, to the picked service", async () => {
-        const app = createAdminApp({ github: true });
+        const app = createAdminApp();
         app.api("/api/github/overview", () => json(OVERVIEW));
         await openDevelopment(app);
         await screen.findByText("Shorten the cover text");
@@ -115,7 +115,7 @@ describe("admin development tab", () => {
     });
 
     it("tells loading, failed, and not configured apart, and shows services meanwhile", async () => {
-        const app = createAdminApp({ github: true });
+        const app = createAdminApp();
         const { opened, release } = gate();
         app.api("/api/github/overview", async () => {
             await opened;
@@ -126,7 +126,7 @@ describe("admin development tab", () => {
         );
         await openDevelopment(app);
         expect(screen.getByText(/Loading GitHub repositories/)).toBeTruthy();
-        await waitFor(() => expect(serviceTile("Finchie").textContent).toContain("ONLINE"));
+        await waitFor(() => expect(serviceTile("Finchie").textContent).toContain("Online"));
 
         release();
         expect(await screen.findByText("GitHub Request Failed")).toBeTruthy();
@@ -143,13 +143,13 @@ describe("admin service strip", () => {
     it("says where each service runs when their status is unknown, and never links away", async () => {
         await createAdminApp().open("/admin");
         await screen.findByRole("region", { name: "Services" });
-        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("EDGE"));
-        expect(serviceTile("Finchie").textContent).toContain("HOMELAB");
+        await waitFor(() => expect(serviceTile("Hop").textContent).toContain("edge"));
+        expect(serviceTile("Finchie").textContent).toContain("homelab");
         expect(services().queryAllByRole("link")).toHaveLength(0);
     });
 
     it("explains a failed status check", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         app.api("/api/telemetry/overview", () =>
             json(serviceStatus({ status: "error", message: "Prometheus returned HTTP 502" })),
         );

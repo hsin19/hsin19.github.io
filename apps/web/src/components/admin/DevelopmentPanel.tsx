@@ -1,15 +1,9 @@
 import type { ServiceItem } from "@hsin19/content";
 import type { CheckState, GitHubOverviewResponse } from "@hsin19/worker/contracts";
-import {
-    AlertTriangle,
-    ArrowUpRight,
-    CircleDot,
-    FolderGit2,
-    GitPullRequest,
-    Lock,
-} from "lucide-react";
+import { ArrowUpRight, CircleDot, FolderGit2, GitPullRequest, Lock } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { GitHubIcon } from "../BrandIcons.tsx";
+import { PILL } from "../PortalButton.tsx";
+import { Notice, Panel } from "./Panel.tsx";
 
 interface DevelopmentPanelProps {
     overview: GitHubOverviewResponse | null;
@@ -48,9 +42,9 @@ function relativeTime(iso: string): string {
 
 function checkDotClass(state: CheckState): string {
     if (state === "success") return "bg-signal";
-    if (state === "failure") return "bg-seal";
+    if (state === "failure") return "bg-red-400";
     if (state === "pending") return "bg-amber-400";
-    return "bg-white/25";
+    return "bg-white/35";
 }
 
 function checkLabel(state: CheckState): string {
@@ -60,15 +54,60 @@ function checkLabel(state: CheckState): string {
     return "No checks";
 }
 
-function Stat({ label, value, children }: { label: string; value: number; children?: ReactNode }) {
+function Code({ children }: { children: string }) {
     return (
-        <div className="border border-white/[0.09] bg-surface p-4">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-3 uppercase">{label}</p>
-            <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                <p className="font-sans text-2xl font-bold text-ink tabular-nums">{value}</p>
-                {children}
-            </div>
-        </div>
+        <code className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-xs text-white">
+            {children}
+        </code>
+    );
+}
+
+function Tag({ children }: { children: string }) {
+    return (
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/70">
+            {children}
+        </span>
+    );
+}
+
+function Count({ children }: { children: string }) {
+    return <span className="text-xs text-white/55">{children}</span>;
+}
+
+function Empty({ children }: { children: ReactNode }) {
+    return <p className="p-3.5 text-sm text-white/60">{children}</p>;
+}
+
+interface RowProps {
+    url: string;
+    title: string;
+    at: string;
+    /** The line above the title. */
+    children: ReactNode;
+}
+
+/** One pull request or issue. */
+function Row({ url, title, at, children }: RowProps) {
+    return (
+        <li>
+            <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start justify-between gap-3 px-3.5 py-2 transition-colors hover:bg-white/[0.06]"
+            >
+                <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/70">
+                        {children}
+                    </div>
+                    <p className="truncate text-sm text-white">{title}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-xs text-white/55">
+                    <span>{relativeTime(at)}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-colors group-hover:text-aether" />
+                </div>
+            </a>
+        </li>
     );
 }
 
@@ -86,54 +125,23 @@ export default function DevelopmentPanel({
 
     if (offline) {
         return (
-            <section className="border border-white/[0.09] bg-surface p-6">
-                <div className="flex items-start gap-3">
-                    <GitHubIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-2" />
-                    <div className="space-y-1.5">
-                        <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                            GitHub Dev Overview — Local Preview
-                        </h2>
-                        <p className="max-w-2xl text-xs leading-relaxed text-ink-2">
-                            The Worker API is unavailable in this session. Start{" "}
-                            <code className="border border-white/10 bg-void px-1.5 py-0.5 font-mono text-[11px] text-ink">
-                                pnpm dev
-                            </code>{" "}
-                            with{" "}
-                            <code className="border border-white/10 bg-void px-1.5 py-0.5 font-mono text-[11px] text-ink">
-                                apps/web/.dev.vars
-                            </code>{" "}
-                            or deploy to Cloudflare Workers to load open PRs and issues across
-                            repositories pushed in the last 6 months.
-                        </p>
-                    </div>
-                </div>
-            </section>
+            <Notice title="GitHub Dev Overview — Local Preview">
+                The Worker API is unavailable in this session. Start <Code>pnpm dev</Code> with{" "}
+                <Code>apps/web/.dev.vars</Code> or deploy to Cloudflare Workers to load open PRs and
+                issues across repositories pushed in the last 6 months.
+            </Notice>
         );
     }
 
     if (loading && !overview) {
-        return (
-            <section className="border border-white/[0.09] bg-surface p-6 font-mono text-xs text-ink-3">
-                Loading GitHub repositories, pull requests, and issues...
-            </section>
-        );
+        return <Notice>Loading GitHub repositories, pull requests, and issues...</Notice>;
     }
 
     if (fetchError && !overview) {
         return (
-            <section className="border border-seal/40 bg-surface p-6">
-                <div className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-seal" />
-                    <div className="space-y-1.5">
-                        <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                            GitHub Request Failed
-                        </h2>
-                        <p className="max-w-2xl font-mono text-xs leading-relaxed text-ink-2">
-                            {fetchError}
-                        </p>
-                    </div>
-                </div>
-            </section>
+            <Notice title="GitHub Request Failed" failed>
+                {fetchError}
+            </Notice>
         );
     }
 
@@ -141,29 +149,16 @@ export default function DevelopmentPanel({
         const isError = overview?.status === "error";
         return (
             <div className="space-y-4">
-                {fetchError && (
-                    <div className="border border-seal/40 bg-surface px-4 py-2.5 font-mono text-xs text-seal">
-                        Refresh failed: {fetchError}
-                    </div>
-                )}
-                <section className="border border-white/[0.09] bg-surface p-6">
-                    <div className="flex items-start gap-3">
-                        <GitHubIcon
-                            className={`mt-0.5 h-5 w-5 shrink-0 ${isError ? "text-seal" : "text-amber-400"}`}
-                        />
-                        <div className="space-y-1.5">
-                            <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                                {isError
-                                    ? "GitHub Integration Error"
-                                    : "GitHub Integration Not Configured"}
-                            </h2>
-                            <p className="max-w-2xl font-mono text-xs leading-relaxed text-ink-2">
-                                {overview?.message ??
-                                    "Set GITHUB_TOKEN on the Worker to enable GitHub tracking."}
-                            </p>
-                        </div>
-                    </div>
-                </section>
+                {fetchError && <Notice failed>Refresh failed: {fetchError}</Notice>}
+                <Notice
+                    title={
+                        isError ? "GitHub Integration Error" : "GitHub Integration Not Configured"
+                    }
+                    failed={isError}
+                >
+                    {overview?.message ??
+                        "Set GITHUB_TOKEN on the Worker to enable GitHub tracking."}
+                </Notice>
             </div>
         );
     }
@@ -174,208 +169,145 @@ export default function DevelopmentPanel({
         : overview.pullRequests.filter((pr) => !pr.isDependabot);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-2">
             {fetchError && (
-                <div className="border border-seal/40 bg-surface px-4 py-2.5 font-mono text-xs text-seal">
-                    Refresh failed: {fetchError} (showing last loaded snapshot)
-                </div>
+                <Notice failed>Refresh failed: {fetchError} (showing last loaded snapshot)</Notice>
             )}
-            <div className="grid grid-cols-3 gap-3">
-                <Stat label="Active Repos (6m)" value={overview.activeRepos.length} />
-                <Stat label="Open PRs" value={overview.totalOpenPrs}>
-                    <span className="font-mono text-[10px] text-ink-3">
-                        {overview.totalOpenPrs > overview.pullRequests.length &&
-                            `top ${overview.pullRequests.length}: `}
-                        {overview.pullRequests.length - dependabotCount} human · {dependabotCount}{" "}
-                        bot
-                    </span>
-                </Stat>
-                <Stat label="Open Issues" value={overview.totalOpenIssues} />
-            </div>
             {/* grid-cols-1 is minmax(0, 1fr): without it the mobile column grows to the longest title and truncate never applies. */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="space-y-6 lg:col-span-7">
-                    <section className="border border-white/[0.09] bg-surface">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <GitPullRequest className="h-3.5 w-3.5 text-signal" />
-                                <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                                    Open Pull Requests
-                                </h2>
-                            </div>
-                            {dependabotCount > 0 && (
+            <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-12">
+                <div className="lg:col-span-7">
+                    <Panel
+                        id="pull-requests"
+                        title="Open Pull Requests"
+                        icon={GitPullRequest}
+                        detail={
+                            <>
+                                {overview.totalOpenPrs > overview.pullRequests.length &&
+                                    `newest ${overview.pullRequests.length} of ${overview.totalOpenPrs}: `}
+                                {overview.pullRequests.length - dependabotCount} human ·{" "}
+                                {dependabotCount} bot
+                            </>
+                        }
+                        aside={
+                            dependabotCount > 0 && (
                                 <button
                                     type="button"
                                     aria-pressed={showDependabot}
                                     onClick={() => setShowDependabot((prev) => !prev)}
-                                    className="border border-white/12 bg-void px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-ink-2 uppercase transition-colors hover:border-white/30 hover:text-ink"
+                                    className={`${PILL} -my-1 py-1`}
                                 >
                                     {showDependabot
                                         ? `Hide Dependabot (${dependabotCount})`
                                         : `Show Dependabot (${dependabotCount})`}
                                 </button>
-                            )}
-                        </div>
-
+                            )
+                        }
+                    >
                         {visiblePrs.length === 0 ? (
-                            <p className="p-5 font-mono text-xs text-ink-3">
+                            <Empty>
                                 {overview.pullRequests.length > 0
                                     ? `No human pull requests open (${dependabotCount} Dependabot PRs hidden).`
                                     : `No open pull requests ${where}.`}
-                            </p>
+                            </Empty>
                         ) : (
-                            <ul className="divide-y divide-white/[0.07]">
+                            <ul className="divide-y divide-white/[0.08]">
                                 {visiblePrs.map((pr) => (
-                                    <li key={pr.id}>
-                                        <a
-                                            href={pr.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-hover"
-                                        >
-                                            <div className="min-w-0 space-y-1">
-                                                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                                                    <span
-                                                        className={`h-2 w-2 rounded-full ${checkDotClass(pr.checkState)}`}
-                                                        title={checkLabel(pr.checkState)}
-                                                        aria-hidden="true"
-                                                    />
-                                                    <span className="sr-only">
-                                                        {checkLabel(pr.checkState)}
-                                                    </span>
-                                                    <span className="text-ink-2">
-                                                        {pr.repo}#{pr.number}
-                                                    </span>
-                                                    {pr.isDraft && (
-                                                        <span className="border border-white/10 px-1.5 py-0.5 text-[9px] text-ink-3 uppercase">
-                                                            Draft
-                                                        </span>
-                                                    )}
-                                                    {pr.isDependabot && (
-                                                        <span className="border border-white/10 px-1.5 py-0.5 text-[9px] text-ink-3 uppercase">
-                                                            Dependabot
-                                                        </span>
-                                                    )}
-                                                    <span className="text-ink-3">@{pr.author}</span>
-                                                </div>
-                                                <p className="truncate text-sm text-ink">
-                                                    {pr.title}
-                                                </p>
-                                            </div>
-                                            <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-ink-3">
-                                                <span>{relativeTime(pr.updatedAt)}</span>
-                                                <ArrowUpRight className="h-3.5 w-3.5 transition-colors group-hover:text-signal" />
-                                            </div>
-                                        </a>
-                                    </li>
+                                    <Row
+                                        key={pr.id}
+                                        url={pr.url}
+                                        at={pr.updatedAt}
+                                        title={pr.title}
+                                    >
+                                        <span
+                                            className={`h-2 w-2 rounded-full ${checkDotClass(pr.checkState)}`}
+                                            title={checkLabel(pr.checkState)}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="sr-only">{checkLabel(pr.checkState)}</span>
+                                        <span>
+                                            {pr.repo}#{pr.number}
+                                        </span>
+                                        {pr.isDraft && <Tag>Draft</Tag>}
+                                        {pr.isDependabot && <Tag>Dependabot</Tag>}
+                                        <span className="text-white/50">@{pr.author}</span>
+                                    </Row>
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </Panel>
                 </div>
 
-                <div className="space-y-6 lg:col-span-5">
-                    <section className="border border-white/[0.09] bg-surface">
-                        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <CircleDot className="h-3.5 w-3.5 text-signal" />
-                                <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                                    Open Issues
-                                </h2>
-                            </div>
-                            <span className="font-mono text-[11px] text-ink-3">
+                <div className="space-y-2 lg:col-span-5">
+                    <Panel
+                        id="issues"
+                        title="Open Issues"
+                        icon={CircleDot}
+                        aside={
+                            <Count>
                                 {overview.totalOpenIssues > overview.issues.length
                                     ? `showing ${overview.issues.length} of ${overview.totalOpenIssues}`
                                     : `${overview.issues.length} open`}
-                            </span>
-                        </div>
-
+                            </Count>
+                        }
+                    >
                         {overview.issues.length === 0 ? (
-                            <p className="p-5 font-mono text-xs text-ink-3">
-                                No open issues {where}.
-                            </p>
+                            <Empty>No open issues {where}.</Empty>
                         ) : (
-                            <ul className="divide-y divide-white/[0.07]">
+                            <ul className="divide-y divide-white/[0.08]">
                                 {overview.issues.map((issue) => (
-                                    <li key={issue.id}>
-                                        <a
-                                            href={issue.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-hover"
-                                        >
-                                            <div className="min-w-0 space-y-1.5">
-                                                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-3">
-                                                    <span className="text-ink-2">
-                                                        {issue.repo}#{issue.number}
-                                                    </span>
-                                                    {issue.labels.map((label) => (
-                                                        <span
-                                                            key={label}
-                                                            className="border border-white/10 bg-void px-1.5 py-0.5 text-[9px] text-ink-3"
-                                                        >
-                                                            {label}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                                <p className="truncate text-sm text-ink">
-                                                    {issue.title}
-                                                </p>
-                                            </div>
-                                            <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-ink-3">
-                                                <span>{relativeTime(issue.updatedAt)}</span>
-                                                <ArrowUpRight className="h-3.5 w-3.5 transition-colors group-hover:text-signal" />
-                                            </div>
-                                        </a>
-                                    </li>
+                                    <Row
+                                        key={issue.id}
+                                        url={issue.url}
+                                        at={issue.updatedAt}
+                                        title={issue.title}
+                                    >
+                                        <span>
+                                            {issue.repo}#{issue.number}
+                                        </span>
+                                        {issue.labels.map((label) => (
+                                            <Tag key={label}>{label}</Tag>
+                                        ))}
+                                    </Row>
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </Panel>
 
-                    <section className="border border-white/[0.09] bg-surface">
-                        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <FolderGit2 className="h-3.5 w-3.5 text-ink-2" />
-                                <h2 className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase">
-                                    Active Repos ({overview.windowDays}d)
-                                </h2>
-                            </div>
-                            <span className="font-mono text-[11px] text-ink-3">
-                                {overview.activeRepos.length}{" "}
-                                {overview.activeRepos.length === 1 ? "repo" : "repos"}
-                            </span>
-                        </div>
-
+                    <Panel
+                        id="repos"
+                        title="Active Repos"
+                        icon={FolderGit2}
+                        aside={
+                            <Count>{`${overview.activeRepos.length} in ${overview.windowDays} days`}</Count>
+                        }
+                    >
                         {overview.activeRepos.length === 0 ? (
-                            <p className="p-5 font-mono text-xs text-ink-3">
+                            <Empty>
                                 No non-archived repositories pushed in the last{" "}
                                 {overview.windowDays} days.
-                            </p>
+                            </Empty>
                         ) : (
-                            <ul className="divide-y divide-white/[0.07]">
+                            <ul className="divide-y divide-white/[0.08]">
                                 {overview.activeRepos.map((repo) => (
                                     <li key={repo.name}>
                                         <a
                                             href={repo.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="group flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-surface-hover"
+                                            className="flex items-center justify-between gap-3 px-3.5 py-1.5 transition-colors hover:bg-white/[0.06]"
                                         >
-                                            <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
+                                            <span className="flex min-w-0 items-center gap-2 text-sm text-white">
+                                                <span className="truncate">{repo.name}</span>
                                                 {repo.isPrivate && (
                                                     <Lock
-                                                        className="h-3 w-3 shrink-0 text-ink-3"
+                                                        className="h-3 w-3 shrink-0 text-white/45"
                                                         aria-hidden="true"
                                                     />
                                                 )}
-                                                <span className="truncate font-mono text-xs">
-                                                    {repo.name}
-                                                </span>
                                             </span>
-                                            <span className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-ink-3">
+                                            <span className="flex shrink-0 items-center gap-3 text-xs text-white/55">
                                                 {repo.openPrCount > 0 && (
-                                                    <span className="text-signal">
+                                                    <span className="text-white/90">
                                                         {repo.openPrCount} PR
                                                     </span>
                                                 )}
@@ -389,7 +321,7 @@ export default function DevelopmentPanel({
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </Panel>
                 </div>
             </div>
         </div>

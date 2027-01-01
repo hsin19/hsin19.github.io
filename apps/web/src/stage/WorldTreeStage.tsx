@@ -9,7 +9,7 @@ import worldTreeImg from "../assets/world-tree.avif";
 import { useMotion } from "../lib/use-motion.ts";
 import CloudCurtain from "./CloudCurtain.tsx";
 import SunRays from "./SunRays.tsx";
-import { cameraOffsets, REALM_LANDMARKS } from "./world-landmarks.ts";
+import { cameraOffsets, REALM_LANDMARKS, TREE_PLACE } from "./world-landmarks.ts";
 import WorldEffectsLayer, { loadEffectPictures } from "./WorldEffectsLayer.tsx";
 
 interface Particle {
@@ -594,18 +594,18 @@ export default function WorldTreeStage() {
                                     {wantsWorld && <WorldEffectsLayer layer="ground" />}
                                 </div>
                                 {/* Grounding contact shadow directly beneath the World Tree roots */}
-                                <div className="tree-shadow pointer-events-none absolute top-[53%] left-[37%] h-[11%] w-[26%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] opacity-0 blur-md" />
+                                <div className={`tree-shadow opacity-0 ${TREE_PLACE.shadow}`} />
                                 {/* Exact 4x standalone World Tree locked 1:1 to the continent */}
                                 <img
                                     src={wantsWorld ? worldTreeImg : undefined}
                                     alt=""
-                                    className="plate-tree absolute top-[4.7619%] left-[24.1815%] h-[55.0265%] w-[51.8601%]"
+                                    className={`plate-tree ${TREE_PLACE.tree}`}
                                 />
                                 {/* Foreground mountain mist hugging the lower root tips so the tree embeds seamlessly into the ridge */}
                                 <img
                                     src={wantsWorld ? rootMistFgImg : undefined}
                                     alt=""
-                                    className="root-mist-fg absolute top-[51%] left-[33%] h-[18%] w-[36%] opacity-0"
+                                    className={`root-mist-fg opacity-0 ${TREE_PLACE.mist}`}
                                 />
                                 {/* 16:9 world-aligned foreground wildlife (golden finches soaring over Finchie's Treasury Vault). */}
                                 <div

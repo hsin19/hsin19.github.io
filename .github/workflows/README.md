@@ -16,7 +16,7 @@ pages-redirect.yml  redirect edits -> deploy static redirect to GitHub Pages (hs
 
 Every pull request from a branch of this repository, except Dependabot's, is deployed to `pr-<number>-hsin19.<subdomain>.workers.dev`, and each push updates it. Anyone can open it:
 
-- `/` is the home page and `/demo` the admin page over sample data. `/admin` only shows the sign-in prompt, because Cloudflare Access does not cover that address.
+- `/` is the home page and `/demo` the admin page over sample data. `/admin` only leads to `/demo`, because nobody can sign in there: Cloudflare Access does not cover that address.
 - It has none of the production secrets: Cloudflare does not pass the deployed Worker's secrets on to previews. Don't add them to the Worker's "Previews Base" settings, which every new preview copies.
 - `CLOUDFLARE_API_TOKEN` could deploy to `hsin19.com`, so it never meets the pull request's code: one job builds without it, another uploads the result with `cf` from `main`. That stops a malicious dependency, not somebody who can push a branch, because they can change the workflow itself.
 - Nothing removes a preview when its pull request closes. At 100 previews (the limit on the free plan) Cloudflare deletes the one that was deployed to least recently.

@@ -219,7 +219,13 @@ describe("worker admin API", () => {
         const session = (await okRes.json()) as SessionResponse;
         expect(session.email).toBe("owner@example.com");
         expect(session.authMode).toBe("cloudflare-access");
-        expect(session.integrations).toEqual({ github: true, grafana: false });
+
+        const login = (headers: Record<string, string>) =>
+            app.request("https://hsin19.com/api/login", { headers }, env);
+        const signedIn = await login({ "Cf-Access-Jwt-Assertion": validToken });
+        expect(signedIn.status).toBe(302);
+        expect(signedIn.headers.get("Location")).toBe("/admin");
+        expect((await login({})).status).toBe(401);
 
         const wrongAudToken = await signJwt({
             iss: `https://${TEAM_DOMAIN}`,

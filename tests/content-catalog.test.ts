@@ -106,7 +106,7 @@ function createCatalog(overrides: FixtureFiles = {}) {
         JSON.stringify(overrides.services ?? validServices),
     );
 
-    for (const icon of overrides.icons ?? ["crest", "seal", "demo"]) {
+    for (const icon of overrides.icons ?? ["crest", "demo"]) {
         writeFileSync(join(iconsDir, `${icon}.svg`), "<svg></svg>");
     }
 
@@ -126,7 +126,7 @@ describe("content catalog integrity", () => {
     });
 
     it("rejects missing icon assets referenced by featured projects or services", () => {
-        const result = validateContent(createCatalog({ icons: ["crest", "seal"] }));
+        const result = validateContent(createCatalog({ icons: ["crest"] }));
         expect(result.errors).toContain(
             'projects[0].featured.icon references missing icon "demo.svg"',
         );

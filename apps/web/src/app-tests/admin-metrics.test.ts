@@ -39,7 +39,7 @@ const tile = (label: string) =>
 
 describe("admin metrics tab", () => {
     it("shows current values, and flags breaches and silent hosts", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const silent = card({ id: "backup", label: "Last backup", unit: "hours-ago", value: null });
         app.api("/api/telemetry/metrics", () => json(metrics({ cards: [card({}), COST, silent] })));
         await app.open("/admin");
@@ -57,7 +57,7 @@ describe("admin metrics tab", () => {
     });
 
     it("reads out a past day while pointed at, and keeps it once pinned", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         app.api("/api/telemetry/metrics", () => json(metrics({ cards: [COST] })));
         await app.open("/admin");
         const trend = await screen.findByRole("slider", {
@@ -89,7 +89,7 @@ describe("admin metrics tab", () => {
     });
 
     it("narrows to the picked service, and stays on it from tab to tab", async () => {
-        const app = createAdminApp({ grafana: true });
+        const app = createAdminApp();
         const jobs = card({ id: "jobs", serviceId: "finchie", label: "Jobs", unit: "count" });
         app.api("/api/telemetry/metrics", () => json(metrics({ cards: [card({}), jobs] })));
         await app.open("/admin");

@@ -9,9 +9,10 @@ import {
     type LogRange,
     type LogsResponse,
 } from "@hsin19/worker/contracts";
-import { RefreshCw, ScrollText, Search } from "lucide-react";
+import { ChevronDown, RefreshCw, ScrollText, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { AdminApi } from "../../services/admin-api.ts";
+import { Panel, SourceState } from "./Panel.tsx";
 
 interface LogsPanelProps {
     fetchLogs: AdminApi["fetchLogs"];
@@ -30,14 +31,41 @@ const SEARCH_DEBOUNCE_MS = 400;
 const BASELINE_LEVELS: LogLevel[] = ["error", "warn", "info", "debug"];
 
 const LEVEL_STYLE: Record<LogLevel, { chip: string; text: string }> = {
-    critical: { chip: "border-seal/60 text-seal", text: "text-seal" },
-    error: { chip: "border-seal/50 text-seal", text: "text-seal" },
+    critical: { chip: "border-red-400/70 text-red-400", text: "text-red-400 font-semibold" },
+    error: { chip: "border-red-400/60 text-red-400", text: "text-red-400" },
     warn: { chip: "border-amber-400/50 text-amber-400", text: "text-amber-400" },
-    info: { chip: "border-signal/40 text-signal", text: "text-signal" },
-    debug: { chip: "border-white/15 text-ink-2", text: "text-ink-2" },
-    trace: { chip: "border-white/10 text-ink-3", text: "text-ink-3" },
-    unknown: { chip: "border-white/10 text-ink-3", text: "text-ink-3" },
+    info: { chip: "border-aether/50 text-aether", text: "text-aether" },
+    debug: { chip: "border-white/35 text-white/80", text: "text-white/65" },
+    trace: { chip: "border-white/35 text-white/80", text: "text-white/50" },
+    unknown: { chip: "border-white/35 text-white/80", text: "text-white/50" },
 };
+
+const FIELD =
+    "h-8 rounded-full border border-white/15 bg-sky-deep/60 text-xs text-white focus:border-aether/70 focus:outline-none disabled:opacity-40";
+
+interface LevelChipProps {
+    label: string;
+    /** `null` while nobody knows it. */
+    count: number | null;
+    active: boolean;
+    activeStyle: string;
+    disabled: boolean;
+    onClick: () => void;
+}
+
+function LevelChip({ label, count, active, activeStyle, disabled, onClick }: LevelChipProps) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            disabled={disabled}
+            className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors first-letter:uppercase disabled:opacity-40 ${active ? `${activeStyle} bg-white/10` : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"}`}
+        >
+            {label} {count !== null && <span className="tabular-nums">{count}</span>}
+        </button>
+    );
+}
 
 function formatTime(iso: string): string {
     const date = new Date(iso);
@@ -53,30 +81,32 @@ function LogRow({ entry, showService }: { entry: LogEntry; showService: boolean 
                 type="button"
                 onClick={() => setExpanded((value) => !value)}
                 aria-expanded={expanded}
-                className="grid w-full grid-cols-[auto_auto_1fr] gap-x-3 px-4 py-1.5 text-left font-mono text-[11px] leading-relaxed transition-colors hover:bg-surface-hover sm:grid-cols-[auto_auto_auto_1fr]"
+                className="grid w-full grid-cols-[auto_auto_1fr] gap-x-3 px-3.5 py-1 text-left font-mono text-[11px] leading-snug transition-colors hover:bg-white/[0.06] sm:text-xs sm:grid-cols-[auto_auto_auto_1fr]"
             >
                 <time
                     dateTime={entry.timestamp}
                     title={entry.timestamp}
-                    className="text-ink-3 tabular-nums"
+                    className="text-white/50 tabular-nums"
                 >
                     {formatTime(entry.timestamp)}
                 </time>
-                <span className={`w-12 uppercase ${LEVEL_STYLE[entry.level].text}`}>
+                <span className={`w-14 uppercase sm:w-16 ${LEVEL_STYLE[entry.level].text}`}>
                     {entry.level}
                 </span>
                 {showService && (
                     <span
-                        className="hidden max-w-[10rem] truncate text-ink-2 sm:block"
+                        className="hidden max-w-[10rem] truncate text-white/65 sm:block"
                         title={entry.service}
                     >
                         {entry.service}
                     </span>
                 )}
                 <span
-                    className={`min-w-0 text-ink [overflow-wrap:anywhere] ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}
+                    className={`min-w-0 text-white/95 [overflow-wrap:anywhere] ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}
                 >
-                    {showService && <span className="text-ink-2 sm:hidden">{entry.service} </span>}
+                    {showService && (
+                        <span className="text-white/65 sm:hidden">{entry.service} </span>
+                    )}
                     {entry.line}
                 </span>
             </button>
@@ -209,50 +239,39 @@ export default function LogsPanel({
                 : undefined;
 
     return (
-        <section
-            aria-labelledby="logs-heading"
-            className={`border bg-surface ${hasError ? "border-seal/40" : "border-white/[0.09]"}`}
-        >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-3">
-                <div className="flex items-start gap-3">
-                    <ScrollText
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${hasError ? "text-seal" : "text-signal"}`}
-                        aria-hidden="true"
-                    />
-                    <div>
-                        <h2
-                            id="logs-heading"
-                            className="font-mono text-xs font-medium tracking-[0.16em] text-ink uppercase"
-                        >
-                            Logs
-                        </h2>
-                        <p className="mt-0.5 font-mono text-[11px] text-ink-3">
-                            Grafana Cloud Loki · newest {data?.limit ?? LOG_ENTRY_LIMIT} lines
-                            {enabled &&
-                                data &&
-                                data.hidden.length > 0 &&
-                                ` · ${data.hidden.join(", ")} hidden`}
-                        </p>
-                    </div>
-                </div>
+        <Panel
+            id="logs"
+            title="Logs"
+            icon={ScrollText}
+            failed={hasError}
+            detail={
+                <>
+                    Newest {data?.limit ?? LOG_ENTRY_LIMIT} lines
+                    {enabled &&
+                        data &&
+                        data.hidden.length > 0 &&
+                        ` · ${data.hidden.join(", ")} hidden`}
+                </>
+            }
+            aside={
                 <div className="flex items-center gap-2">
-                    <span
-                        className={`border bg-void px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] uppercase ${
+                    <SourceState
+                        state={
                             hasError
-                                ? "border-seal/50 text-seal"
+                                ? "failed"
                                 : data?.status === "ok" && enabled
-                                  ? "border-signal/40 text-signal"
-                                  : "border-white/10 text-ink-2"
-                        }`}
+                                  ? "live"
+                                  : "waiting"
+                        }
                     >
                         {statusBadge}
-                    </span>
+                    </SourceState>
                     <button
                         type="button"
                         onClick={() => setRefreshTick((value) => value + 1)}
                         disabled={!enabled || loading}
                         aria-label="Refresh logs"
-                        className="border border-white/10 bg-void p-1 text-ink-2 transition-colors hover:text-signal disabled:opacity-40"
+                        className="-my-1 rounded-full p-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
                     >
                         <RefreshCw
                             className={`h-3.5 w-3.5 ${loading ? "motion-safe:animate-spin" : ""}`}
@@ -260,36 +279,46 @@ export default function LogsPanel({
                         />
                     </button>
                 </div>
-            </div>
-
-            <div className="space-y-3 border-b border-white/[0.08] px-4 py-3">
+            }
+        >
+            <div className="space-y-2 border-b border-white/10 px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                     <label className="sr-only" htmlFor="logs-service">
                         Service
                     </label>
-                    <select
-                        id="logs-service"
-                        value={service ?? ""}
-                        onChange={(event) =>
-                            setPicked({ under: selectedId, service: event.target.value || null })
-                        }
-                        disabled={!enabled}
-                        className="border border-white/10 bg-void px-2 py-1 font-mono text-xs text-ink focus:border-signal/60 focus:outline-none disabled:opacity-40"
-                    >
-                        <option value="">
-                            {selected ? `All of ${selected.name}` : "All services"}
-                        </option>
-                        {serviceOptions.map((name) => (
-                            <option key={name} value={name}>
-                                {name}
+                    {/* With an arrow of its own, because Safari gives its own look to a select that has the native one. */}
+                    <div className="relative">
+                        <select
+                            id="logs-service"
+                            value={service ?? ""}
+                            onChange={(event) =>
+                                setPicked({
+                                    under: selectedId,
+                                    service: event.target.value || null,
+                                })
+                            }
+                            disabled={!enabled}
+                            className={`${FIELD} appearance-none pr-9 pl-3.5`}
+                        >
+                            <option value="">
+                                {selected ? `All of ${selected.name}` : "All services"}
                             </option>
-                        ))}
-                    </select>
+                            {serviceOptions.map((name) => (
+                                <option key={name} value={name}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                        <ChevronDown
+                            className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-white/65"
+                            aria-hidden="true"
+                        />
+                    </div>
 
                     <div
                         role="group"
                         aria-label="Time range"
-                        className="flex border border-white/10 bg-void"
+                        className="flex h-8 rounded-full border border-white/15 bg-sky-deep/60 p-0.5"
                     >
                         {LOG_RANGES.map((value) => (
                             <button
@@ -298,7 +327,7 @@ export default function LogsPanel({
                                 onClick={() => setRange(value)}
                                 aria-pressed={range === value}
                                 disabled={!enabled}
-                                className={`px-2 py-1 font-mono text-[11px] transition-colors disabled:opacity-40 ${range === value ? "bg-signal/15 text-signal" : "text-ink-2 hover:text-ink"}`}
+                                className={`rounded-full px-2.5 text-xs transition-colors sm:px-3 disabled:opacity-40 ${range === value ? "bg-white/15 text-white" : "text-white/65 hover:text-white"}`}
                             >
                                 {value}
                             </button>
@@ -307,7 +336,7 @@ export default function LogsPanel({
 
                     <div className="relative min-w-[12rem] flex-1">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3"
+                            className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-white/55"
                             aria-hidden="true"
                         />
                         <input
@@ -318,48 +347,37 @@ export default function LogsPanel({
                             aria-label="Search log lines"
                             maxLength={LOG_SEARCH_MAX_LENGTH}
                             disabled={!enabled}
-                            className="w-full border border-white/10 bg-void py-1 pr-2 pl-7 font-mono text-xs text-ink placeholder:text-ink-3 focus:border-signal/60 focus:outline-none disabled:opacity-40"
+                            className={`${FIELD} w-full pr-3 pl-9 placeholder:text-white/50`}
                         />
                     </div>
                 </div>
 
-                <div role="group" aria-label="Log levels" className="flex gap-1.5 overflow-x-auto">
-                    <button
-                        type="button"
-                        onClick={() => setLevels([])}
-                        aria-pressed={levels.length === 0}
+                <div role="group" aria-label="Log levels" className="flex flex-wrap gap-1.5">
+                    <LevelChip
+                        label="All levels"
+                        count={totalCount}
+                        active={levels.length === 0}
+                        activeStyle="border-aether/60 text-white"
                         disabled={!enabled}
-                        className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase -outline-offset-2 transition-colors disabled:opacity-40 ${levels.length === 0 ? "border-signal/40 bg-signal/10 text-signal" : "border-white/10 text-ink-3 hover:text-ink"}`}
-                    >
-                        All levels{" "}
-                        {totalCount !== null && <span className="tabular-nums">{totalCount}</span>}
-                    </button>
-                    {chipLevels.map((level) => {
-                        const active = levels.includes(level);
-                        return (
-                            <button
-                                key={level}
-                                type="button"
-                                onClick={() => toggleLevel(level)}
-                                aria-pressed={active}
-                                disabled={!enabled}
-                                className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] uppercase -outline-offset-2 transition-colors disabled:opacity-40 ${active ? `${LEVEL_STYLE[level].chip} bg-white/[0.04]` : "border-white/10 text-ink-3 hover:text-ink"}`}
-                            >
-                                {level}{" "}
-                                {countByLevel && (
-                                    <span className="tabular-nums">
-                                        {countByLevel.get(level) ?? 0}
-                                    </span>
-                                )}
-                            </button>
-                        );
-                    })}
+                        onClick={() => setLevels([])}
+                    />
+                    {chipLevels.map((level) => (
+                        <LevelChip
+                            key={level}
+                            label={level}
+                            count={countByLevel && (countByLevel.get(level) ?? 0)}
+                            active={levels.includes(level)}
+                            activeStyle={LEVEL_STYLE[level].chip}
+                            disabled={!enabled}
+                            onClick={() => toggleLevel(level)}
+                        />
+                    ))}
                 </div>
             </div>
 
             {notice && (
                 <p
-                    className={`px-4 py-3 font-mono text-xs leading-relaxed ${hasError ? "text-seal" : "text-ink-2"}`}
+                    className={`px-3.5 py-3 text-sm leading-relaxed ${hasError ? "text-red-400" : "text-white/70"}`}
                 >
                     {notice}
                 </p>
@@ -368,19 +386,19 @@ export default function LogsPanel({
             {enabled &&
                 data?.status === "ok" &&
                 (data.entries.length === 0 ? (
-                    <p className="px-4 py-6 text-center font-mono text-xs text-ink-3">
+                    <p className="px-4 py-10 text-center text-sm text-white/60">
                         No log lines match these filters in the last {data.range}.
                     </p>
                 ) : (
                     <ol
                         aria-label="Log lines"
-                        className={`max-h-[32rem] divide-y divide-white/[0.05] overflow-y-auto py-1 ${loading ? "opacity-60" : ""}`}
+                        className={`max-h-[max(32rem,calc(100svh-21rem))] divide-y divide-white/[0.06] overflow-y-auto py-1 ${loading ? "opacity-60" : ""}`}
                     >
                         {data.entries.map((entry) => (
                             <LogRow key={entry.id} entry={entry} showService={service === null} />
                         ))}
                     </ol>
                 ))}
-        </section>
+        </Panel>
     );
 }

@@ -87,7 +87,8 @@ export async function fetchSession(): Promise<SessionProbeResult> {
             response.type === "opaqueredirect" ||
             (response.status >= 300 && response.status < 400)
         ) {
-            return { kind: "unauthenticated", reason: "Cloudflare Access sign-in required" };
+            // No reason: this is everybody who is not the owner, and the page says that it takes a sign-in.
+            return { kind: "unauthenticated", reason: "" };
         }
 
         if (response.status === 401 || response.status === 403) {

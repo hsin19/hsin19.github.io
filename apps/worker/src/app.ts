@@ -6,7 +6,6 @@ import type { WorkerEnv } from "./env.ts";
 import { fetchGitHubOverview } from "./github.ts";
 import { fetchLogs, parseLogsQuery } from "./logs.ts";
 import { fetchMetrics } from "./metrics.ts";
-import { isGrafanaConfigured } from "./prometheus.ts";
 import { fetchStats } from "./stats.ts";
 import { fetchTelemetryOverview } from "./telemetry.ts";
 
@@ -98,15 +97,17 @@ export function createApp(options?: CreateAppOptions) {
         await next();
     });
 
+    // Where the sign-in button leads. Cloudflare Access stops whoever is not signed in on the way, and sends them on to here afterwards.
+    app.get("/api/login", (c) => {
+        c.header("Cache-Control", "no-store");
+        return c.redirect("/admin");
+    });
+
     app.get("/api/session", (c) => {
         const identity = c.get("identity");
         const body: SessionResponse = {
             email: identity.email,
             authMode: identity.authMode,
-            integrations: {
-                github: Boolean(c.env.GITHUB_TOKEN?.trim()),
-                grafana: isGrafanaConfigured(c.env),
-            },
         };
         return c.json(body, 200, { "Cache-Control": "no-store" });
     });

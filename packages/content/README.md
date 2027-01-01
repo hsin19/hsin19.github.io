@@ -9,7 +9,7 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 - `data/projects.json` — Featured & archive projects (`resume` puts an entry in the PDF resume; `featured.status` is the line on how a project is doing, with `{numbers}` listed in `src/stats.ts`)
 - `data/experience.json` — Career & education timeline (supports `highlights`, `group` for intra-group transfers, and `resume`)
 - `data/services.json` — Live portals & homelab/edge service directory for the `⌘K` Portal and `/admin`
-- `icons/*.svg` — Canonical SVG marks for the crest, the seal, and projects
+- `icons/*.svg` — Canonical SVG marks for the crest and projects
 
 ## Consuming from Other Toolchains
 

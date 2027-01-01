@@ -4,7 +4,6 @@ export type IconId =
     | "homelab"
     | "hop"
     | "scout"
-    | "seal"
     | "show-me-way"
     | "teams-gateway";
 
@@ -86,6 +85,7 @@ export interface SiteCopy {
     experience: { title: string; intro: string };
     work: { title: string; intro: string };
     contact: { title: string };
+    signIn: { title: string; text: string };
     notFound: { title: string; text: string };
 }
 

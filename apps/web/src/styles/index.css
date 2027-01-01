@@ -45,15 +45,13 @@
     --font-mono:
         "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-    /* Core admin / dark surface tokens */
-    --color-void: #060708;
-    --color-surface: #0c0f12;
-    --color-surface-hover: #12171b;
+    /* Behind everything: what shows before a page is painted, and the night the admin page is set in. */
+    --color-void: #07121d;
     --color-ink: #f2f4f3;
     --color-ink-2: #8b9490;
     --color-ink-3: #525c57;
+    /* Only for what works, such as a service that is online. */
     --color-signal: #3ddc84;
-    --color-seal: #e53935;
 
     /* World Tree sky & atmosphere tokens */
     --color-sky-deep: #0b1926;

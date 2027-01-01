@@ -70,8 +70,8 @@ describe("admin page", () => {
     it("asks a signed-out visitor to sign in, and leads back home", async () => {
         const app = createApp();
         await app.open("/admin");
-        expect(await screen.findByRole("heading", { name: "Sign in required" })).toBeTruthy();
-        await app.user.click(screen.getByRole("link", { name: "Home" }));
+        expect(await screen.findByText(/Sign in required/)).toBeTruthy();
+        await app.user.click(screen.getByRole("link", { name: /home page/ }));
         expect(await screen.findByRole("button", { name: "Open portal" })).toBeTruthy();
         expect(window.location.pathname).toBe("/");
     });
@@ -113,11 +113,8 @@ describe("portal", () => {
         await search("scout");
         expect(portal.queryByRole("button", { name: /^Scout\b/ })).toBeNull();
 
-        // A full page load, which lets Cloudflare Access ask for a sign-in first.
-        const load = vi.spyOn(window.location, "assign").mockImplementation(() => {});
         await search("admin");
         await app.user.click(portal.getByRole("button", { name: /^Admin\b/ }));
-        expect(load).toHaveBeenCalledWith("/admin");
-        load.mockRestore();
+        await waitFor(() => expect(window.location.pathname).toBe("/admin"));
     });
 });

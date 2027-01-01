@@ -21,6 +21,16 @@ export interface RealmLandmark {
 
 const ART_ASPECT = 16 / 9;
 
+/** Where the World Tree stands on the ground, by day and by night. The shadow lies under its roots, and the mist in front of them. */
+export const TREE_PLACE = {
+    shadow: "absolute top-[53%] left-[37%] h-[11%] w-[26%] rounded-full bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgba(8,26,34,0.44)_0%,rgba(12,34,42,0.16)_52%,transparent_100%)] blur-md",
+    tree: "absolute top-[4.7619%] left-[24.1815%] h-[55.0265%] w-[51.8601%]",
+    mist: "absolute top-[51%] left-[33%] h-[18%] w-[36%]",
+};
+
+/** The light of the spire starts in a core between its prongs, and has faded into the sky at the tip. In pixels of the art at 3840 by 2160. */
+export const SPIRE_LIGHT = { x: 3102, core: 754, tip: 260 };
+
 /**
  * Geographic camera route across world-ground.avif:
  * lower-left harbor bay & sailboat -> mid-left golden Treasury Vault -> eastern silver beacon spire -> center-bottom cyan crystal root core.

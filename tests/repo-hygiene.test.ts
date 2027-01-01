@@ -8,13 +8,12 @@ import { profile } from "../packages/content/src/index.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-// Only the owner's native name and seal glyph are intentionally non-English.
+// Only the owner's native name is intentionally non-English.
 const ALLOWED_HAN_TOKENS = new Map<string, RegExp>([
     ["apps/web/index.html", /葉信賢/g],
     ["packages/content/data/profile.json", /葉信賢/g],
-    ["apps/web/src/components/SealMark.tsx", /葉/g],
-    // This test file names the allowlisted glyphs above.
-    ["tests/repo-hygiene.test.ts", /葉信賢|葉/g],
+    // This test file names it above.
+    ["tests/repo-hygiene.test.ts", /葉信賢/g],
 ]);
 
 /** Issue keys such as ABC-<number> and GitLab issue or merge request links. The excluded prefixes are public standards. */
@@ -72,7 +71,7 @@ function matchingLines(from: string, text: string, pattern: RegExp): string[] {
 }
 
 describe("repository hygiene", () => {
-    it("keeps code, comments, docs, content, and commit messages in English (except the owner's native name and seal)", () => {
+    it("keeps code, comments, docs, content, and commit messages in English (except the owner's native name)", () => {
         const violations = [
             ...textFiles.flatMap(({ path, text }) =>
                 matchingLines(
