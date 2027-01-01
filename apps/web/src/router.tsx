@@ -52,7 +52,7 @@ function RootLayout() {
 function NotFoundView() {
     return (
         <main className="relative flex min-h-[100svh] flex-col items-center justify-center bg-void px-6 text-center">
-            <NightWorld className="h-full" />
+            <NightWorld className="h-full" lit />
             <div className="relative flex flex-col items-center">
                 <SectionLabel>404 · Route Not Found</SectionLabel>
                 <h1 className="hero-text-shadow mt-4 font-display text-5xl font-semibold tracking-[0.03em] text-white sm:text-7xl">

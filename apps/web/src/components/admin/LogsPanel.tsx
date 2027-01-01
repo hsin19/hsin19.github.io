@@ -41,7 +41,7 @@ const LEVEL_STYLE: Record<LogLevel, { chip: string; text: string }> = {
 };
 
 const FIELD =
-    "h-9 rounded-full border border-white/15 bg-sky-deep/60 text-xs text-white focus:border-aether/70 focus:outline-none disabled:opacity-40";
+    "h-8 rounded-full border border-white/15 bg-sky-deep/60 text-xs text-white focus:border-aether/70 focus:outline-none disabled:opacity-40";
 
 interface LevelChipProps {
     label: string;
@@ -60,7 +60,7 @@ function LevelChip({ label, count, active, activeStyle, disabled, onClick }: Lev
             onClick={onClick}
             aria-pressed={active}
             disabled={disabled}
-            className={`rounded-full border px-2.5 py-1 text-xs transition-colors first-letter:uppercase disabled:opacity-40 ${active ? `${activeStyle} bg-white/10` : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"}`}
+            className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors first-letter:uppercase disabled:opacity-40 ${active ? `${activeStyle} bg-white/10` : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"}`}
         >
             {label} {count !== null && <span className="tabular-nums">{count}</span>}
         </button>
@@ -81,7 +81,7 @@ function LogRow({ entry, showService }: { entry: LogEntry; showService: boolean 
                 type="button"
                 onClick={() => setExpanded((value) => !value)}
                 aria-expanded={expanded}
-                className="grid w-full grid-cols-[auto_auto_1fr] gap-x-3 px-4 py-1.5 text-left font-mono text-[11px] leading-relaxed transition-colors hover:bg-white/[0.06] sm:text-xs sm:grid-cols-[auto_auto_auto_1fr] sm:px-5"
+                className="grid w-full grid-cols-[auto_auto_1fr] gap-x-3 px-3.5 py-1 text-left font-mono text-[11px] leading-snug transition-colors hover:bg-white/[0.06] sm:text-xs sm:grid-cols-[auto_auto_auto_1fr]"
             >
                 <time
                     dateTime={entry.timestamp}
@@ -271,7 +271,7 @@ export default function LogsPanel({
                         onClick={() => setRefreshTick((value) => value + 1)}
                         disabled={!enabled || loading}
                         aria-label="Refresh logs"
-                        className="rounded-full p-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                        className="-my-1 rounded-full p-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
                     >
                         <RefreshCw
                             className={`h-3.5 w-3.5 ${loading ? "motion-safe:animate-spin" : ""}`}
@@ -281,7 +281,7 @@ export default function LogsPanel({
                 </div>
             }
         >
-            <div className="space-y-3 border-b border-white/10 px-4 py-3 sm:px-5">
+            <div className="space-y-2 border-b border-white/10 px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                     <label className="sr-only" htmlFor="logs-service">
                         Service
@@ -318,7 +318,7 @@ export default function LogsPanel({
                     <div
                         role="group"
                         aria-label="Time range"
-                        className="flex h-9 rounded-full border border-white/15 bg-sky-deep/60 p-0.5"
+                        className="flex h-8 rounded-full border border-white/15 bg-sky-deep/60 p-0.5"
                     >
                         {LOG_RANGES.map((value) => (
                             <button
@@ -377,7 +377,7 @@ export default function LogsPanel({
 
             {notice && (
                 <p
-                    className={`px-4 py-4 text-sm leading-relaxed sm:px-5 ${hasError ? "text-red-400" : "text-white/70"}`}
+                    className={`px-3.5 py-3 text-sm leading-relaxed ${hasError ? "text-red-400" : "text-white/70"}`}
                 >
                     {notice}
                 </p>
@@ -392,7 +392,7 @@ export default function LogsPanel({
                 ) : (
                     <ol
                         aria-label="Log lines"
-                        className={`max-h-[32rem] divide-y divide-white/[0.06] overflow-y-auto py-1 ${loading ? "opacity-60" : ""}`}
+                        className={`max-h-[max(32rem,calc(100svh-21rem))] divide-y divide-white/[0.06] overflow-y-auto py-1 ${loading ? "opacity-60" : ""}`}
                     >
                         {data.entries.map((entry) => (
                             <LogRow key={entry.id} entry={entry} showService={service === null} />

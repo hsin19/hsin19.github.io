@@ -213,7 +213,7 @@ function MetricTile({ card }: { card: MetricCard }) {
     const activePoint = active === null ? undefined : card.trend?.points[active];
 
     return (
-        <li className={`flex min-w-0 flex-col gap-2.5 p-4 ${tile}`}>
+        <li className={`flex min-w-0 flex-col gap-1.5 p-3 sm:px-3.5 ${tile}`}>
             <div className="flex items-center gap-2">
                 {service?.icon && (
                     <img
@@ -240,7 +240,7 @@ function MetricTile({ card }: { card: MetricCard }) {
                 )}
             </div>
             <p
-                className={`text-3xl font-semibold tracking-tight ${card.value === null ? "text-white/40" : "text-white"}`}
+                className={`text-2xl leading-tight font-semibold tracking-tight ${card.value === null ? "text-white/40" : "text-white"}`}
             >
                 {card.value === null ? "No data" : formatValue(card.value, card.unit)}
             </p>
@@ -340,7 +340,7 @@ export default function MetricsPanel({
                 Metrics
             </h2>
             {/* On a wide screen in the row of the tabs, which already say what this is. */}
-            <div className="mb-3 flex justify-end sm:absolute sm:right-0 sm:bottom-full sm:mb-9">
+            <div className="mb-3 flex justify-end sm:absolute sm:right-0 sm:bottom-full sm:mb-[1.65rem]">
                 <SourceState
                     state={hasError ? "failed" : data?.status === "ok" ? "live" : "waiting"}
                 >
@@ -369,7 +369,7 @@ export default function MetricsPanel({
                 // The key drops pinned points on Refresh, so every tile goes back to the latest value.
                 <ul
                     key={refreshCount}
-                    className={`grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}
+                    className={`grid grid-cols-2 gap-2 lg:grid-cols-4 ${loading ? "opacity-60" : ""}`}
                 >
                     {cards.map((card) => (
                         <MetricTile key={card.id} card={card} />

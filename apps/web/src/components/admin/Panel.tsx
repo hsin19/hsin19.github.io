@@ -30,21 +30,19 @@ export function Panel({ id, title, icon: Icon, aside, detail, failed, children }
             aria-labelledby={`${id}-heading`}
             className={`overflow-hidden ${failed ? GLASS.failed : GLASS.plain}`}
         >
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/10 px-4 py-3 sm:px-5">
-                <div className="flex items-start gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/10 px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5">
                     <Icon
                         className={`h-4 w-4 shrink-0 ${failed ? "text-red-400" : "text-aether"}`}
                         aria-hidden="true"
                     />
-                    <div>
-                        <h2
-                            id={`${id}-heading`}
-                            className="font-mono text-xs font-medium tracking-[0.16em] text-white uppercase"
-                        >
-                            {title}
-                        </h2>
-                        {detail && <p className="mt-1 text-xs text-white/55">{detail}</p>}
-                    </div>
+                    <h2
+                        id={`${id}-heading`}
+                        className="font-mono text-xs font-medium tracking-[0.16em] text-white uppercase"
+                    >
+                        {title}
+                    </h2>
+                    {detail && <p className="text-xs text-white/55">{detail}</p>}
                 </div>
                 {aside}
             </div>

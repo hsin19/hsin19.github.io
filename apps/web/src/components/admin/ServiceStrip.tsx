@@ -26,7 +26,7 @@ export default function ServiceStrip({
 }: ServiceStripProps) {
     return (
         <section aria-label="Services">
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 {services.map((service) => {
                     const state = telemetry?.states[service.id];
                     // Where a service runs is not a health claim, so that gets no color.
@@ -41,20 +41,20 @@ export default function ServiceStrip({
                                 type="button"
                                 aria-pressed={selected}
                                 onClick={() => onSelect(selected ? null : service.id)}
-                                className={`flex h-full w-full items-center gap-2.5 p-2.5 text-left transition-colors sm:gap-3 sm:p-4 ${selected ? GLASS.selected : `${GLASS.plain} hover:border-white/35`}`}
+                                className={`flex h-full w-full items-center gap-2.5 p-2.5 text-left transition-colors sm:px-3 ${selected ? GLASS.selected : `${GLASS.plain} hover:border-white/35`}`}
                             >
                                 {service.icon && (
                                     <img
                                         src={ICONS[service.icon]}
                                         alt=""
-                                        className="h-8 w-8 shrink-0 rounded-lg object-contain sm:h-9 sm:w-9"
+                                        className="h-8 w-8 shrink-0 rounded-lg object-contain"
                                     />
                                 )}
                                 <span className="min-w-0 max-w-full">
                                     <span className="block truncate text-[13px] font-medium text-white sm:text-sm">
                                         {service.name}
                                     </span>
-                                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/65">
+                                    <span className="flex items-center gap-1.5 text-xs text-white/65">
                                         <span
                                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`}
                                             aria-hidden="true"

@@ -2,7 +2,7 @@ import type { ServiceItem } from "@hsin19/content";
 import type { CheckState, GitHubOverviewResponse } from "@hsin19/worker/contracts";
 import { ArrowUpRight, CircleDot, FolderGit2, GitPullRequest, Lock } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { GLASS, Notice, Panel, PILL } from "./Panel.tsx";
+import { Notice, Panel, PILL } from "./Panel.tsx";
 
 interface DevelopmentPanelProps {
     overview: GitHubOverviewResponse | null;
@@ -53,18 +53,6 @@ function checkLabel(state: CheckState): string {
     return "No checks";
 }
 
-function Stat({ label, value, children }: { label: string; value: number; children?: ReactNode }) {
-    return (
-        <div className={`p-3.5 sm:p-4 ${GLASS.plain}`}>
-            <p className="text-[13px] text-white/75 sm:text-sm">{label}</p>
-            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-                <p className="text-3xl font-semibold tracking-tight text-white">{value}</p>
-                {children}
-            </div>
-        </div>
-    );
-}
-
 function Code({ children }: { children: string }) {
     return (
         <code className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-xs text-white">
@@ -86,7 +74,7 @@ function Count({ children }: { children: string }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-    return <p className="p-5 text-sm text-white/60">{children}</p>;
+    return <p className="p-3.5 text-sm text-white/60">{children}</p>;
 }
 
 interface RowProps {
@@ -105,9 +93,9 @@ function Row({ url, title, at, children }: RowProps) {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-white/[0.06] sm:px-5"
+                className="group flex items-start justify-between gap-3 px-3.5 py-2 transition-colors hover:bg-white/[0.06]"
             >
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/70">
                         {children}
                     </div>
@@ -180,36 +168,32 @@ export default function DevelopmentPanel({
         : overview.pullRequests.filter((pr) => !pr.isDependabot);
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-2">
             {fetchError && (
                 <Notice failed>Refresh failed: {fetchError} (showing last loaded snapshot)</Notice>
             )}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <Stat label="Active repos" value={overview.activeRepos.length} />
-                <Stat label="Open PRs" value={overview.totalOpenPrs}>
-                    <span className="text-[11px] text-white/60 sm:text-xs">
-                        {overview.totalOpenPrs > overview.pullRequests.length &&
-                            `top ${overview.pullRequests.length}: `}
-                        {overview.pullRequests.length - dependabotCount} human · {dependabotCount}{" "}
-                        bot
-                    </span>
-                </Stat>
-                <Stat label="Open issues" value={overview.totalOpenIssues} />
-            </div>
             {/* grid-cols-1 is minmax(0, 1fr): without it the mobile column grows to the longest title and truncate never applies. */}
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-12">
                 <div className="lg:col-span-7">
                     <Panel
                         id="pull-requests"
                         title="Open Pull Requests"
                         icon={GitPullRequest}
+                        detail={
+                            <>
+                                {overview.totalOpenPrs > overview.pullRequests.length &&
+                                    `newest ${overview.pullRequests.length} of ${overview.totalOpenPrs}: `}
+                                {overview.pullRequests.length - dependabotCount} human ·{" "}
+                                {dependabotCount} bot
+                            </>
+                        }
                         aside={
                             dependabotCount > 0 && (
                                 <button
                                     type="button"
                                     aria-pressed={showDependabot}
                                     onClick={() => setShowDependabot((prev) => !prev)}
-                                    className={PILL}
+                                    className={`${PILL} -my-1 py-1`}
                                 >
                                     {showDependabot
                                         ? `Hide Dependabot (${dependabotCount})`
@@ -252,7 +236,7 @@ export default function DevelopmentPanel({
                     </Panel>
                 </div>
 
-                <div className="space-y-4 lg:col-span-5">
+                <div className="space-y-2 lg:col-span-5">
                     <Panel
                         id="issues"
                         title="Open Issues"
@@ -292,7 +276,9 @@ export default function DevelopmentPanel({
                         id="repos"
                         title="Active Repos"
                         icon={FolderGit2}
-                        aside={<Count>{`last ${overview.windowDays} days`}</Count>}
+                        aside={
+                            <Count>{`${overview.activeRepos.length} in ${overview.windowDays} days`}</Count>
+                        }
                     >
                         {overview.activeRepos.length === 0 ? (
                             <Empty>
@@ -307,7 +293,7 @@ export default function DevelopmentPanel({
                                             href={repo.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.06] sm:px-5"
+                                            className="flex items-center justify-between gap-3 px-3.5 py-1.5 transition-colors hover:bg-white/[0.06]"
                                         >
                                             <span className="flex min-w-0 items-center gap-2 text-sm text-white">
                                                 <span className="truncate">{repo.name}</span>
