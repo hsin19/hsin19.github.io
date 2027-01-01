@@ -10,13 +10,13 @@ const crest = (x: number, y: number, size: number) =>
 
 /** On white, because Safari paints its tabs in the blue of the cover, and other browsers have light or dark ones. */
 const TAB_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<style>path{fill:#1c65a6}</style>
 <rect width="128" height="128" rx="28" fill="#fff"/>
 ${crest(9.57, 9.5, 108.49)}
 </svg>`;
 
 /** iOS cuts the corners itself and turns see-through parts black, so this fills the whole square. */
 const HOME_SCREEN_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<style>path{fill:#fff}</style>
 <radialGradient id="night" cx="48%" cy="44%" r="65%"><stop stop-color="#16334b"/><stop offset="1" stop-color="#0c1c2a"/></radialGradient>
 <rect width="128" height="128" fill="url(#night)"/>
 ${crest(19.05, 19.1, 89.59)}
