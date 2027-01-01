@@ -8,7 +8,8 @@ import {
 } from "@hsin19/content";
 import { homelab } from "@hsin19/content/homelab";
 import { RESUME_FILE_NAME } from "@hsin19/resume";
-import { pageUrl } from "./src/pages/page-meta.ts";
+import type { ListedPage } from "@hsin19/worker/contracts";
+import { HOME, HOMELAB, type PageMeta, pageUrl } from "./src/pages/page-meta.ts";
 
 // All that the pages say as Markdown, with what they only show on a click. Nothing is escaped, so that it reads well as it is;
 // the E2E tests notice when a text comes out different in HTML.
@@ -37,7 +38,7 @@ const work = (project: Project) =>
     );
 
 /** Starts the way llmstxt.org asks for, with the name and a summary, because it is llms.txt as well. */
-export const homeText = blocks(
+const homeText = blocks(
     `# ${profile.name}`,
     `> ${profile.role} in ${profile.location}. ${profile.lead}`,
     `${profile.nativeName} / ${profile.romanizedName}. ${profile.bio}`,
@@ -104,4 +105,34 @@ const read = (part: object, level = 1): string =>
         }),
     );
 
-export const homelabText = read(homelab);
+const homelabText = read(homelab);
+
+export interface Page extends PageMeta {
+    /** As Markdown. */
+    text: string;
+    /** What search engines should know besides, in the vocabulary of schema.org. */
+    structuredData?: object;
+}
+
+/** What vite-plugin-pages.ts writes. Apart from page-meta.ts, which visitors download. */
+export const PAGES: Record<ListedPage, Page> = {
+    "/": {
+        ...HOME,
+        text: homeText,
+        // Search engines tell people of the same name apart by it.
+        structuredData: {
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            mainEntity: {
+                "@type": "Person",
+                name: profile.name,
+                alternateName: [profile.nativeName, profile.romanizedName, profile.handle],
+                jobTitle: profile.role,
+                description: profile.lead,
+                url: pageUrl("/"),
+                sameAs: [profile.github, profile.linkedin],
+            },
+        },
+    },
+    "/homelab": { ...HOMELAB, text: homelabText },
+};

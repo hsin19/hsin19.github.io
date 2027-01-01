@@ -1,38 +1,10 @@
 import { profile } from "@hsin19/content";
-import { type ListedPage, PAGE_FILES } from "@hsin19/worker/contracts";
+import { PAGE_FILES } from "@hsin19/worker/contracts";
 import { marked } from "marked";
 import type { Plugin } from "vite-plus";
-import { homelabText, homeText } from "./page-texts.ts";
-import { HOME, HOMELAB, type PageMeta, pageUrl } from "./src/pages/page-meta.ts";
+import { type Page, PAGES } from "./pages.ts";
+import { pageUrl } from "./src/pages/page-meta.ts";
 
-interface Page extends PageMeta {
-    /** As Markdown. */
-    text: string;
-    /** What search engines should know besides, in the vocabulary of schema.org. */
-    structuredData?: object;
-}
-
-const PAGES: Record<ListedPage, Page> = {
-    "/": {
-        ...HOME,
-        text: homeText,
-        // Search engines tell people of the same name apart by it.
-        structuredData: {
-            "@context": "https://schema.org",
-            "@type": "ProfilePage",
-            mainEntity: {
-                "@type": "Person",
-                name: profile.name,
-                alternateName: [profile.nativeName, profile.romanizedName, profile.handle],
-                jobTitle: profile.role,
-                description: profile.lead,
-                url: pageUrl("/"),
-                sameAs: [profile.github, profile.linkedin],
-            },
-        },
-    },
-    "/homelab": { ...HOMELAB, text: homelabText },
-};
 const home = PAGES["/"];
 const allPages = Object.values(PAGES);
 
