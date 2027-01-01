@@ -8,7 +8,7 @@ export const HOMELAB_PAGE = {
     path: "/homelab",
     title: `Homelab · ${profile.name}`,
     description: `${homelab.title} ${homelab.lead}`,
-    image: homelab.images.share,
+    image: homelab.images.linkPreview,
 };
 
 export const pageUrl = (path: string) => new URL(path, profile.website).href;

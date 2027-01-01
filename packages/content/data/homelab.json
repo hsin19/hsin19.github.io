@@ -328,6 +328,6 @@
       "caption": "The whole data center.",
       "aspect": "4 / 3"
     },
-    "share": { "src": "/homelab/share.jpg", "alt": "A Mac mini on top of its box" }
+    "linkPreview": { "src": "/homelab/link-preview.jpg", "alt": "A Mac mini on top of its box" }
   }
 }

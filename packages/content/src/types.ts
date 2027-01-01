@@ -213,6 +213,6 @@ export interface HomelabTour {
     images: {
         machine: HomelabImage;
         /** For link previews: 1200x630 JPEG, the size and format every site accepts. */
-        share: { src: string; alt: string };
+        linkPreview: { src: string; alt: string };
     };
 }
