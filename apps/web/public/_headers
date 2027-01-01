@@ -5,3 +5,7 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Cloudflare leaves out the charset, and then browsers show anything but ASCII as garbage. The local preview adds it by itself.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
