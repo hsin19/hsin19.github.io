@@ -186,6 +186,24 @@ test.describe("home page", () => {
         ]);
     });
 
+    test("a shared link gets the picture the page names for it", async ({ page }) => {
+        await page.goto("/");
+        const promised = await page.evaluate(() => {
+            const meta = (property: string) =>
+                document.querySelector<HTMLMetaElement>(`meta[property="og:image${property}"]`)
+                    ?.content ?? "";
+            return { url: meta(""), size: `${meta(":width")}x${meta(":height")}` };
+        });
+        // Named with its whole address, as link previews need it, which is the live site.
+        const size = await page.evaluate(async (src) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return `${image.naturalWidth}x${image.naturalHeight}`;
+        }, new URL(promised.url).pathname);
+        expect(size).toBe(promised.size);
+    });
+
     test("cards blur the painting behind them, so that their text stays readable", async ({
         page,
     }) => {
@@ -442,7 +460,6 @@ test.describe("home page", () => {
         const download = await downloading;
 
         expect(download.suggestedFilename()).toBe("eric-yeh-resume.pdf");
-        // An unknown path answers 200 with the page shell, so a broken link would still download something.
         expect(
             readFileSync(await download.path())
                 .subarray(0, 5)
@@ -450,7 +467,7 @@ test.describe("home page", () => {
         ).toBe("%PDF-");
     });
 
-    test("a missing build file is an uncached 404 while other unknown paths still open the app", async ({
+    test("a missing build file is an uncached 404, while other unknown paths open the app to say so", async ({
         request,
     }) => {
         const html = await (await request.get("/")).text();
@@ -464,10 +481,31 @@ test.describe("home page", () => {
         expect(missing.status()).toBe(404);
         expect(missing.headers()["cache-control"]).toBe("no-store");
 
-        const route = await request.get("/some/client/route");
-        expect(route.status()).toBe(200);
-        expect(await route.text()).toBe(html);
-        expect(route.headers()["x-frame-options"]).toBe("DENY");
-        expect(route.headers()["cache-control"]).not.toContain("immutable");
+        const unknown = await request.get("/no/such/page");
+        expect(unknown.status()).toBe(404);
+        expect(await unknown.text()).toBe(html);
+        expect(unknown.headers()["x-frame-options"]).toBe("DENY");
+        expect(unknown.headers()["cache-control"]).not.toContain("immutable");
+
+        // A browser that was here before asks whether its copy is still good. "Yes" has no page in it.
+        const again = await request.get("/no/such/page", {
+            headers: { "If-None-Match": unknown.headers()["etag"] ?? "" },
+        });
+        expect(again.status()).toBe(404);
+        expect(await again.text()).toBe(html);
+    });
+
+    test("search engines may list the home page, but not the admin page and its demo", async ({
+        request,
+    }) => {
+        const home = await request.get("/");
+        expect(home.status()).toBe(200);
+        expect(home.headers()["x-robots-tag"]).toBeUndefined();
+
+        for (const path of ["/admin", "/admin/", "/demo"]) {
+            const response = await request.get(path);
+            expect(response.status(), path).toBe(200);
+            expect(response.headers()["x-robots-tag"], path).toBe("noindex");
+        }
     });
 });

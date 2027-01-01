@@ -1,4 +1,5 @@
 import { createApp } from "./app.ts";
+import { APP_PAGES } from "./contracts.ts";
 import type { WorkerEnv } from "./env.ts";
 
 const app = createApp();
@@ -14,7 +15,18 @@ export default {
         // A missing build file (e.g. a request in the middle of a deploy) must not get the page shell:
         // _headers would have browsers keep that HTML as the script or stylesheet for a year.
         if (env.ASSETS && !url.pathname.startsWith("/assets/")) {
-            return env.ASSETS.fetch(new Request(new URL("/", url), request));
+            // Without the headers of the request: If-None-Match could get a 304 here, which has no page to send on.
+            const shell = await env.ASSETS.fetch(
+                new Request(new URL("/", url), { method: request.method }),
+            );
+            const isPage = APP_PAGES.some((page) => page === url.pathname.replace(/\/$/, ""));
+            const headers = new Headers(shell.headers);
+            // All of them have the title and description of the home page, which is a file and never comes through here.
+            headers.set("X-Robots-Tag", "noindex");
+            return new Response(shell.body, {
+                status: shell.ok && !isPage ? 404 : shell.status,
+                headers,
+            });
         }
         return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     },

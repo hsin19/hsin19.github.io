@@ -1,3 +1,6 @@
+/** Pages of the app besides the home page, which is a file. The Worker answers any other path with a 404. */
+export const APP_PAGES = ["/admin", "/demo"] as const;
+
 export type AuthMode = "cloudflare-access" | "dev-bypass";
 
 export interface SessionResponse {

@@ -133,7 +133,7 @@ describe("repository hygiene", () => {
         ).toEqual([]);
 
         // Search engines and link previews read index.html before any script runs, so it has to repeat them.
-        const title = `${profile.name} · ${profile.nativeName}`;
+        const title = `${profile.name} ${profile.nativeName} · ${profile.role}`;
         const html = read("apps/web/index.html").replace(/\s+/g, " ");
         for (const tag of [
             `<title>${title}</title>`,
@@ -143,6 +143,25 @@ describe("repository hygiene", () => {
             `<link rel="canonical" href="${profile.website}/" />`,
         ])
             expect(html, "apps/web/index.html must say the same as profile.json").toContain(tag);
+
+        const [, structuredData = "null"] =
+            html.match(/<script type="application\/ld\+json">(.+?)<\/script>/) ?? [];
+        expect(
+            JSON.parse(structuredData),
+            "The JSON-LD in apps/web/index.html must say the same as profile.json. Search engines tell people of the same name apart by it.",
+        ).toEqual({
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            mainEntity: {
+                "@type": "Person",
+                name: profile.name,
+                alternateName: [profile.nativeName, profile.romanizedName, profile.handle],
+                jobTitle: profile.role,
+                description: profile.lead,
+                url: `${profile.website}/`,
+                sameAs: [profile.github, profile.linkedin],
+            },
+        });
     });
 
     it("keeps GitHub Pages redirect pointing to https://hsin19.com", () => {
@@ -150,6 +169,10 @@ describe("repository hygiene", () => {
         expect(html).toContain('rel="canonical" href="https://hsin19.com/"');
         expect(html).toContain('url=https://hsin19.com/"');
         expect(html).toContain('"https://hsin19.com"');
+        expect(
+            html,
+            "noindex asks search engines to forget this address, and with it what it passes on to hsin19.com. The redirect is enough to keep it out of the results.",
+        ).not.toContain("noindex");
     });
 
     it.each([
