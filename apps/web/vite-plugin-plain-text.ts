@@ -21,7 +21,7 @@ export const escape = (text: string) =>
 export const tag = (name: string, text: string) => `<${name}>${escape(text)}</${name}>`;
 const link = ({ label, href }: { label: string; href: string }) =>
     `<a href="${escape(href)}">${escape(label)}</a>`;
-export const list = (items: readonly string[] = []) =>
+const list = (items: readonly string[] = []) =>
     items.length > 0 ? `<ul>${items.map((item) => tag("li", item)).join("")}</ul>` : "";
 
 /** A page for who has no scripts. index.html hides it from everyone else. */
