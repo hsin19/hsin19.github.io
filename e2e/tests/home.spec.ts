@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 // Needs a real browser: layout, and the files as they are built and served. What a click does is tested in
 // apps/web/src/app-tests.
 
-/** What the visitor sees on average: "dark", the blue "sky" of the cover, or the "haze" the world comes out of. */
+/** What the visitor sees on average: "dark", the blue "sky" of the cover, or something "light" in between. */
 async function backdrop(page: Page) {
     const png = (await page.screenshot()).toString("base64");
     const [red, green, blue] = await page.evaluate(async (data) => {
@@ -24,7 +24,7 @@ async function backdrop(page: Page) {
         return sum.map((value) => value / (pixels.length / 4)) as typeof sum;
     }, png);
     if ((red + green + blue) / 3 < 70) return "dark";
-    return blue - red > 40 ? "sky" : "haze";
+    return blue - red > 40 ? "sky" : "light";
 }
 
 test.describe("home page", () => {
@@ -313,7 +313,7 @@ test.describe("home page", () => {
             await page.goto("/#path", { waitUntil: "domcontentloaded" });
             await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
             await expect(world).toHaveCSS("opacity", "0");
-            expect(await backdrop(page), "from a link to a section").toBe("haze");
+            expect(await backdrop(page), "from a link to a section").not.toBe("dark");
 
             // Without the hash, only the browser's memory of the scroll position leads there.
             await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -323,7 +323,7 @@ test.describe("home page", () => {
             await page.reload({ waitUntil: "domcontentloaded" });
             await expect(page.locator(".plate-sky")).toHaveCSS("opacity", "0");
             await expect(world).toHaveCSS("opacity", "0");
-            expect(await backdrop(page), "after a reload").toBe("haze");
+            expect(await backdrop(page), "after a reload").not.toBe("dark");
         });
 
         test("a visitor who starts further down comes in through the clouds, and gets to the text even if the world never arrives", async ({
@@ -366,7 +366,7 @@ test.describe("home page", () => {
         await expect(page.getByRole("dialog")).toBeVisible();
     });
 
-    test("the first paint has the colours of what comes next: sky for the cover, haze for section links, dark elsewhere", async ({
+    test("the first paint is the sky wherever on the home page the visitor starts, and dark elsewhere", async ({
         page,
     }) => {
         // What shows before any script arrives.
@@ -378,7 +378,7 @@ test.describe("home page", () => {
         };
         expect(await firstPaint("/")).toBe("sky");
         expect(await firstPaint("/#top")).toBe("sky");
-        expect(await firstPaint("/#work")).toBe("haze");
+        expect(await firstPaint("/#work")).toBe("sky");
         expect(await firstPaint("/demo")).toBe("dark");
         expect(await firstPaint("/no/such/page")).toBe("dark");
     });
@@ -386,28 +386,9 @@ test.describe("home page", () => {
     test.describe("after a reload", () => {
         test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-        test("the first paint has the colours of where the visitor was, whatever the address says", async ({
+        test("the page comes in through the clouds, with the career list already in its place", async ({
             page,
         }) => {
-            const scripts = /\/assets\/.+\.js$/;
-            /** Scrolls there, then reloads and looks at what shows before any script arrives. */
-            const firstPaintAfterReload = async (path: string, id: string) => {
-                await page.goto("about:blank");
-                await page.goto(path);
-                await expect(page.locator("html")).toHaveClass(/lenis/);
-                await page.evaluate((to) => document.getElementById(to)?.scrollIntoView(), id);
-                await expect(page.locator(`#${id}`)).toBeInViewport();
-                await page.route(scripts, (route) => route.abort());
-                await page.reload();
-                const colours = await backdrop(page);
-                await page.unroute(scripts);
-                return colours;
-            };
-            expect(await firstPaintAfterReload("/", "path")).toBe("haze");
-            expect(await firstPaintAfterReload("/#path", "top")).toBe("sky");
-        });
-
-        test("the career list is there at once, without coming in again", async ({ page }) => {
             await page.addInitScript(() => {
                 const seen: number[] = [];
                 Object.assign(window, { seen });
@@ -426,9 +407,10 @@ test.describe("home page", () => {
             await page.evaluate(() => document.getElementById("path")?.scrollIntoView());
             await expect(page.locator(".path-entry").first()).toBeInViewport();
 
-            await page.reload();
+            await page.reload({ waitUntil: "commit" });
+            await expect(page.locator(".cloud-curtain")).toBeVisible();
+            await expect(page.locator(".cloud-curtain")).toHaveCount(0);
             await expect(page.locator(".path-entry").first()).toBeInViewport();
-            await page.waitForTimeout(300);
             const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
             expect(seen.length).toBeGreaterThan(0);
             expect(Math.min(...seen)).toBe(1);

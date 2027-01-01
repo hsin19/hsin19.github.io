@@ -271,7 +271,7 @@
     aspect-ratio: 3480 / 2160;
 }
 
-/* Haze over the whole page that clouds sweep away from below, as in the dive from the cover (CloudCurtain.tsx). */
+/* Sky over the whole page that clouds sweep away from below, as in the dive from the cover (CloudCurtain.tsx). */
 .cloud-curtain {
     display: none;
     position: fixed;
@@ -286,10 +286,10 @@
     }
 }
 
-.cloud-curtain-haze {
+.cloud-curtain-sky {
     position: absolute;
     inset: 0;
-    background-image: var(--world-haze);
+    background-image: var(--first-sky);
 }
 
 .cloud-curtain > img {
@@ -301,8 +301,8 @@
     opacity: 0;
 }
 
-.cloud-curtain[data-opening] > .cloud-curtain-haze {
-    animation: curtain-haze 1.1s linear forwards;
+.cloud-curtain[data-opening] > .cloud-curtain-sky {
+    animation: curtain-sky 1.1s linear forwards;
 }
 
 .cloud-curtain[data-opening] > img {
@@ -316,7 +316,7 @@
 }
 
 /* Goes while the clouds cover the whole screen, so that nothing shows through before they have passed. */
-@keyframes curtain-haze {
+@keyframes curtain-sky {
     48% {
         opacity: 1;
     }

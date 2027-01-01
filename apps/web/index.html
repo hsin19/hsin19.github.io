@@ -10,39 +10,13 @@
         />
         <meta name="author" content="Eric Yeh" />
         <meta name="theme-color" content="#060708" />
-        <!-- Home starts out in the colours of what comes next: the cover's sky, or further down the haze its world comes out of. Other pages start dark. HomePage.tsx takes over once the app runs. -->
+        <!-- Home starts out in the colours of its sky, other pages dark. HomePage.tsx takes over once the app runs. -->
         <script>
-            if (location.pathname === "/") {
-                let pastCover = location.hash !== "" && location.hash !== "#top";
-                try {
-                    // After a reload the router scrolls back to where the visitor was, whatever the hash says. This is its own note of that.
-                    const places = JSON.parse(
-                        sessionStorage.getItem("tsr-scroll-restoration-v1_3"),
-                    );
-                    const place = places?.[history.state?.__TSR_key]?.window;
-                    if (place) pastCover = place.scrollY > innerHeight / 2;
-                } catch {
-                    // Without storage the router can't scroll back either.
-                }
-                const root = document.documentElement;
-                root.dataset.sky = pastCover ? "haze" : "";
-                root.toggleAttribute("data-past-cover", pastCover);
-            }
+            document.documentElement.toggleAttribute("data-sky", location.pathname === "/");
         </script>
         <style>
-            /* What the sections look like on average, from top to bottom. The stage shows it too, until the world is there. */
             :root {
-                --world-haze: linear-gradient(
-                    to bottom,
-                    #708a87 0%,
-                    #7d938a 32%,
-                    #6c7b73 58%,
-                    #5a6c60 100%
-                );
-            }
-            [data-sky],
-            [data-sky] body {
-                background-image: linear-gradient(
+                --first-sky: linear-gradient(
                     to bottom,
                     #1c65a6 0%,
                     #2f83c3 38%,
@@ -50,11 +24,11 @@
                     #c9dde6 82%,
                     #ebd8ba 100%
                 );
-                background-attachment: fixed;
             }
-            [data-sky="haze"],
-            [data-sky="haze"] body {
-                background-image: var(--world-haze);
+            [data-sky],
+            [data-sky] body {
+                background-image: var(--first-sky);
+                background-attachment: fixed;
             }
         </style>
         <!-- The fonts of the cover, so that its text does not flash in another one. Not its pictures, which would hold up the scripts. -->
