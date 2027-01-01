@@ -1,18 +1,25 @@
+import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import type { Plugin } from "vite-plus";
-import { CREST_OUTLINE } from "./src/crest.ts";
+
+const CREST = readFileSync(new URL(import.meta.resolve("@hsin19/content/icons/crest.svg")), "utf8");
+
+/** The crest in a square of an icon. Its file must not have a width or height of its own, because they are set here. */
+const crest = (x: number, y: number, size: number) =>
+    CREST.replace("<svg", `<svg x="${x}" y="${y}" width="${size}" height="${size}"`);
 
 /** On white, because Safari paints its tabs in the blue of the cover, and other browsers have light or dark ones. */
 const TAB_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 <rect width="128" height="128" rx="28" fill="#fff"/>
-<path fill="#1c65a6" fill-rule="evenodd" transform="translate(10.6 9.5) scale(.294)" d="${CREST_OUTLINE}"/>
+${crest(9.57, 9.5, 108.49)}
 </svg>`;
 
 /** iOS cuts the corners itself and turns see-through parts black, so this fills the whole square. */
 const HOME_SCREEN_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<style>path{fill:#fff}</style>
 <radialGradient id="night" cx="48%" cy="44%" r="65%"><stop stop-color="#16334b"/><stop offset="1" stop-color="#0c1c2a"/></radialGradient>
 <rect width="128" height="128" fill="url(#night)"/>
-<path fill="#fff" fill-rule="evenodd" transform="translate(19.9 19.1) scale(.2428)" d="${CREST_OUTLINE}"/>
+${crest(19.05, 19.1, 89.59)}
 </svg>`;
 
 const drawPng = (svg: string, size: number) =>

@@ -26,10 +26,7 @@ export default function TopBar() {
                     href="#top"
                     className="pointer-events-auto group inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.18em] text-white uppercase transition-opacity hover:opacity-90"
                 >
-                    <CrestMark
-                        className="h-7 w-7 drop-shadow-[0_2px_10px_rgba(6,24,40,0.65)] transition-transform duration-300 group-hover:scale-105"
-                        decorative
-                    />
+                    <CrestMark className="h-7 w-7 drop-shadow-[0_2px_10px_rgba(6,24,40,0.65)] transition-transform duration-300 group-hover:scale-105" />
                     <span className="hero-text-shadow">{profile.handle}</span>
                 </a>
 

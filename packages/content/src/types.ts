@@ -1,4 +1,5 @@
 export type IconId =
+    | "crest"
     | "finchie"
     | "homelab"
     | "hop"
