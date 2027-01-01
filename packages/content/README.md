@@ -8,8 +8,9 @@ Language-agnostic single source of truth for Eric Yeh's public profile, projects
 - `data/site.json` — Headings and intros of the home page sections, and the 404 page
 - `data/projects.json` — Featured & archive projects (`resume` puts an entry in the PDF resume; `featured.status` is the line on how a project is doing, with `{numbers}` listed in `src/stats.ts`)
 - `data/experience.json` — Career & education timeline (supports `highlights`, `group` for intra-group transfers, and `resume`)
+- `data/homelab.json` — Copy, network map, and pictures of the `/homelab` tour (`@hsin19/content/homelab`, apart from the rest so that other pages don't download it)
 - `data/services.json` — Live portals & homelab/edge service directory for the `⌘K` Portal and `/admin`
-- `icons/*.svg` — Canonical SVG marks for the crest and projects
+- `icons/*.svg` — Canonical SVG marks for the crest and projects, and logos of the third-party services on the homelab map
 
 ## Consuming from Other Toolchains
 

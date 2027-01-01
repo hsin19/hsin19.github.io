@@ -1,29 +1,18 @@
 import { site } from "@hsin19/content";
-import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import {
+    createRootRoute,
+    createRoute,
+    createRouter,
+    lazyRouteComponent,
+    Link,
+    Outlet,
+} from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import NightPage, { NIGHT_ACTION } from "./components/NightPage.tsx";
 import { OpenPortalProvider } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
+import { hasTypedViewTransitions } from "./lib/browser-apis.ts";
 import HomePage from "./pages/HomePage.tsx";
-
-const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
-const LazyDemoPage = lazy(() => import("./pages/DemoPage.tsx"));
-
-function AdminRouteView() {
-    return (
-        <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
-            <LazyAdminPage />
-        </Suspense>
-    );
-}
-
-function DemoRouteView() {
-    return (
-        <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
-            <LazyDemoPage />
-        </Suspense>
-    );
-}
 
 function RootLayout() {
     const [isOpen, setIsOpen] = useState(false);
@@ -32,7 +21,8 @@ function RootLayout() {
         const onKeyDown = (event: KeyboardEvent) => {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
                 event.preventDefault();
-                setIsOpen((prev) => !prev);
+                // Behind a picture that fills the screen, the portal would open unseen.
+                if (!document.querySelector("dialog[open]")) setIsOpen((prev) => !prev);
             }
         };
 
@@ -67,30 +57,44 @@ const rootRoute = createRootRoute({
     notFoundComponent: NotFoundView,
 });
 
+// The home page comes with the app, the others once they are needed. The router waits for them, unlike for React.lazy, so that
+// a link to a section has something to scroll to.
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
     component: HomePage,
 });
 
+const homelabRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/homelab",
+    component: lazyRouteComponent(() => import("./pages/HomelabPage.tsx")),
+});
+
 const adminRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/admin",
-    component: AdminRouteView,
+    component: lazyRouteComponent(() => import("./pages/AdminPage.tsx")),
 });
 
 const demoRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/demo",
-    component: DemoRouteView,
+    component: lazyRouteComponent(() => import("./pages/DemoPage.tsx")),
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, adminRoute, demoRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, homelabRoute, adminRoute, demoRoute]);
 
 export const router = createRouter({
     routeTree,
     defaultPreload: "intent",
     scrollRestoration: true,
+    // Keeps the page that the visitor leaves for the home page on the screen until the clouds cover it (index.css). Without
+    // that, they see the plain sky meanwhile, as after a reload.
+    defaultViewTransition: hasTypedViewTransitions() && {
+        types: ({ fromLocation, toLocation, pathChanged }) =>
+            fromLocation && pathChanged && toLocation.pathname === "/" ? ["home"] : false,
+    },
 });
 
 declare module "@tanstack/react-router" {

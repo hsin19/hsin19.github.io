@@ -60,7 +60,7 @@
     "category": "GitOps Infrastructure",
     "kicker": "One Mac mini, zero open ports — every change deploys from Git.",
     "highlights": [
-      "All traffic enters through Cloudflare Tunnel and WAF; Access gates private UIs while token auth guards public APIs.",
+      "All public traffic enters through Cloudflare Tunnel and WAF; Access gates private UIs while token auth guards public APIs.",
       "OpenTofu IaC with weekly drift checks and push-to-deploy on a self-hosted runner.",
       "Backup-gated upgrades, nightly encrypted backups to bucket-locked R2, and Grafana Cloud observability as code.",
       "Blast-radius-split SOPS + age keys: CI and the Mac mini cannot read each other's secrets."
@@ -74,7 +74,7 @@
       "Grafana Alloy"
     ],
     "year": 2026,
-    "links": [],
+    "links": [{ "label": "Read the tour", "href": "https://hsin19.com/homelab" }],
     "private": true,
     "featured": {
       "icon": "homelab",

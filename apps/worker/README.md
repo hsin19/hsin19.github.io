@@ -4,20 +4,20 @@ Cloudflare Worker (Hono) serving `/api/*`, `/healthz` and `/stats.json` alongsid
 
 ## Endpoints
 
-| Path                          | Auth              | Purpose                                                                                                                                                                                   |
-| ----------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                                                                                                     |
-| `GET /stats.json`             | Public            | Numbers about the projects for the home page, from Grafana Cloud Prometheus, cached for 5 minutes. Only numbers: which apps the homelab runs is not public. What is not known is left out |
-| `GET /api/login`              | Cloudflare Access | Where the sign-in button leads: back to `/admin`, after Access has asked for a sign-in                                                                                                    |
-| `GET /api/session`            | Cloudflare Access | Verified user email and auth mode                                                                                                                                                         |
-| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d) with their open PRs and issues                                                                                                            |
-| `GET /api/telemetry/overview` | Cloudflare Access | State of each service, from probes in Grafana Cloud Prometheus or a request to its public `healthUrl`                                                                                     |
-| `GET /api/telemetry/metrics`  | Cloudflare Access | Metric cards from Grafana Cloud Prometheus: current values with their recent history                                                                                                      |
-| `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `serviceId` (entry of `services.json`), `service` (exact Loki name), `level` (comma list), `range`, `q`                       |
+| Path                          | Auth              | Purpose                                                                                                                                                                                  |
+| ----------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /healthz`                | Public            | Liveness check for deploy smoke tests (outside `/api/*` so Access gates all `/api/*`)                                                                                                    |
+| `GET /stats.json`             | Public            | Numbers about the projects for the home page, from Grafana Cloud Prometheus, cached for 5 minutes. Only numbers: not every app the homelab runs is public. What is not known is left out |
+| `GET /api/login`              | Cloudflare Access | Where the sign-in button leads: back to `/admin`, after Access has asked for a sign-in                                                                                                   |
+| `GET /api/session`            | Cloudflare Access | Verified user email and auth mode                                                                                                                                                        |
+| `GET /api/github/overview`    | Cloudflare Access | Active non-archived repos (pushed in last 180d) with their open PRs and issues                                                                                                           |
+| `GET /api/telemetry/overview` | Cloudflare Access | State of each service, from probes in Grafana Cloud Prometheus or a request to its public `healthUrl`                                                                                    |
+| `GET /api/telemetry/metrics`  | Cloudflare Access | Metric cards from Grafana Cloud Prometheus: current values with their recent history                                                                                                     |
+| `GET /api/telemetry/logs`     | Cloudflare Access | Newest Loki lines + per-level counts (`null` when unknown); `serviceId` (entry of `services.json`), `service` (exact Loki name), `level` (comma list), `range`, `q`                      |
 
 `/` goes through the Worker too, because `curl https://hsin19.com` gets `/llms.txt` instead of the page.
 
-Any other path that is not a file gets the page shell, with `X-Robots-Tag: noindex`: as a 200 for the pages in `APP_PAGES` (`src/contracts.ts`), otherwise as a 404. A page that search engines should list has to be a file in the build, like the home page.
+Any other path that is not a file gets the page shell, with `X-Robots-Tag: noindex`: as a 200 for the pages in `APP_PAGES` (`src/contracts.ts`), otherwise as a 404. A page that search engines should list has to be a file in the build, like the home page and `/homelab`.
 
 ## Secrets and vars (Cloudflare Workers)
 

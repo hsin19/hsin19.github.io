@@ -3,6 +3,7 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { homelabHtml } from "./vite-plugin-homelab-html.ts";
 import { icons } from "./vite-plugin-icons.ts";
 import { plainText } from "./vite-plugin-plain-text.ts";
 import { resumePdf } from "./vite-plugin-resume.ts";
@@ -18,6 +19,7 @@ export default defineConfig({
         icons(),
         resumePdf(),
         plainText(),
+        homelabHtml(),
         // Runs the Cloudflare Worker (with ASSETS binding) inside Vite dev/preview/build on one origin.
         cloudflare(),
     ]),

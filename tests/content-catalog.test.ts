@@ -9,6 +9,7 @@ interface FixtureFiles {
     projects?: unknown;
     experience?: unknown;
     services?: unknown;
+    homelab?: unknown;
     icons?: string[];
 }
 
@@ -82,6 +83,19 @@ const validServices = [
     },
 ];
 
+const validHomelab = {
+    architecture: {
+        networks: [{ id: "edge", name: "edge", note: "Public" }],
+        services: [{ id: "api", name: "API", networks: ["edge"] }],
+    },
+    failure: {
+        keys: {
+            files: [{ id: "config", name: "config.env" }],
+            holders: [{ name: "Me", opens: ["config"] }],
+        },
+    },
+};
+
 const createdDirs: string[] = [];
 
 function createCatalog(overrides: FixtureFiles = {}) {
@@ -105,6 +119,7 @@ function createCatalog(overrides: FixtureFiles = {}) {
         join(dataDir, "services.json"),
         JSON.stringify(overrides.services ?? validServices),
     );
+    writeFileSync(join(dataDir, "homelab.json"), JSON.stringify(overrides.homelab ?? validHomelab));
 
     for (const icon of overrides.icons ?? ["crest", "demo"]) {
         writeFileSync(join(iconsDir, `${icon}.svg`), "<svg></svg>");
@@ -131,6 +146,33 @@ describe("content catalog integrity", () => {
             'projects[0].featured.icon references missing icon "demo.svg"',
         );
         expect(result.errors).toContain('services[0].icon references missing icon "demo.svg"');
+    });
+
+    it("rejects a homelab map that points at networks, projects, or files that do not exist", () => {
+        const result = validateContent(
+            createCatalog({
+                homelab: {
+                    architecture: {
+                        networks: validHomelab.architecture.networks,
+                        services: [{ id: "api", name: " ", project: "nope", networks: ["egde"] }],
+                    },
+                    delivery: { notes: [{ title: "Updates", project: "nope" }] },
+                    failure: {
+                        keys: {
+                            files: validHomelab.failure.keys.files,
+                            holders: [{ name: "Me", opens: ["confg"] }],
+                        },
+                    },
+                },
+            }),
+        );
+        expect(result.errors).toEqual([
+            "homelab.architecture.services.0.name must be a non-empty string",
+            'homelab service "api" refers to unknown project "nope"',
+            'homelab service "api" joins unknown network "egde"',
+            'homelab note "Updates" refers to unknown project "nope"',
+            'homelab key holder "Me" opens unknown file "confg"',
+        ]);
     });
 
     it("rejects duplicate project IDs and malformed external links", () => {
