@@ -59,7 +59,7 @@ Always stop the machine, also when a step fails: it uses up the owner's compute 
 | `clouds-bank.avif`             | 2560 wide           | The clouds between the cover and the career list.                                                                                                                                        |
 | `sky-backdrop.avif`            | 3480x2160           | The sky on the cover. It drifts by, so its left and right ends have to meet. Lush clouds on both flanks and upper wisps; no sunbeams (`SunRays.tsx` draws them) and no moon.             |
 
-`apps/web/public/link-preview.jpg` (1200x630) is what a shared link shows: a screenshot of the cover in a window of 800x420 with everything but the role and the name hidden. Take it again when the pictures of the cover, the name or the role change.
+`apps/web/public/link-preview.jpg` (1200x630) is what a shared link shows: the cover with only the role and the name on it. Take it again with `scripts/link-preview.ts` when the pictures of the cover, the name or the role change, and look at the square in its middle too, which is all that Slack shows.
 
 When a landmark moves, so do its numbers in `world-landmarks.ts`, `WorldWater.tsx`, `SpireBeam.tsx` and `WorldEffectsLayer.tsx`. They are in fractions or pixels of the ground.
 
