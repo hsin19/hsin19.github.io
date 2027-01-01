@@ -248,10 +248,11 @@ export default function AdminPage({ demo }: AdminPageProps) {
                         {/* Nobody can sign in on a preview, whose address Cloudflare Access does not cover. */}
                         {window.location.origin !== profile.website && (
                             <p className="mt-3 text-sm text-white/80">
-                                This is not the real site, so signing in does not work here.{" "}
+                                Just looking around?{" "}
                                 <Link to="/demo" className="text-aether hover:underline">
                                     See the demo
                                 </Link>
+                                .
                             </p>
                         )}
                         <button
