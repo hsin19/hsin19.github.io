@@ -326,6 +326,21 @@ test.describe("home page", () => {
             expect(await backdrop(page), "after a reload").toBe("haze");
         });
 
+        test("a visitor who starts further down comes in through the clouds, and gets to the text even if the world never arrives", async ({
+            page,
+        }) => {
+            await hold(page, /\/assets\/world-/);
+            await page.goto("/#path", { waitUntil: "domcontentloaded" });
+            await expect(page.locator(".cloud-curtain")).toBeVisible();
+            await expect(page.locator(".cloud-curtain")).toHaveCount(0);
+            await expect(page.locator(".parallax-back")).toHaveCSS("opacity", "0");
+
+            await page.goto("about:blank");
+            await page.goto("/", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(/lenis/);
+            await expect(page.locator(".cloud-curtain"), "the cover has its own").toHaveCount(0);
+        });
+
         test("a picture that can't be fetched doesn't keep the others away", async ({ page }) => {
             await page.route(/\/assets\/world-clouds-/, (route) => route.fulfill({ status: 404 }));
             await page.goto("/");
