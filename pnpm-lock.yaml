@@ -223,8 +223,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/instrument-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/jetbrains-mono':
         specifier: ^6.0.0
         version: 6.0.0
@@ -647,8 +647,8 @@ packages:
   '@fontsource-variable/cinzel@6.0.0':
     resolution: {integrity: sha512-bw4rRs/NJLAjtbxGNqhUBFCEdd8VosSbzVEK7xzc7CNygp+B49/jIgPUFfTtO+6/tJrPPl9QMGxrqbGvvQj0Rw==}
 
-  '@fontsource-variable/instrument-sans@5.3.1':
-    resolution: {integrity: sha512-wzGCv+XcXpLmEGHols6perKNHgP9yzf4Qvrr2Q7z10wb2SxAHmYJDsVzXSGhBrabKMalfFHBC0zOIL6MiGkK9A==}
+  '@fontsource-variable/instrument-sans@6.0.0':
+    resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
 
   '@fontsource-variable/jetbrains-mono@6.0.0':
     resolution: {integrity: sha512-AT+eaG6UbSPcSRfaavnNI7qQMYWUW8lZEOM88VXM5LnTjCyIcLEkQvq8SK2/tvMpSUnBB3m40Ac6WoqhVR4eXg==}
@@ -2917,7 +2917,7 @@ snapshots:
 
   '@fontsource-variable/cinzel@6.0.0': {}
 
-  '@fontsource-variable/instrument-sans@5.3.1': {}
+  '@fontsource-variable/instrument-sans@6.0.0': {}
 
   '@fontsource-variable/jetbrains-mono@6.0.0': {}
 
