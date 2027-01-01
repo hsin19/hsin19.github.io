@@ -12,9 +12,9 @@ import TourGallery from "../components/homelab/TourGallery.tsx";
 import TourImage from "../components/homelab/TourImage.tsx";
 import HomeLink from "../components/HomeLink.tsx";
 import PortalButton, { PILL } from "../components/PortalButton.tsx";
-import { nameHomelabPage } from "../lib/pages.ts";
 import { useMotion } from "../lib/use-motion.ts";
 import NightWorld from "../stage/NightWorld.tsx";
+import { nameHomelabPage } from "./homelab-meta.ts";
 
 const SECTIONS = {
     map: "Map",

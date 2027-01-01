@@ -1,6 +1,6 @@
 import { homelab } from "@hsin19/content/homelab";
 import type { Plugin } from "vite-plus";
-import { HOMELAB_PAGE, pageUrl } from "./src/lib/pages.ts";
+import { HOMELAB_PAGE, pageUrl } from "./src/pages/homelab-meta.ts";
 import { escape, list, plainArticle, tag } from "./vite-plugin-plain-text.ts";
 
 const { architecture, delivery, failure, tradeoffs } = homelab;

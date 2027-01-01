@@ -4,6 +4,7 @@ import { homelab } from "@hsin19/content/homelab";
 /** Also written in index.html, for who reads it before any script runs. */
 const HOME_TITLE = `${profile.name} ${profile.nativeName} · ${profile.role}`;
 
+/** Not in HomelabPage.tsx, because the build reads it too (vite-plugin-homelab-html.ts), and can't load a component. */
 export const HOMELAB_PAGE = {
     path: "/homelab",
     title: `Homelab · ${profile.name}`,
