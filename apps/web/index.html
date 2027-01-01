@@ -15,20 +15,14 @@
             document.documentElement.toggleAttribute("data-sky", location.pathname === "/");
         </script>
         <style>
+            /* How the sky on the cover looks on average, with the sun on it. */
             :root {
-                --first-sky: linear-gradient(
-                    to bottom,
-                    #1c65a6 0%,
-                    #2f83c3 38%,
-                    #67add3 64%,
-                    #c9dde6 82%,
-                    #ebd8ba 100%
-                );
+                --sky: #2a7fb8;
             }
+            /* As an image, because Safari on the Mac tints its tabs with a background colour. */
             [data-sky],
             [data-sky] body {
-                background-image: var(--first-sky);
-                background-attachment: fixed;
+                background-image: linear-gradient(var(--sky), var(--sky));
             }
         </style>
         <!-- The fonts of the cover, so that its text does not flash in another one. Not its pictures, which would hold up the scripts. -->

@@ -220,16 +220,9 @@
     container-type: size;
 }
 
-/* Matches sky-backdrop.avif's azure zenith to sunlit cloud horizon so the cover never flashes dark while loading. */
+/* From the first paint on (index.html), and until the picture of the sky is there. */
 .cover-sky-base {
-    background: linear-gradient(
-        to bottom,
-        #0c5fab 0%,
-        #2277be 38%,
-        #5ba5d1 64%,
-        #c5dae4 82%,
-        #e9d6b8 100%
-    );
+    background: var(--sky);
 }
 
 .world-camera {
@@ -289,7 +282,7 @@
 .cloud-curtain-sky {
     position: absolute;
     inset: 0;
-    background-image: var(--first-sky);
+    background: var(--sky);
 }
 
 .cloud-curtain > img {
@@ -744,7 +737,7 @@
  */
 @supports (-webkit-touch-callout: none) {
     :root {
-        --page-top: #0c5fab;
+        --page-top: var(--sky);
         --page-end: #34464a;
     }
 
