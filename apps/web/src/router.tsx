@@ -7,31 +7,12 @@ import {
     Link,
     Outlet,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import NightPage, { NIGHT_ACTION } from "./components/NightPage.tsx";
 import { OpenPortalProvider } from "./components/portal-context.tsx";
 import Portal from "./components/Portal.tsx";
 import { hasTypedViewTransitions } from "./lib/browser-apis.ts";
 import HomePage from "./pages/HomePage.tsx";
-
-const LazyAdminPage = lazy(() => import("./pages/AdminPage.tsx"));
-const LazyDemoPage = lazy(() => import("./pages/DemoPage.tsx"));
-
-function AdminRouteView() {
-    return (
-        <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
-            <LazyAdminPage />
-        </Suspense>
-    );
-}
-
-function DemoRouteView() {
-    return (
-        <Suspense fallback={<div className="min-h-[100svh] bg-void" />}>
-            <LazyDemoPage />
-        </Suspense>
-    );
-}
 
 function RootLayout() {
     const [isOpen, setIsOpen] = useState(false);
@@ -76,6 +57,8 @@ const rootRoute = createRootRoute({
     notFoundComponent: NotFoundView,
 });
 
+// The home page comes with the app, the others once they are needed. The router waits for them, unlike for React.lazy, so that
+// a link to a section has something to scroll to.
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
@@ -85,20 +68,19 @@ const indexRoute = createRoute({
 const homelabRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/homelab",
-    // The router waits for this one, unlike for React.lazy, so that a link to a section has something to scroll to.
     component: lazyRouteComponent(() => import("./pages/HomelabPage.tsx")),
 });
 
 const adminRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/admin",
-    component: AdminRouteView,
+    component: lazyRouteComponent(() => import("./pages/AdminPage.tsx")),
 });
 
 const demoRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/demo",
-    component: DemoRouteView,
+    component: lazyRouteComponent(() => import("./pages/DemoPage.tsx")),
 });
 
 const routeTree = rootRoute.addChildren([indexRoute, homelabRoute, adminRoute, demoRoute]);
