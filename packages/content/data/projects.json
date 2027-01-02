@@ -113,7 +113,7 @@
     "id": "show-me-way",
     "name": "Show Me Way",
     "category": "Offline-First Travel PWA",
-    "kicker": "An offline travel PWA in real use — 5 trips so far, and friends use it too.",
+    "kicker": "An offline travel PWA that my friends and I take on real trips.",
     "highlights": [
       "Offline-first Svelte 5 PWA with a lint-enforced pure domain core.",
       "Zero app server — syncs via the user's Google Drive by content fingerprint, never silently overwriting.",
@@ -144,10 +144,10 @@
     "id": "site",
     "name": "hsin19.com",
     "category": "Personal Site",
-    "kicker": "The site you are on: one JSON source feeds the pages, search engines, AI agents, a PDF resume, and my admin page.",
+    "kicker": "The site you are on: 1 JSON source for 5 kinds of readers.",
     "highlights": [
-      "React, Typst, and a Cloudflare Worker all read the same files, so the pages, the resume, and the admin page can't tell different stories.",
-      "Checks keep it the only source: a sentence written into a component fails the lint, and an edit that pushes the resume past two pages fails a test.",
+      "Visitors get pages, search engines structured data, AI agents Markdown, recruiters a PDF, and I get an admin page.",
+      "All five come from the same files, so they can't tell different stories. A sentence written into a component fails the lint, and an edit that pushes the resume past two pages fails a test.",
       "The world behind it is painted in layers and moves with GSAP and WebGL. Visitors who prefer reduced motion get a still page."
     ],
     "stack": ["React", "TypeScript", "GSAP", "WebGL", "Cloudflare Workers", "Typst"],

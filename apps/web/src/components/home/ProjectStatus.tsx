@@ -15,18 +15,20 @@ interface ProjectStatusProps {
     parts: string[];
     /** Null while they are being looked up. */
     stats: Stats | null;
+    /** What sets it apart from the text above it. */
+    className: string;
 }
 
-/** How a project is doing right now, as the last line of its card. */
-export default function ProjectStatus({ parts, stats }: ProjectStatusProps) {
+/** How a project is doing right now, in one line. A span, because it is also part of a button. */
+export default function ProjectStatus({ parts, stats, className }: ProjectStatusProps) {
     // Takes its place before the numbers are there, so that they don't push the buttons away from under a finger.
     const shown = parts.flatMap((part) =>
         stats ? (fillIn(part, stats) ?? []) : part.replace(PLACEHOLDER, "00"),
     );
     if (shown.length === 0) return null;
     return (
-        <p
-            className={`mt-6 border-t border-white/12 pt-4 font-mono text-xs leading-relaxed text-white/85 transition-opacity duration-500 ${stats ? "" : "opacity-0"}`}
+        <span
+            className={`${className} block font-mono text-xs leading-relaxed text-white/85 transition-opacity duration-500 ${stats ? "" : "opacity-0"}`}
             aria-hidden={!stats}
         >
             <span className="mr-2.5 inline-flex items-center gap-1.5 tracking-[0.16em] text-signal uppercase">
@@ -38,6 +40,6 @@ export default function ProjectStatus({ parts, stats }: ProjectStatusProps) {
             </span>
             {/* Lines only break after a dot. */}
             {shown.map((text) => text.replaceAll(" ", "\u00a0")).join("\u00a0· ")}
-        </p>
+        </span>
     );
 }

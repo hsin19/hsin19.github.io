@@ -91,7 +91,13 @@ describe("home page", () => {
         await app.open("/");
 
         expect(await screen.findByText(/3\/4 apps online · up 33d/)).toBeTruthy();
-        expect(screen.getByText(/212 updates merged/)).toBeTruthy();
+        // On the row itself, before anyone has opened it.
+        expect(
+            screen.getByRole("button", {
+                name: /^Repo Automation.*212\supdates\smerged/,
+                expanded: false,
+            }),
+        ).toBeTruthy();
         expect(card("Homelab").queryByText(/backup/)).toBeNull();
         expect(card("Finchie").getByText(/1,284 jobs/)).toBeTruthy();
         expect(card("Teams Gateway").queryByText("Live")).toBeNull();

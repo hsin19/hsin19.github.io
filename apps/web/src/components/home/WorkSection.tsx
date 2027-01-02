@@ -152,7 +152,11 @@ export default function WorkSection() {
                                 </div>
 
                                 {project.status && (
-                                    <ProjectStatus parts={project.status} stats={stats} />
+                                    <ProjectStatus
+                                        parts={project.status}
+                                        stats={stats}
+                                        className="mt-6 border-t border-white/12 pt-4"
+                                    />
                                 )}
                             </div>
                         </div>

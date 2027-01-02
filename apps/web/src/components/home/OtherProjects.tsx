@@ -49,6 +49,13 @@ export default function OtherProjects({
                             </span>
                             <span className="text-sm text-white/80 max-sm:col-span-2 max-sm:row-start-2">
                                 {project.kicker}
+                                {project.status && (
+                                    <ProjectStatus
+                                        parts={project.status}
+                                        stats={stats}
+                                        className="mt-1.5"
+                                    />
+                                )}
                             </span>
                             <Plus
                                 className={`h-4 w-4 transition-all duration-200 group-hover:text-aether ${
@@ -79,9 +86,6 @@ export default function OtherProjects({
                                                 <LinkButton key={link.href} link={link} />
                                             ))}
                                         </div>
-                                        {project.status && (
-                                            <ProjectStatus parts={project.status} stats={stats} />
-                                        )}
                                     </div>
                                 </div>
                             </div>
