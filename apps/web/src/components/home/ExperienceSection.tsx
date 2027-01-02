@@ -1,5 +1,5 @@
 import { experience, type ExperienceEntry, site } from "@hsin19/content";
-import { ArrowRight } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useFadeAtTop } from "../../lib/use-fade-at-top.ts";
 import { useMediaQuery } from "../../lib/use-media-query.ts";
@@ -83,9 +83,10 @@ function ExperienceRow({
                     {item.location ? ` · ${item.location}` : ""}
                 </p>
                 {hasDetails && (
-                    <ArrowRight
-                        className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-aether ${
-                            expanded ? "translate-x-0.5 text-aether" : "text-white/45"
+                    // Turned, it is the cross that closes: a click on the open one does.
+                    <Plus
+                        className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 group-hover:text-aether ${
+                            expanded ? "rotate-45 text-aether" : "text-white/60"
                         }`}
                         aria-hidden="true"
                     />
