@@ -16,7 +16,7 @@
   "work": {
     "title": "Systems you can inspect.",
     "intro": "Company work stays behind NDAs. These are systems I build and run myself — live services, architecture decision records, and GitOps practice, most of it open source.",
-    "other": { "title": "Other Open Source", "unit": "Projects" }
+    "other": { "title": "Other Open Source" }
   },
   "contact": {
     "title": "Let's build something sharp."

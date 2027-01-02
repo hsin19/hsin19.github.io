@@ -96,7 +96,7 @@ export interface SiteCopy {
     /** Over the list of pages in llms.txt. */
     pages: { title: string };
     experience: { title: string; intro: string };
-    work: { title: string; intro: string; other: { title: string; unit: string } };
+    work: { title: string; intro: string; other: { title: string } };
     contact: { title: string };
     signIn: { title: string; text: string };
     notFound: { title: string; text: string };

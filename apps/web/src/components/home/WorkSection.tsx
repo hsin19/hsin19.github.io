@@ -176,12 +176,9 @@ export default function WorkSection() {
                             data-fades-at-top
                             className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8"
                         >
-                            <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
-                                <span>{site.work.other.title}</span>
-                                <span className="text-white/75">
-                                    {archive.length} {site.work.other.unit}
-                                </span>
-                            </div>
+                            <p className="mb-5 font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
+                                {site.work.other.title}
+                            </p>
 
                             <OtherProjects projects={archive} stats={stats} />
                         </div>
