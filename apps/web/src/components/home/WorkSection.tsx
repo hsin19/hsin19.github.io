@@ -1,5 +1,5 @@
 import { projects, type Stats, site } from "@hsin19/content";
-import { ArrowRight, Compass } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { goTo } from "../../lib/page-turns.ts";
@@ -142,10 +142,9 @@ export default function WorkSection() {
                                     <button
                                         type="button"
                                         onClick={() => setInspected(index)}
-                                        className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/92 px-4 py-2 font-mono text-xs font-medium tracking-[0.08em] text-sky-deep uppercase transition-colors hover:bg-white"
+                                        className="rounded-full border border-white/45 bg-white/92 px-4 py-2 font-mono text-xs font-medium tracking-[0.08em] text-sky-deep uppercase transition-colors hover:bg-white"
                                     >
-                                        <span>Inspect</span>
-                                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Inspect
                                     </button>
 
                                     {project.links[0] && (
