@@ -147,6 +147,10 @@
     "name": "Dotfiles",
     "category": "Developer Tooling",
     "kicker": "One-command macOS and Ubuntu environment bootstrap.",
+    "highlights": [
+      "Tracks files in place in $HOME with a bare Git repository, so there are no symlinks to manage.",
+      "Safe to re-run: the same command sets up a new machine or updates an existing one."
+    ],
     "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
     "year": 2026,
     "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/dotfiles" }],

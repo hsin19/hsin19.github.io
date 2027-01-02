@@ -28,13 +28,38 @@ describe("home page", () => {
 
     it("says on a project's link where it leads, with an arrow when that is away from the site", async () => {
         await createApp().open("/");
-        const row = await screen.findByRole("link", { name: /Short links/ });
-        expect(within(row).getByText("GitHub")).toBeTruthy();
+        const leaves = (name: string) =>
+            screen.getByRole("link", { name }).querySelector(".lucide-arrow-up-right") !== null;
+        await screen.findByRole("link", { name: "Open App" });
+        expect(leaves("Open App")).toBe(true);
+        expect(leaves("NuGet")).toBe(true);
+        expect(leaves("Read the tour")).toBe(false);
+    });
 
-        const leaves = (link: HTMLElement) => link.querySelector(".lucide-arrow-up-right") !== null;
-        expect(leaves(row)).toBe(true);
-        expect(leaves(screen.getByRole("link", { name: "Open App" }))).toBe(true);
-        expect(leaves(screen.getByRole("link", { name: "Read the tour" }))).toBe(false);
+    it("opens the other projects in the list, one at a time, and leaves the site only from a button in there", async () => {
+        const app = createApp();
+        await app.open("/");
+        const row = (name: RegExp) => screen.getByRole("button", { name });
+        const isOpen = (text: RegExp) => screen.getByText(text).closest("[inert]") === null;
+        await screen.findByRole("button", { name: /^Hop/ });
+        expect(row(/^Hop/).closest("a")).toBeNull();
+        expect(isOpen(/decryption keys/)).toBe(false);
+
+        await app.user.click(row(/^Hop/));
+        expect(isOpen(/decryption keys/)).toBe(true);
+        await app.user.click(row(/^H\.EFCore/));
+        expect(isOpen(/decryption keys/)).toBe(false);
+        expect(isOpen(/expression-tree/)).toBe(true);
+        const details = within(
+            document.getElementById(row(/^H\.EFCore/).getAttribute("aria-controls")!)!,
+        );
+        expect(details.getAllByRole("link").map((link) => link.textContent)).toEqual([
+            "NuGet",
+            "GitHub",
+        ]);
+
+        await app.user.click(row(/^H\.EFCore/));
+        expect(isOpen(/expression-tree/)).toBe(false);
     });
 
     it("opens an experience's details from the list, or lists all of it when there is little to say", async () => {

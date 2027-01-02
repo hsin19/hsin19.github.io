@@ -19,7 +19,7 @@ function ProjectLinkIcon({ link, className }: { link: ProjectLink; className: st
 }
 
 /** Where a link leads, with an arrow when that is away from this site. */
-export function LinkLabel({ link }: { link: ProjectLink }) {
+function LinkLabel({ link }: { link: ProjectLink }) {
     return (
         <>
             <ProjectLinkIcon link={link} className="h-3.5 w-3.5 shrink-0" />
@@ -28,6 +28,18 @@ export function LinkLabel({ link }: { link: ProjectLink }) {
                 <ArrowUpRight className="-ml-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
         </>
+    );
+}
+
+/** A link next to a project's text on the page. */
+export function LinkButton({ link }: { link: ProjectLink }) {
+    return (
+        <ContentLink
+            link={link}
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 font-mono text-xs tracking-[0.08em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/10"
+        >
+            <LinkLabel link={link} />
+        </ContentLink>
     );
 }
 

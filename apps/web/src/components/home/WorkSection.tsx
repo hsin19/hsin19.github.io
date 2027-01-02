@@ -7,8 +7,8 @@ import { useFadeAtTop } from "../../lib/use-fade-at-top.ts";
 import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
-import ContentLink from "../ContentLink.tsx";
-import ProjectDetails, { LinkLabel } from "./ProjectDetails.tsx";
+import OtherProjects from "./OtherProjects.tsx";
+import ProjectDetails, { LinkButton } from "./ProjectDetails.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
 import ProjectStatus from "./ProjectStatus.tsx";
 import SectionLabel from "./SectionLabel.tsx";
@@ -148,14 +148,7 @@ export default function WorkSection() {
                                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                                     </button>
 
-                                    {project.links[0] && (
-                                        <ContentLink
-                                            link={project.links[0]}
-                                            className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 font-mono text-xs tracking-[0.08em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/10"
-                                        >
-                                            <LinkLabel link={project.links[0]} />
-                                        </ContentLink>
-                                    )}
+                                    {project.links[0] && <LinkButton link={project.links[0]} />}
                                 </div>
 
                                 {featuredMeta.status && (
@@ -167,12 +160,12 @@ export default function WorkSection() {
                 ))}
             </div>
 
-            {/* Dedicated full-viewport page for open-source utilities. */}
+            {/* Dedicated full-viewport page for open-source utilities. Not centred, or the list would move up as one of them opens. */}
             {archive.length > 0 && (
                 <div
                     id="work-other"
                     data-page-stop
-                    className="flex min-h-[100svh] items-center py-20 sm:py-24"
+                    className="min-h-[100svh] pt-24 pb-10 sm:pt-[max(6rem,20svh)] sm:pb-20"
                 >
                     <div className="mx-auto w-full max-w-5xl px-5 sm:px-8">
                         <div
@@ -184,36 +177,7 @@ export default function WorkSection() {
                                 <span className="text-white/75">{archive.length} Utilities</span>
                             </div>
 
-                            <ul className="divide-y divide-white/12">
-                                {archive.map((project) => (
-                                    <li key={project.id}>
-                                        <a
-                                            href={project.links[0]?.href ?? "#"}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="group grid gap-2 py-4 transition-colors hover:text-white sm:grid-cols-12 sm:items-center sm:gap-4"
-                                        >
-                                            <span className="font-mono text-xs text-white/75 sm:col-span-1">
-                                                {project.year}
-                                            </span>
-                                            <span className="font-sans text-lg font-semibold tracking-tight text-white sm:col-span-3">
-                                                {project.name}
-                                            </span>
-                                            <span className="text-sm text-white/80 sm:col-span-4">
-                                                {project.kicker}
-                                            </span>
-                                            <span className="font-mono text-xs text-white/75 sm:col-span-2">
-                                                {project.stack.slice(0, 2).join(" / ")}
-                                            </span>
-                                            <span className="flex items-center gap-2 font-mono text-xs text-white/90 transition-colors group-hover:text-aether sm:col-span-2 sm:justify-end">
-                                                {project.links[0] && (
-                                                    <LinkLabel link={project.links[0]} />
-                                                )}
-                                            </span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
+                            <OtherProjects projects={archive} />
                         </div>
                     </div>
                 </div>

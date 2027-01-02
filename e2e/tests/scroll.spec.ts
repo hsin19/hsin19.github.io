@@ -124,7 +124,7 @@ test.describe("reading down a page taller than the screen", () => {
 
     for (const [name, container, entries] of [
         ["experiences", "#path ol", ".path-entry"],
-        ["other projects", "#work-other .realm-card", "li"],
+        ["other projects", "#work-other .realm-card", "button"],
     ] as const) {
         test(`${name} are gone before they get to the logo`, async ({ page }) => {
             await page.goto("/");
@@ -183,15 +183,15 @@ test.describe("jumping down a page taller than the screen", () => {
         await openHome(page);
         const card = page.locator("#work-other .realm-card");
         await card
-            .getByRole("link")
+            .getByRole("button")
             .first()
-            .evaluate((link) => {
-                const { top, height } = link.getBoundingClientRect();
+            .evaluate((row) => {
+                const { top, height } = row.getBoundingClientRect();
                 window.scrollBy({ top: top + height / 2 - 40, behavior: "instant" });
             });
         await expect(card).not.toHaveAttribute("style", /opacity/);
         const hit = await page.evaluate(
-            () => document.elementFromPoint(150, 40)?.closest("#work-other a") != null,
+            () => document.elementFromPoint(150, 40)?.closest("#work-other button") != null,
         );
         expect(hit, "takes clicks level with the logo").toBe(false);
     });
@@ -246,7 +246,9 @@ test.describe("scrolling the home page on a small phone", () => {
         await expectParkedOn(page, "path");
 
         await goTo(page, "work-other");
-        const lastProject = page.locator("#work-other li").last();
+        const rows = page.locator("#work-other button");
+        await rows.first().click();
+        const lastProject = rows.last();
         await expect(lastProject).not.toBeInViewport({ ratio: 1 });
         await dragFinger(page, 420);
         await page.waitForTimeout(1500);
@@ -254,5 +256,41 @@ test.describe("scrolling the home page on a small phone", () => {
 
         await dragFinger(page, 200);
         await expectParkedOn(page, "contact");
+    });
+
+    test("visitor opens one project after the other, and never ends up off the row or the page", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await goTo(page, "work-other");
+        const rows = page.locator("#work-other button");
+        const toEnd = () =>
+            page.evaluate(() => {
+                const { bottom } = document.getElementById("work-other")!.getBoundingClientRect();
+                window.scrollBy({ top: bottom - window.innerHeight, behavior: "instant" });
+            });
+        const bottom = async () => {
+            const { y, height } = (await page.locator("#work-other").boundingBox())!;
+            return y + height;
+        };
+
+        await rows.first().click();
+        await expect(page.locator("#work-other").getByRole("link").first()).toBeInViewport();
+        await page.waitForTimeout(1000);
+        await toEnd();
+        await rows.nth(1).click();
+        await page.waitForTimeout(1000);
+        const row = (await rows.nth(1).boundingBox())!;
+        expect(row.y, "the row is under the logo").toBeGreaterThan(48);
+        expect(row.y).toBeLessThan(page.viewportSize()!.height - row.height);
+
+        await rows.last().click();
+        await page.waitForTimeout(1000);
+        await toEnd();
+        await rows.last().click();
+        await page.waitForTimeout(1000);
+        expect(await bottom(), "the next page shows").toBeGreaterThan(
+            page.viewportSize()!.height - 2,
+        );
     });
 });
