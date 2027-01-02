@@ -1,13 +1,14 @@
 import { projects, type Stats, site } from "@hsin19/content";
-import { ArrowRight, Compass } from "lucide-react";
+import { Compass, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { goTo } from "../../lib/page-turns.ts";
+import { useFadeAtTop } from "../../lib/use-fade-at-top.ts";
 import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
-import ContentLink from "../ContentLink.tsx";
-import ProjectDetails, { ProjectLinkIcon } from "./ProjectDetails.tsx";
+import OtherProjects from "./OtherProjects.tsx";
+import ProjectDetails, { LinkButton } from "./ProjectDetails.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
 import ProjectStatus from "./ProjectStatus.tsx";
 import SectionLabel from "./SectionLabel.tsx";
@@ -31,6 +32,8 @@ export default function WorkSection() {
         return project?.featured ? [{ project, featuredMeta: project.featured, landmark }] : [];
     });
     const archive = projects.filter((project) => project.featured === undefined);
+
+    useFadeAtTop(sectionRef);
 
     useMotion(sectionRef, (gsap) => {
         // Gone by the time the next page stops: on a phone the text would still show behind the status bar above it.
@@ -142,21 +145,10 @@ export default function WorkSection() {
                                         className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/92 px-4 py-2 font-mono text-xs font-medium tracking-[0.08em] text-sky-deep uppercase transition-colors hover:bg-white"
                                     >
                                         <span>Inspect</span>
-                                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                                     </button>
 
-                                    {project.links[0] && (
-                                        <ContentLink
-                                            link={project.links[0]}
-                                            className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 font-mono text-xs tracking-[0.08em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/10"
-                                        >
-                                            <ProjectLinkIcon
-                                                link={project.links[0]}
-                                                className="h-3.5 w-3.5 shrink-0"
-                                            />
-                                            <span>{project.links[0].label}</span>
-                                        </ContentLink>
-                                    )}
+                                    {project.links[0] && <LinkButton link={project.links[0]} />}
                                 </div>
 
                                 {featuredMeta.status && (
@@ -168,53 +160,24 @@ export default function WorkSection() {
                 ))}
             </div>
 
-            {/* Dedicated full-viewport page for open-source utilities. */}
+            {/* Dedicated full-viewport page for open-source utilities. Not centred, or the list would move up as one of them opens. */}
             {archive.length > 0 && (
                 <div
                     id="work-other"
                     data-page-stop
-                    className="flex min-h-[100svh] items-center py-20 sm:py-24"
+                    className="min-h-[100svh] pt-24 pb-10 sm:pt-[max(6rem,20svh)] sm:pb-20"
                 >
                     <div className="mx-auto w-full max-w-5xl px-5 sm:px-8">
-                        <div className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8">
+                        <div
+                            data-fades-at-top
+                            className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8"
+                        >
                             <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
                                 <span>Other Open Source</span>
                                 <span className="text-white/75">{archive.length} Utilities</span>
                             </div>
 
-                            <ul className="divide-y divide-white/12">
-                                {archive.map((project) => (
-                                    <li key={project.id}>
-                                        <a
-                                            href={project.links[0]?.href ?? "#"}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="group grid gap-2 py-4 transition-colors hover:text-white sm:grid-cols-12 sm:items-center sm:gap-4"
-                                        >
-                                            <span className="font-mono text-xs text-white/75 sm:col-span-1">
-                                                {project.year}
-                                            </span>
-                                            <span className="font-sans text-lg font-semibold tracking-tight text-white sm:col-span-3">
-                                                {project.name}
-                                            </span>
-                                            <span className="text-sm text-white/80 sm:col-span-5">
-                                                {project.kicker}
-                                            </span>
-                                            <span className="font-mono text-xs text-white/75 sm:col-span-2">
-                                                {project.stack.slice(0, 2).join(" / ")}
-                                            </span>
-                                            <span className="flex items-center justify-start sm:col-span-1 sm:justify-end">
-                                                {project.links[0] && (
-                                                    <ProjectLinkIcon
-                                                        link={project.links[0]}
-                                                        className="h-4 w-4 text-white/55 transition-colors group-hover:text-aether"
-                                                    />
-                                                )}
-                                            </span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
+                            <OtherProjects projects={archive} />
                         </div>
                     </div>
                 </div>

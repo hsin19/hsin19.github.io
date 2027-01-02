@@ -1,13 +1,13 @@
 import type { FeaturedProjectMeta, Project, ProjectLink } from "@hsin19/content";
-import { BookOpen, FileText, Globe, MapIcon, Package } from "lucide-react";
+import { ArrowUpRight, BookOpen, FileText, Globe, MapIcon, Package } from "lucide-react";
 import { GitHubIcon } from "../BrandIcons.tsx";
-import ContentLink from "../ContentLink.tsx";
+import ContentLink, { leavesSite } from "../ContentLink.tsx";
 import { Highlights, Stack } from "./DetailLists.tsx";
 import Details from "./Details.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
 import ProjectVisual from "./ProjectVisual.tsx";
 
-export function ProjectLinkIcon({ link, className }: { link: ProjectLink; className: string }) {
+function ProjectLinkIcon({ link, className }: { link: ProjectLink; className: string }) {
     if (link.label === "GitHub") return <GitHubIcon className={className} />;
     if (link.label === "ADRs") return <FileText className={className} aria-hidden="true" />;
     if (link.label === "API Docs") return <BookOpen className={className} aria-hidden="true" />;
@@ -16,6 +16,31 @@ export function ProjectLinkIcon({ link, className }: { link: ProjectLink; classN
     if (link.label === "NuGet") return <Package className={className} aria-hidden="true" />;
     if (link.href.startsWith("https://github.com/")) return <GitHubIcon className={className} />;
     return null;
+}
+
+/** Where a link leads, with an arrow when that is away from this site. */
+function LinkLabel({ link }: { link: ProjectLink }) {
+    return (
+        <>
+            <ProjectLinkIcon link={link} className="h-3.5 w-3.5 shrink-0" />
+            <span>{link.label}</span>
+            {leavesSite(link) && (
+                <ArrowUpRight className="-ml-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+        </>
+    );
+}
+
+/** A link next to a project's text on the page. */
+export function LinkButton({ link }: { link: ProjectLink }) {
+    return (
+        <ContentLink
+            link={link}
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 font-mono text-xs tracking-[0.08em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/10"
+        >
+            <LinkLabel link={link} />
+        </ContentLink>
+    );
 }
 
 interface ProjectDetailsProps {
@@ -75,8 +100,7 @@ export default function ProjectDetails({
                                     : "border-white/20 text-white hover:border-white/50"
                             }`}
                         >
-                            <ProjectLinkIcon link={link} className="h-3.5 w-3.5 shrink-0" />
-                            <span>{link.label}</span>
+                            <LinkLabel link={link} />
                         </ContentLink>
                     ))}
                 </div>

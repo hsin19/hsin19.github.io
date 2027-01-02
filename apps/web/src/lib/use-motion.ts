@@ -25,6 +25,11 @@ export function riseIntoView(motion: typeof gsap, cards: HTMLElement[]): void {
     });
 }
 
+/** For when something on the page changed its height: what scrolling animates further down starts somewhere else now. */
+export function remeasure(): void {
+    ScrollTrigger.refresh();
+}
+
 /**
  * The only way components get GSAP, so an animation cannot leak past unmount, select outside `scope`,
  * or play for visitors who prefer reduced motion: `animate` never runs for them. It may return its own cleanup. Pass

@@ -8,13 +8,16 @@ interface ContentLinkProps {
     children: ReactNode;
 }
 
+/** Not compared with the address bar, so that local and preview builds stay on their own pages. */
+export function leavesSite(link: ProjectLink): boolean {
+    return new URL(link.href).origin !== new URL(profile.website).origin;
+}
+
 /** A link out of the content, which has whole addresses. One to a page of this site opens in place, any other in a new tab. */
 export default function ContentLink({ link, className, children }: ContentLinkProps) {
-    const { origin, pathname } = new URL(link.href);
-    // Not compared with the address bar, so that local and preview builds stay on their own pages.
-    if (origin === new URL(profile.website).origin) {
+    if (!leavesSite(link)) {
         return (
-            <Link to={pathname} className={className}>
+            <Link to={new URL(link.href).pathname} className={className}>
                 {children}
             </Link>
         );

@@ -118,50 +118,82 @@ test.describe("scrolling the home page on a desktop", () => {
     });
 });
 
-test.describe("reading down the list of experiences", () => {
+test.describe("reading down a page taller than the screen", () => {
     // Without motion the background holds still, so that two pictures of it can be compared.
     test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-    test("what has been read is gone before it gets to the logo", async ({ page }) => {
-        await page.goto("/");
-        const logo = page.getByRole("banner").getByRole("link", { name: "hsin19" });
-        const list = page.locator("#path ol");
+    for (const [name, container, entries] of [
+        ["experiences", "#path ol", ".path-entry"],
+        ["other projects", "#work-other .realm-card", "button"],
+    ] as const) {
+        test(`${name} are gone before they get to the logo`, async ({ page }) => {
+            await page.goto("/");
+            const logo = page.getByRole("banner").getByRole("link", { name: "hsin19" });
+            const list = page.locator(container);
 
-        for (const viewport of [
-            { width: 1440, height: 900 },
-            { width: 390, height: 844 },
-        ]) {
-            await page.setViewportSize(viewport);
-            const box = (await logo.boundingBox())!;
-            const bar = { x: 0, y: 0, width: viewport.width, height: box.y + box.height - 1 };
+            for (const viewport of [
+                { width: 1440, height: 900 },
+                { width: 390, height: 844 },
+            ]) {
+                await page.setViewportSize(viewport);
+                const box = (await logo.boundingBox())!;
+                const bar = { x: 0, y: 0, width: viewport.width, height: box.y + box.height - 1 };
 
-            // Each entry in turn, with its middle level with the logo.
-            for (const entry of await list.locator(".path-entry").all()) {
-                const on = `${await entry.getAttribute("id")} at ${viewport.width}px`;
-                await entry.evaluate((element, y) => {
-                    const { top, height } = element.getBoundingClientRect();
-                    window.scrollBy({ top: top + height / 2 - y, behavior: "instant" });
-                }, bar.height / 2);
-                const takesClicks = () =>
-                    page.evaluate(
-                        ([x, y]) =>
-                            document.elementFromPoint(x!, y!)?.closest("#path button") != null,
-                        [viewport.width / 4 + 60, bar.height / 2],
-                    );
-                await expect
-                    .poll(takesClicks, `${on} takes clicks where it can't be seen`)
-                    .toBe(false);
+                // Each entry in turn, with its middle level with the logo.
+                for (const [index, entry] of (await list.locator(entries).all()).entries()) {
+                    const on = `number ${index + 1} at ${viewport.width}px`;
+                    await entry.evaluate((element, y) => {
+                        const { top, height } = element.getBoundingClientRect();
+                        window.scrollBy({ top: top + height / 2 - y, behavior: "instant" });
+                    }, bar.height / 2);
+                    const takesClicks = () =>
+                        list.evaluate(
+                            (element, [x, y]) => {
+                                const hit = document.elementFromPoint(x!, y!);
+                                return element.contains(hit?.closest("a, button") ?? null);
+                            },
+                            [viewport.width / 4 + 60, bar.height / 2],
+                        );
+                    await expect
+                        .poll(takesClicks, `${on} takes clicks where it can't be seen`)
+                        .toBe(false);
 
-                // More than once, because the background may still be loading.
-                await expect(async () => {
-                    const withList = await page.screenshot({ clip: bar });
-                    await list.evaluate((element) => (element.style.visibility = "hidden"));
-                    const withoutList = await page.screenshot({ clip: bar });
-                    await list.evaluate((element) => (element.style.visibility = ""));
-                    expect(withList.equals(withoutList), `${on} shows behind the logo`).toBe(true);
-                }).toPass({ timeout: 5000 });
+                    // More than once, because the background may still be loading.
+                    await expect(async () => {
+                        const withList = await page.screenshot({ clip: bar });
+                        await list.evaluate((element) => (element.style.visibility = "hidden"));
+                        const withoutList = await page.screenshot({ clip: bar });
+                        await list.evaluate((element) => (element.style.visibility = ""));
+                        expect(withList.equals(withoutList), `${on} shows behind the logo`).toBe(
+                            true,
+                        );
+                    }).toPass({ timeout: 5000 });
+                }
             }
-        }
+        });
+    }
+});
+
+test.describe("jumping down a page taller than the screen", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("a card that is still coming in when the page stops ends up gone behind the logo, too", async ({
+        page,
+    }) => {
+        await openHome(page);
+        const card = page.locator("#work-other .realm-card");
+        await card
+            .getByRole("button")
+            .first()
+            .evaluate((row) => {
+                const { top, height } = row.getBoundingClientRect();
+                window.scrollBy({ top: top + height / 2 - 40, behavior: "instant" });
+            });
+        await expect(card).not.toHaveAttribute("style", /opacity/);
+        const hit = await page.evaluate(
+            () => document.elementFromPoint(150, 40)?.closest("#work-other button") != null,
+        );
+        expect(hit, "takes clicks level with the logo").toBe(false);
     });
 });
 
@@ -214,7 +246,9 @@ test.describe("scrolling the home page on a small phone", () => {
         await expectParkedOn(page, "path");
 
         await goTo(page, "work-other");
-        const lastProject = page.locator("#work-other li").last();
+        const rows = page.locator("#work-other button");
+        await rows.first().click();
+        const lastProject = rows.last();
         await expect(lastProject).not.toBeInViewport({ ratio: 1 });
         await dragFinger(page, 420);
         await page.waitForTimeout(1500);
@@ -222,5 +256,41 @@ test.describe("scrolling the home page on a small phone", () => {
 
         await dragFinger(page, 200);
         await expectParkedOn(page, "contact");
+    });
+
+    test("visitor opens one project after the other, and never ends up off the row or the page", async ({
+        page,
+    }) => {
+        await openHome(page);
+        await goTo(page, "work-other");
+        const rows = page.locator("#work-other button");
+        const toEnd = () =>
+            page.evaluate(() => {
+                const { bottom } = document.getElementById("work-other")!.getBoundingClientRect();
+                window.scrollBy({ top: bottom - window.innerHeight, behavior: "instant" });
+            });
+        const bottom = async () => {
+            const { y, height } = (await page.locator("#work-other").boundingBox())!;
+            return y + height;
+        };
+
+        await rows.first().click();
+        await expect(page.locator("#work-other").getByRole("link").first()).toBeInViewport();
+        await page.waitForTimeout(1000);
+        await toEnd();
+        await rows.nth(1).click();
+        await page.waitForTimeout(1000);
+        const row = (await rows.nth(1).boundingBox())!;
+        expect(row.y, "the row is under the logo").toBeGreaterThan(48);
+        expect(row.y).toBeLessThan(page.viewportSize()!.height - row.height);
+
+        await rows.last().click();
+        await page.waitForTimeout(1000);
+        await toEnd();
+        await rows.last().click();
+        await page.waitForTimeout(1000);
+        expect(await bottom(), "the next page shows").toBeGreaterThan(
+            page.viewportSize()!.height - 2,
+        );
     });
 });

@@ -3,11 +3,15 @@ import Lenis, { type VirtualScrollData } from "lenis";
 /** Seconds it takes to dive through the clouds between the cover and the career list, and to turn any other page. */
 const DIVE_S = 1.55;
 const TURN_S = 0.95;
+/** And to get back to it after it got shorter. */
+const SETTLE_S = 0.4;
 /** How far to push before a page turns: enough to ignore a finger that only rests on a trackpad or a screen. */
 const PUSH_PX = 12;
 const SWIPE_PX = 40;
 /** This close to the edge of a page counts as being at it. */
 const NEAR_PX = 14;
+/** What is higher up than this is under the logo (scroll-padding-top in index.css). */
+const LOGO_PX = 80;
 /** A wheel at rest for this long starts something new. */
 const PAUSE_MS = 150;
 /** So does one that gets this many times faster, unless it only creeps. */
@@ -59,6 +63,24 @@ export function goTo(id: string): void {
     const { top } = section.getBoundingClientRect();
     if (lenis && Math.abs(top) < window.innerHeight * 2) glide(top + window.scrollY);
     else section.scrollIntoView({ behavior: "instant" });
+}
+
+/**
+ * For when something on a page has opened or closed from `row`: gets back to that page if the screen now reaches past its
+ * end, and to the row if that went off the top, under the logo included.
+ */
+export function stayOnPage(row: Element): void {
+    const page = row.closest("[data-page-stop]");
+    if (!lenis || !page) return;
+    const { top, bottom } = page.getBoundingClientRect();
+    const toRow = Math.min(0, row.getBoundingClientRect().top - LOGO_PX);
+    const by = Math.max(top, Math.min(toRow, Math.max(top, bottom - window.innerHeight)));
+    if (Math.abs(by) < 1) return;
+    lenis.scrollTo(window.scrollY + by, {
+        lock: true,
+        duration: SETTLE_S,
+        easing: easeInOutCubic,
+    });
 }
 
 /**
