@@ -9,13 +9,18 @@ const env: WorkerEnv = {
     GRAFANA_PROM_URL: "https://prom.example.com",
     GRAFANA_PROM_USER: "12345",
     GRAFANA_READ_TOKEN: "glc_fake",
+    GITHUB_TOKEN: "github_pat_fake",
 };
 
 const sample = (value: number | string, metric = {}) => ({ metric, value: [NOW, String(value)] });
 const check = (job: string, value: 0 | 1) => sample(value, { job });
 
-/** What Grafana says when all is well, by a part of the query only that one has. */
+/** What Grafana and GitHub say when all is well, by a part of the query only that one has. */
 const HEALTHY = {
+    // The last 30 days, in all of my repositories, without those I merged myself.
+    "user:hsin19 author:app/dependabot is:pr is:merged label:auto-merged merged:>=2026-11-13": [
+        212,
+    ],
     probe_success: [
         check("teams-gateway-health", 1),
         check("finchie-health", 1),
@@ -31,15 +36,17 @@ const HEALTHY = {
 
 function createSite(replies: Record<string, unknown[] | "fail">, cache?: CacheLike) {
     let queries = 0;
-    const answer = (input: RequestInfo | URL): Response => {
+    const answer = (input: RequestInfo | URL, init?: RequestInit): Response => {
         queries += 1;
         const url = new URL(input instanceof Request ? input.url : input);
-        const query = url.searchParams.get("query")!;
+        const isGitHub = url.hostname === "api.github.com";
+        const query = isGitHub ? (init?.body as string) : url.searchParams.get("query")!;
         const reply = Object.entries(replies).find(([part]) => query.includes(part))?.[1] ?? [];
         if (reply === "fail") return new Response("bad gateway", { status: 502 });
+        if (isGitHub) return Response.json({ data: { search: { issueCount: reply[0] } } });
         return Response.json({ status: "success", data: { result: reply } });
     };
-    const fetchImpl: typeof fetch = (input) => Promise.resolve(answer(input));
+    const fetchImpl: typeof fetch = (input, init) => Promise.resolve(answer(input, init));
     const app = createApp({ fetchImpl, nowMs: () => NOW_MS, cache });
     return {
         queries: () => queries,
@@ -64,6 +71,7 @@ describe("numbers about the projects that anyone can see", () => {
             teamsMessages: 244,
             finchieJobs: 429,
             finchieFailures: 0,
+            dependencyUpdates: 212,
         });
     });
 
@@ -81,14 +89,14 @@ describe("numbers about the projects that anyone can see", () => {
     });
 
     it("leave out what is not known instead of calling it zero", async () => {
-        // The host went silent: nothing recent, but the totals of the week are still there.
+        // The host went silent: nothing recent, but the totals of the week are still there. GitHub knows nothing of it.
         expect(
             await statsFor({
                 probe_success: [],
                 homelab_backup_last_success_seconds: [],
                 system_uptime_seconds: [],
             }),
-        ).toEqual({});
+        ).toEqual({ dependencyUpdates: 212 });
 
         const partly = await statsFor({
             homelab_backup_last_success_seconds: [sample(0)],
@@ -100,7 +108,22 @@ describe("numbers about the projects that anyone can see", () => {
             expect(partly).not.toHaveProperty(name);
     });
 
-    it("ask Grafana once for many visitors, also while it is failing", async () => {
+    it("still come from one of Grafana and GitHub when the other has nothing to say", async () => {
+        const github =
+            "user:hsin19 author:app/dependabot is:pr is:merged label:auto-merged merged:>=2026-11-13";
+        const withoutGitHub = await statsFor({ [github]: "fail" });
+        expect(withoutGitHub).toMatchObject({ appsOnline: 3, finchieJobs: 429 });
+        expect(withoutGitHub).not.toHaveProperty("dependencyUpdates");
+
+        expect(await statsFor({ [github]: [0] })).not.toHaveProperty("dependencyUpdates");
+
+        const onlyGitHub = await createSite(HEALTHY).get("/stats.json", {
+            GITHUB_TOKEN: env.GITHUB_TOKEN,
+        });
+        expect(await onlyGitHub.json()).toEqual({ dependencyUpdates: 212 });
+    });
+
+    it("ask once for many visitors, also while Grafana or GitHub is failing", async () => {
         for (const [replies, keptFor] of [
             [HEALTHY, "public, s-maxage=300"],
             [{ ...HEALTHY, system_uptime_seconds: "fail" }, "public, s-maxage=60"],
@@ -127,7 +150,7 @@ describe("numbers about the projects that anyone can see", () => {
         }
     });
 
-    it("are empty where Grafana is not set up, as in a pull request preview", async () => {
+    it("are empty where neither is set up, as in a pull request preview", async () => {
         const site = createSite(HEALTHY);
         expect(await (await site.get("/stats.json", {})).json()).toEqual({});
         expect(site.queries()).toBe(0);

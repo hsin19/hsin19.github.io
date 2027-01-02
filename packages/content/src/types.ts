@@ -45,8 +45,6 @@ export interface FeaturedProjectMeta {
     tint: string;
     visual: ProjectVisualId;
     proves: string[];
-    /** How the project is doing, shown as one live line. Each part has a `{number}` of stats.ts and only shows while that is known. */
-    status?: string[];
 }
 
 export interface Project {
@@ -60,6 +58,8 @@ export interface Project {
     links: ProjectLink[];
     /** Source stays closed; allows `links` to be empty during validation. */
     private?: boolean;
+    /** How the project is doing, shown as one live line. Each part has a `{number}` of stats.ts and only shows while that is known. */
+    status?: string[];
     featured?: FeaturedProjectMeta;
     resume?: boolean;
 }
@@ -96,7 +96,7 @@ export interface SiteCopy {
     /** Over the list of pages in llms.txt. */
     pages: { title: string };
     experience: { title: string; intro: string };
-    work: { title: string; intro: string };
+    work: { title: string; intro: string; other: { title: string } };
     contact: { title: string };
     signIn: { title: string; text: string };
     notFound: { title: string; text: string };

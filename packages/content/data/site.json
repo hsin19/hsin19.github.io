@@ -11,11 +11,12 @@
   },
   "experience": {
     "title": "Where I've been.",
-    "intro": "From industrial pharmaceutical machinery control systems to backend platforms, edge utilities, and self-hosted homelab services."
+    "intro": "From pharmaceutical packaging machines and factory systems to real-time data and Kubernetes platforms."
   },
   "work": {
     "title": "Systems you can inspect.",
-    "intro": "Company work stays behind NDAs. These are systems I build and run myself — live services, architecture decision records, and GitOps practice, most of it open source."
+    "intro": "Company work stays behind NDAs. These are systems I build and run myself — live services, architecture decision records, and GitOps practice, most of it open source.",
+    "other": { "title": "Other Open Source" }
   },
   "contact": {
     "title": "Let's build something sharp."

@@ -1,5 +1,13 @@
 import type { FeaturedProjectMeta, Project, ProjectLink } from "@hsin19/content";
-import { ArrowUpRight, BookOpen, FileText, Globe, MapIcon, Package } from "lucide-react";
+import {
+    ArrowUpRight,
+    BookOpen,
+    FileText,
+    Globe,
+    LayoutDashboard,
+    MapIcon,
+    Package,
+} from "lucide-react";
 import { GitHubIcon } from "../BrandIcons.tsx";
 import ContentLink, { leavesSite } from "../ContentLink.tsx";
 import { Highlights, Stack } from "./DetailLists.tsx";
@@ -12,6 +20,8 @@ function ProjectLinkIcon({ link, className }: { link: ProjectLink; className: st
     if (link.label === "ADRs") return <FileText className={className} aria-hidden="true" />;
     if (link.label === "API Docs") return <BookOpen className={className} aria-hidden="true" />;
     if (link.label === "Open App") return <Globe className={className} aria-hidden="true" />;
+    if (link.label === "Admin demo")
+        return <LayoutDashboard className={className} aria-hidden="true" />;
     if (link.label === "Read the tour") return <MapIcon className={className} aria-hidden="true" />;
     if (link.label === "NuGet") return <Package className={className} aria-hidden="true" />;
     if (link.href.startsWith("https://github.com/")) return <GitHubIcon className={className} />;

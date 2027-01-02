@@ -115,7 +115,7 @@ test.describe("home page", () => {
         });
 
         for (const [outcome, stats] of [
-            ["its numbers arrive", { finchieJobs: 436, finchieFailures: 0 }],
+            ["its numbers arrive", { teamsPushSeconds: 0.4, teamsMessages: 436 }],
             ["there are no numbers", {}],
         ] as const) {
             test(`lands on that project's page, and stays there when ${outcome}`, async ({
@@ -129,32 +129,33 @@ test.describe("home page", () => {
                     await landed;
                     await route.fulfill({ json: stats });
                 });
-                await page.goto("/#realm-finchie");
+                await page.goto("/#realm-teams-gateway");
 
-                const finchie = page.locator("#realm-finchie");
-                const inspect = finchie.getByRole("button", { name: "Inspect" });
+                const project = page.locator("#realm-teams-gateway");
+                const inspect = project.getByRole("button", { name: "Inspect" });
                 const previousInspect = page
-                    .locator("#realm-show-me-way")
+                    .locator("#realm-finchie")
                     .getByRole("button", { name: "Inspect" });
 
                 await expect(inspect).toBeInViewport({ ratio: 1 });
                 await expect(previousInspect).not.toBeInViewport();
 
                 // The text comes in with a movement of its own.
-                await expect(finchie.locator(".realm-card")).not.toHaveAttribute(
+                await expect(project.locator(".realm-card")).not.toHaveAttribute(
                     "style",
                     /transform/,
                 );
-                const place = await finchie.boundingBox();
+                const place = await project.boundingBox();
                 const button = await inspect.boundingBox();
-                const line = finchie.getByText("Live", { exact: true });
+                const line = project.getByText("Live", { exact: true });
                 answer();
-                if ("finchieJobs" in stats) await expect(finchie.getByText("436")).toBeInViewport();
+                if ("teamsMessages" in stats)
+                    await expect(project.getByText("436")).toBeInViewport();
                 else await expect(line).toHaveCount(0);
                 // The browser would scroll to make up for text that grows or shrinks, a few frames later.
                 await page.waitForTimeout(500);
-                expect(await finchie.boundingBox()).toEqual(place);
-                if ("finchieJobs" in stats) expect(await inspect.boundingBox()).toEqual(button);
+                expect(await project.boundingBox()).toEqual(place);
+                if ("teamsMessages" in stats) expect(await inspect.boundingBox()).toEqual(button);
             });
         }
     });

@@ -173,6 +173,7 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
                     assertUrl(l?.href, `${label}.links[${j}].href`);
                 }
             }
+            if (p?.status !== undefined) validateStatus(p.status, `${label}.status`);
             if (p?.featured !== undefined) {
                 const f = p.featured as UncheckedEntry;
                 assertIcon(f?.icon, `${label}.featured.icon`);
@@ -185,7 +186,6 @@ export function validateContent(paths?: ContentValidationPaths): ContentValidati
                         assertNonEmptyString(item, `${label}.featured.proves[${j}]`);
                     }
                 }
-                if (f?.status !== undefined) validateStatus(f.status, `${label}.featured.status`);
             }
         }
     }

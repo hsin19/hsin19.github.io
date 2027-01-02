@@ -29,20 +29,28 @@ function toBlocks(entries: ExperienceEntry[]): TimelineBlock[] {
     return blocks;
 }
 
+/** Recent core roles carry the narrative; earlier roles and education sit compactly below. */
+const isPrimary = (entry: ExperienceEntry) =>
+    entry.kind === "work" && (entry.highlights?.length ?? 0) >= 3;
+
 function ExperienceRow({
     item,
     current,
+    primary,
     expanded,
     onSelect,
 }: {
     item: ExperienceEntry;
     current: boolean;
+    primary: boolean;
     /** Its details are open beside the list. */
     expanded: boolean;
     onSelect: (entry: ExperienceEntry) => void;
 }) {
     const hasDetails = item.highlights !== undefined && item.highlights.length > 0;
-    const className = `path-entry world-glass group relative block w-full rounded-xl border p-4 text-left transition-colors sm:p-5 ${
+    const className = `path-entry world-glass group relative block w-full rounded-xl border text-left transition-colors ${
+        primary ? "px-4 py-3.5 sm:px-5 sm:py-4" : "px-4 py-2.5 sm:px-5 sm:py-3"
+    } ${
         expanded
             ? "border-aether/80"
             : hasDetails
@@ -52,33 +60,47 @@ function ExperienceRow({
 
     const content = (
         <>
-            {/* Card has 1px left border, so its padding-box sits at 29px (pl-7) / 41px (sm:pl-10); 11px dot at -29/-41 centers at 5.5px on the left-[5px] w-px spine. */}
+            {/* Row has 1px left border, so its padding-box sits at 29px (pl-7) / 41px (sm:pl-10); 11px dot at -29/-41 and 9px dot at -28/-40 both center at 5.5px on the left-[5px] w-px spine. */}
             <span
                 data-timeline-marker
-                className={`absolute top-6 -left-[29px] h-[11px] w-[11px] rounded-full border sm:-left-[41px] ${
-                    current
+                className={`absolute rounded-full border transition-colors ${
+                    primary
+                        ? "top-5 -left-[29px] h-[11px] w-[11px] sm:top-6 sm:-left-[41px]"
+                        : "top-4 -left-[28px] h-[9px] w-[9px] sm:top-4.5 sm:-left-[40px]"
+                } ${
+                    current || expanded
                         ? "border-aether bg-aether shadow-[0_0_14px_rgba(98,229,255,0.85)]"
                         : item.kind === "education"
-                          ? "border-white/50 bg-sky-deep"
-                          : "border-aether/80 bg-sky-deep"
+                          ? "border-white/45 bg-sky-deep"
+                          : primary
+                            ? "border-aether/80 bg-sky-deep"
+                            : "border-white/55 bg-sky-deep"
                 }`}
                 aria-hidden="true"
             />
 
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <h3
                     data-heading
-                    className="font-sans text-lg font-semibold tracking-tight text-white sm:text-xl"
+                    className={`font-sans tracking-tight transition-colors ${
+                        primary
+                            ? "text-lg font-semibold text-white sm:text-xl"
+                            : "text-[15px] font-medium text-white/85 group-hover:text-white sm:text-base"
+                    }`}
                 >
                     {item.org}
                 </h3>
-                <span className="font-mono text-xs tracking-[0.08em] text-aether uppercase">
+                <span
+                    className={`font-mono text-xs tracking-[0.08em] uppercase ${
+                        primary || expanded ? "text-aether" : "text-white/55"
+                    }`}
+                >
                     {item.start} — {item.end ?? "Present"}
                 </span>
             </div>
 
-            <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="font-mono text-xs text-white/90">
+            <div className="mt-0.5 flex items-center justify-between gap-3">
+                <p className={`font-mono text-xs ${primary ? "text-white/85" : "text-white/65"}`}>
                     {item.role}
                     {item.location ? ` · ${item.location}` : ""}
                 </p>
@@ -86,16 +108,19 @@ function ExperienceRow({
                     // Turned, it is the cross that closes: a click on the open one does.
                     <Plus
                         className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 group-hover:text-aether ${
-                            expanded ? "rotate-45 text-aether" : "text-white/60"
+                            expanded ? "rotate-45 text-aether" : "text-white/55"
                         }`}
                         aria-hidden="true"
                     />
                 )}
             </div>
 
-            {/* All there is to say. A degree already says it in its title. */}
+            {/* Primary roles show their summary upfront so visitors don't have to click to see scope; non-expandable work rows show all there is to say. */}
+            {primary && (
+                <p className="mt-2 text-sm leading-relaxed text-white/75">{item.summary}</p>
+            )}
             {!hasDetails && item.kind === "work" && (
-                <p className="mt-2.5 text-sm leading-relaxed text-white/85">{item.summary}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/70">{item.summary}</p>
             )}
         </>
     );
@@ -113,6 +138,8 @@ function ExperienceRow({
             id={id}
             type="button"
             data-fades-at-top
+            data-interactive=""
+            data-expanded={expanded || undefined}
             aria-expanded={expanded}
             onClick={() => onSelect(item)}
             className={className}
@@ -126,7 +153,7 @@ function TransferMark({ to }: { to: ExperienceEntry }) {
     return (
         <div
             data-fades-at-top
-            className="relative flex items-center gap-2 py-2.5 pl-1 font-mono text-xs tracking-[0.14em] text-white/75 uppercase"
+            className="relative flex items-center gap-2 py-2 pl-4 font-mono text-xs tracking-[0.14em] text-white/70 uppercase sm:pl-5"
         >
             {/* Transfer row has no border (padding-box at 28px / 40px); 9px diamond at -27/-39 centers at 5.5px on the spine. */}
             <span
@@ -143,9 +170,13 @@ function TransferMark({ to }: { to: ExperienceEntry }) {
 export default function ExperienceSection() {
     const sectionRef = useRef<HTMLElement>(null);
     const listRef = useRef<HTMLOListElement>(null);
-    /** The last one chosen, also while its details close. */
-    const [selected, setSelected] = useState<ExperienceEntry | null>(null);
-    const [open, setOpen] = useState(false);
+    const defaultEntry = experience.find((entry) => (entry.highlights?.length ?? 0) > 0) ?? null;
+    /** Shown beside the list on wide landscape screens; defaults to the current role on arrival. */
+    const [panelEntry, setPanelEntry] = useState<ExperienceEntry | null>(defaultEntry);
+    const [panelDismissed, setPanelDismissed] = useState(false);
+    const [inView, setInView] = useState(false);
+    /** Modal details for screens without room beside the list. */
+    const [dialogEntry, setDialogEntry] = useState<ExperienceEntry | null>(null);
     const besideList = useMediaQuery(BESIDE_LIST);
 
     useFadeAtTop(sectionRef);
@@ -171,36 +202,59 @@ export default function ExperienceSection() {
         riseIntoView(gsap, gsap.utils.toArray<HTMLElement>(".path-entry"));
     });
 
-    const select = (entry: ExperienceEntry) => {
-        setOpen(!(open && entry === selected));
-        setSelected(entry);
-    };
-    const close = () => setOpen(false);
-
-    // The list scrolls away and the details beside it don't, so they close when the visitor turns to another page.
+    // Opens the side panel automatically once the visitor lands on #path, and closes it as they leave for another page.
     useEffect(() => {
-        if (!open || !besideList) return;
-        const onScroll = () => {
+        if (!besideList) return;
+        const update = () => {
             if (!sectionRef.current) return;
             const { top, bottom, height } = sectionRef.current.getBoundingClientRect();
             const screen = window.innerHeight;
-            if (top > screen * 0.1 || bottom < Math.min(screen, height) * 0.9) setOpen(false);
+            const visible = top <= screen * 0.1 && bottom >= Math.min(screen, height) * 0.9;
+            setInView(visible);
+            if (!visible) setPanelDismissed(false);
         };
-        window.addEventListener("scroll", onScroll, { passive: true });
-        return () => window.removeEventListener("scroll", onScroll);
-    }, [open, besideList]);
+        update();
+        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("resize", update, { passive: true });
+        return () => {
+            window.removeEventListener("scroll", update);
+            window.removeEventListener("resize", update);
+        };
+    }, [besideList]);
+
+    const panelOpen = besideList && inView && !panelDismissed && panelEntry !== null;
+
+    const select = (entry: ExperienceEntry) => {
+        if (besideList) {
+            if (panelOpen && entry === panelEntry) {
+                setPanelDismissed(true);
+            } else {
+                setPanelEntry(entry);
+                setPanelDismissed(false);
+                setInView(true);
+            }
+            return;
+        }
+        setDialogEntry((prev) => (prev === entry ? null : entry));
+    };
+
+    const blocks = toBlocks(experience);
+    const firstEarlierIndex = blocks.findIndex(
+        (block) => !block.entries.some((entry) => isPrimary(entry)),
+    );
 
     return (
         // Lets the pointer through to the details, which lie under it.
         <section
             id="path"
+            data-side="path"
             ref={sectionRef}
-            className="pointer-events-none relative overflow-x-clip py-24 sm:py-36"
+            className="pointer-events-none relative overflow-x-clip pt-24 pb-20 sm:pt-[clamp(4.5rem,11svh,6.5rem)] sm:pb-28"
         >
             <div className="mx-auto max-w-7xl px-5 sm:px-8">
-                {/* Anchored on the left sky flank so the colossal spiraled trunk stays open on the right. */}
-                <div className="path-list pointer-events-auto max-w-xl">
-                    <div className="relative isolate mb-10">
+                {/* Anchored on the left sky flank so the colossal spiraled trunk stays open beside it. */}
+                <div className="path-list pointer-events-auto max-w-lg">
+                    <div className="relative isolate mb-8">
                         <div
                             className="section-scrim pointer-events-none absolute -inset-x-24 -inset-y-20 -z-10 sm:-inset-x-36 sm:-inset-y-28"
                             aria-hidden="true"
@@ -211,10 +265,13 @@ export default function ExperienceSection() {
                             <h2 className="hero-text-shadow mt-2.5 font-display text-3xl font-semibold tracking-[0.03em] text-white sm:text-5xl">
                                 {site.experience.title}
                             </h2>
+                            <p className="hero-sub-shadow mt-3 max-w-md text-sm leading-relaxed text-white/80 sm:text-[15px]">
+                                {site.experience.intro}
+                            </p>
                         </div>
                     </div>
 
-                    <ol ref={listRef} className="relative space-y-4 pl-7 sm:pl-10">
+                    <ol ref={listRef} className="relative space-y-2.5 pl-7 sm:pl-10">
                         <span
                             data-fades-at-top
                             className="pointer-events-none absolute top-2 bottom-2 left-[5px] w-px bg-white/25"
@@ -223,18 +280,28 @@ export default function ExperienceSection() {
                             <span className="path-spine-fill absolute inset-0 origin-top bg-aether" />
                         </span>
 
-                        {toBlocks(experience).map((block) => {
+                        {blocks.map((block, blockIndex) => {
                             const [newest] = block.entries;
                             const oldest = block.entries.at(-1);
                             if (!newest || !oldest) return null;
+                            const startsEarlier = blockIndex === firstEarlierIndex;
 
                             if (block.entries.length === 1) {
                                 return (
-                                    <li key={newest.id}>
+                                    <li key={newest.id} className={startsEarlier ? "pt-4" : ""}>
+                                        {startsEarlier && (
+                                            <p
+                                                data-fades-at-top
+                                                className="mb-2 px-4 font-mono text-[11px] tracking-[0.18em] text-white/50 uppercase sm:px-5"
+                                            >
+                                                Earlier
+                                            </p>
+                                        )}
                                         <ExperienceRow
                                             item={newest}
                                             current={newest === experience[0]}
-                                            expanded={besideList && open && newest === selected}
+                                            primary={isPrimary(newest)}
+                                            expanded={panelOpen && newest === panelEntry}
                                             onSelect={select}
                                         />
                                     </li>
@@ -242,13 +309,13 @@ export default function ExperienceSection() {
                             }
 
                             return (
-                                <li key={newest.id}>
+                                <li key={newest.id} className={startsEarlier ? "pt-4" : ""}>
                                     <div
                                         data-fades-at-top
-                                        className="hero-text-shadow mb-2 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-[0.16em] uppercase"
+                                        className="hero-text-shadow mb-1.5 flex flex-wrap items-baseline justify-between gap-2 px-4 font-mono text-xs tracking-[0.16em] uppercase sm:px-5"
                                     >
-                                        <span className="text-white">{block.group}</span>
-                                        <span className="text-white/70">
+                                        <span className="text-sunlit">{block.group}</span>
+                                        <span className="text-white/65">
                                             {oldest.start} — {newest.end ?? "Present"}
                                         </span>
                                     </div>
@@ -262,7 +329,8 @@ export default function ExperienceSection() {
                                             <ExperienceRow
                                                 item={item}
                                                 current={item === experience[0]}
-                                                expanded={besideList && open && item === selected}
+                                                primary={isPrimary(item)}
+                                                expanded={panelOpen && item === panelEntry}
                                                 onSelect={select}
                                             />
                                         </Fragment>
@@ -275,9 +343,15 @@ export default function ExperienceSection() {
             </div>
 
             {besideList ? (
-                <ExperiencePanel entry={selected} open={open} onClose={close} />
+                <ExperiencePanel
+                    entry={panelEntry}
+                    open={panelOpen}
+                    onClose={() => setPanelDismissed(true)}
+                />
             ) : (
-                open && selected && <ExperienceDialog entry={selected} onClose={close} />
+                dialogEntry && (
+                    <ExperienceDialog entry={dialogEntry} onClose={() => setDialogEntry(null)} />
+                )
             )}
         </section>
     );

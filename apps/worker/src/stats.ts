@@ -1,5 +1,6 @@
 import { type Stats, services } from "@hsin19/content";
 import type { WorkerEnv } from "./env.ts";
+import { countDependencyUpdates } from "./github.ts";
 import { HOST } from "./metrics.ts";
 import {
     instantValue,
@@ -27,7 +28,7 @@ type QueryName = keyof typeof QUERIES;
 
 export interface StatsResult {
     stats: Stats;
-    /** Whether Grafana answered everything, so that asking again soon is no use. */
+    /** Whether everything got an answer, so that asking again soon is no use. */
     complete: boolean;
 }
 
@@ -36,10 +37,25 @@ export async function fetchStats(
     env: WorkerEnv,
     options?: { fetchImpl?: typeof fetch; nowMs?: number },
 ): Promise<StatsResult> {
+    const fetchImpl = options?.fetchImpl ?? fetch;
+    const nowMs = options?.nowMs ?? Date.now();
+    const [homelab, dependencyUpdates] = await Promise.all([
+        fetchHomelabStats(env, fetchImpl, Math.floor(nowMs / 1000)),
+        countDependencyUpdates(env, { fetchImpl, nowMs }),
+    ]);
+    if (dependencyUpdates === null) return { ...homelab, complete: false };
+    // A project that has updated nothing lately has nothing to show for it.
+    if (dependencyUpdates === 0) return homelab;
+    return { ...homelab, stats: { ...homelab.stats, dependencyUpdates } };
+}
+
+async function fetchHomelabStats(
+    env: WorkerEnv,
+    fetchImpl: typeof fetch,
+    now: number,
+): Promise<StatsResult> {
     if (!isGrafanaConfigured(env)) return { stats: {}, complete: false };
 
-    const fetchImpl = options?.fetchImpl ?? fetch;
-    const now = Math.floor((options?.nowMs ?? Date.now()) / 1000);
     const names = Object.keys(QUERIES) as QueryName[];
     const settled = await Promise.allSettled(
         names.map((name) =>

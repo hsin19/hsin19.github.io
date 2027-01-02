@@ -452,9 +452,12 @@
     transition: opacity 0.5s;
 }
 
-/* WorldTreeStage.tsx says which side the text on screen is on. */
-[data-left] > .realm-shade:not(.realm-shade-right),
-[data-right] > .realm-shade:not(.realm-shade-left) {
+/* WorldTreeStage.tsx says which side the text on screen is on. Shades only darken once the world painting has arrived. */
+[data-left] > .realm-shade-left,
+[data-right] > .realm-shade-right,
+[data-left] > .realm-shade-bottom,
+[data-right] > .realm-shade-bottom,
+[data-world] [data-path] > .path-shade {
     opacity: 1;
 }
 
@@ -501,13 +504,25 @@
         overflow-anchor: none;
     }
 
-    .realm-page .realm-card {
-        padding: 0;
+    .realm-page .realm-card,
+    .path-entry {
         border-color: transparent;
         background: none;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
         box-shadow: none;
+    }
+
+    .realm-page .realm-card {
+        padding: 0;
+    }
+
+    .path-entry[data-interactive]:hover {
+        background: rgba(255, 255, 255, 0.045);
+    }
+
+    .path-entry[data-expanded] {
+        background: rgba(255, 255, 255, 0.08);
     }
 
     @media (orientation: portrait) {
@@ -554,6 +569,17 @@
             }
         }
 
+        .path-shade {
+            display: block;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(6, 16, 26, 0.72),
+                rgba(6, 16, 26, 0.64) 50%,
+                rgba(6, 16, 26, 0.74)
+            );
+        }
+
         .details {
             /* Leaves a strip of the picture, for the landmark that Details.tsx moves up into it. */
             --top: calc(var(--bleed-top) + 22svh);
@@ -584,6 +610,7 @@
             --realm-gutter: calc(max(0px, 50vw - 40rem) + 2rem);
             --realm-text: min(28rem, 42vw);
             --details-text: min(34rem, 52vw);
+            --path-list: 32rem;
             --realm-rail: 0px;
 
             /* Room for the links that SceneRail.tsx shows along the right edge. */
@@ -647,6 +674,20 @@
             --away: left;
         }
 
+        .path-shade {
+            --text: calc(var(--realm-gutter) + var(--path-list));
+
+            display: block;
+            inset: 0;
+            background: linear-gradient(
+                to right,
+                rgba(6, 16, 26, 0.78),
+                rgba(6, 16, 26, 0.68) calc(var(--text) * 0.75),
+                rgba(6, 16, 26, 0.46) var(--text),
+                transparent calc(var(--text) + 10vw)
+            );
+        }
+
         /* There is much to read here, so all of the text lies in the dark, and the fade only starts beside it. */
         .details-shade {
             --text: calc(var(--realm-gutter) + var(--details-text) + 2rem);
@@ -682,20 +723,25 @@
         .path-panel {
             --details-text: min(
                 34rem,
-                100vw - 2 * var(--realm-gutter) - var(--realm-rail) - 36rem - 4rem
+                100vw - 2 * var(--realm-gutter) - var(--realm-rail) - var(--path-list) - 4rem
             );
 
             visibility: hidden;
             transition: visibility 0s 0.5s;
 
             .details-shade {
-                --fade: 14vw;
+                --fade: 10vw;
+                --dark: 0.24;
 
                 opacity: 0;
                 scale: 0 1;
                 transition:
                     scale 0.5s cubic-bezier(0.77, 0, 0.18, 1),
                     opacity 0.4s;
+
+                [data-world] & {
+                    --dark: 0.86;
+                }
             }
 
             .details-text {

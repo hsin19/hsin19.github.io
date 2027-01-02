@@ -181,7 +181,7 @@
       },
       {
         "title": "Updates arrive while I sleep",
-        "text": "Dependabot opens version bumps at 2 a.m. Most third-party releases wait a week first, so a bad one has time to be pulled. Green ones merge and deploy on their own. The ones CI cannot really test wait for me. The merge workflow is public.",
+        "text": "Dependabot opens version bumps at 2 a.m. Most third-party releases wait a week first, so a bad one has time to be pulled. Green ones merge and deploy on their own. The ones CI cannot really test wait for me. The merge workflow is public, and so is the linter that checks how it is set up.",
         "project": "actions"
       }
     ],

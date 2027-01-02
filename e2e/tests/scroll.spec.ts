@@ -205,17 +205,20 @@ test.describe("reading about an experience beside the list", () => {
         page,
     }) => {
         await openHome(page);
-        await goTo(page, "path");
         const entry = (org: string) => page.locator("#path").getByRole("button", { name: org });
         const details = (org: string) => page.getByRole("region", { name: org });
+        await expect(details("AscentisTech")).toBeHidden();
+
+        await goTo(page, "path");
+        await expect(details("AscentisTech")).toBeVisible();
 
         // While it is still coming in, Playwright scrolls the page to get at it.
-        await expect(entry("Chroma ATE")).not.toHaveAttribute("style", /opacity/);
-        await entry("Chroma ATE").click();
-        await expect(details("Chroma ATE")).toBeVisible();
+        await expect(entry("ONElab")).not.toHaveAttribute("style", /opacity/);
+        await entry("ONElab").click();
+        await expect(details("ONElab")).toBeVisible();
         await entry("AscentisTech").click();
         await expect(details("AscentisTech")).toBeVisible();
-        await expect(details("Chroma ATE")).toHaveCount(0);
+        await expect(details("ONElab")).toHaveCount(0);
 
         const lastTag = details("AscentisTech").getByText("ELK", { exact: true });
         await expect(lastTag).not.toBeInViewport();
@@ -250,8 +253,14 @@ test.describe("scrolling the home page on a small phone", () => {
         await rows.first().click();
         const lastProject = rows.last();
         await expect(lastProject).not.toBeInViewport({ ratio: 1 });
-        await dragFinger(page, 420);
-        await page.waitForTimeout(1500);
+        // As often as it takes, because that depends on the copy. The last one goes past the end, and must stop there.
+        const nextPageTop = async () => (await page.locator("#contact").boundingBox())!.y;
+        const screenHeight = page.viewportSize()!.height;
+        while ((await nextPageTop()) > screenHeight + 1) {
+            await dragFinger(page, 420);
+            await page.waitForTimeout(1500);
+        }
+        expect(await nextPageTop(), "the next page shows").toBeGreaterThan(screenHeight - 2);
         await expect(lastProject).toBeInViewport({ ratio: 1 });
 
         await dragFinger(page, 200);
@@ -275,7 +284,7 @@ test.describe("scrolling the home page on a small phone", () => {
         };
 
         await rows.first().click();
-        await expect(page.locator("#work-other").getByRole("link").first()).toBeInViewport();
+        await expect(page.locator("#work-other ul li").first()).toBeInViewport();
         await page.waitForTimeout(1000);
         await toEnd();
         await rows.nth(1).click();

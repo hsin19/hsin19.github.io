@@ -153,7 +153,7 @@ export function startPageTurns(): () => void {
                       ]
                     : [deltaY, event.type === "touchmove" ? 1 : lerp];
             const target = y + distance;
-            done = down ? target > edge - NEAR_PX : target < edge + NEAR_PX;
+            done = down ? target >= edge - NEAR_PX : target <= edge + NEAR_PX;
             lenis.scrollTo(done ? edge : target, { programmatic: false, lerp: follow });
             return false;
         }

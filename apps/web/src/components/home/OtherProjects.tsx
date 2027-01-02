@@ -1,13 +1,21 @@
-import type { Project } from "@hsin19/content";
+import type { Project, Stats } from "@hsin19/content";
 import { Plus } from "lucide-react";
 import { type TransitionEvent, useRef, useState } from "react";
 import { stayOnPage } from "../../lib/page-turns.ts";
 import { remeasure } from "../../lib/use-motion.ts";
 import { Highlights } from "./DetailLists.tsx";
 import { LinkButton } from "./ProjectDetails.tsx";
+import ProjectStatus from "./ProjectStatus.tsx";
 
 /** One line each, which opens in place. Only the buttons in there leave the site, so that a touch while scrolling doesn't. */
-export default function OtherProjects({ projects }: { projects: Project[] }) {
+export default function OtherProjects({
+    projects,
+    stats,
+}: {
+    projects: Project[];
+    /** Null while they are being looked up. */
+    stats: Stats | null;
+}) {
     const [openId, setOpenId] = useState<string | null>(null);
     const pressed = useRef<Element | null>(null);
 
@@ -41,6 +49,13 @@ export default function OtherProjects({ projects }: { projects: Project[] }) {
                             </span>
                             <span className="text-sm text-white/80 max-sm:col-span-2 max-sm:row-start-2">
                                 {project.kicker}
+                                {project.status && (
+                                    <ProjectStatus
+                                        parts={project.status}
+                                        stats={stats}
+                                        className="mt-1.5"
+                                    />
+                                )}
                             </span>
                             <Plus
                                 className={`h-4 w-4 transition-all duration-200 group-hover:text-aether ${

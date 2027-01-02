@@ -200,20 +200,18 @@ describe("content catalog integrity", () => {
                     projects: [
                         {
                             ...validProjects[0],
-                            featured: { ...validProjects[0]!.featured, status },
+                            status,
                         },
                     ],
                 }),
             ).errors;
         expect(withStatus(["{appsOnline}/{appsTotal} online", "up {uptimeDays}d"])).toEqual([]);
         expect(withStatus(["{appOnline} online"])[0]).toContain(
-            'projects[0].featured.status[0] uses unknown number "{appOnline}"',
+            'projects[0].status[0] uses unknown number "{appOnline}"',
         );
-        expect(withStatus(["No tracking"])[0]).toContain(
-            "projects[0].featured.status[0] needs a {number}",
-        );
+        expect(withStatus(["No tracking"])[0]).toContain("projects[0].status[0] needs a {number}");
         expect(withStatus([])).toContain(
-            "projects[0].featured.status must be a non-empty string array when provided",
+            "projects[0].status must be a non-empty string array when provided",
         );
     });
 
