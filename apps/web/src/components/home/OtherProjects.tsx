@@ -1,13 +1,21 @@
-import type { Project } from "@hsin19/content";
+import type { Project, Stats } from "@hsin19/content";
 import { Plus } from "lucide-react";
 import { type TransitionEvent, useRef, useState } from "react";
 import { stayOnPage } from "../../lib/page-turns.ts";
 import { remeasure } from "../../lib/use-motion.ts";
 import { Highlights } from "./DetailLists.tsx";
 import { LinkButton } from "./ProjectDetails.tsx";
+import ProjectStatus from "./ProjectStatus.tsx";
 
 /** One line each, which opens in place. Only the buttons in there leave the site, so that a touch while scrolling doesn't. */
-export default function OtherProjects({ projects }: { projects: Project[] }) {
+export default function OtherProjects({
+    projects,
+    stats,
+}: {
+    projects: Project[];
+    /** Null while they are being looked up. */
+    stats: Stats | null;
+}) {
     const [openId, setOpenId] = useState<string | null>(null);
     const pressed = useRef<Element | null>(null);
 
@@ -71,6 +79,9 @@ export default function OtherProjects({ projects }: { projects: Project[] }) {
                                                 <LinkButton key={link.href} link={link} />
                                             ))}
                                         </div>
+                                        {project.status && (
+                                            <ProjectStatus parts={project.status} stats={stats} />
+                                        )}
                                     </div>
                                 </div>
                             </div>

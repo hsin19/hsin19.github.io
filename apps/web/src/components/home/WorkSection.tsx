@@ -151,8 +151,8 @@ export default function WorkSection() {
                                     {project.links[0] && <LinkButton link={project.links[0]} />}
                                 </div>
 
-                                {featuredMeta.status && (
-                                    <ProjectStatus parts={featuredMeta.status} stats={stats} />
+                                {project.status && (
+                                    <ProjectStatus parts={project.status} stats={stats} />
                                 )}
                             </div>
                         </div>
@@ -173,11 +173,13 @@ export default function WorkSection() {
                             className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8"
                         >
                             <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
-                                <span>Other Open Source</span>
-                                <span className="text-white/75">{archive.length} Utilities</span>
+                                <span>{site.work.other.title}</span>
+                                <span className="text-white/75">
+                                    {archive.length} {site.work.other.unit}
+                                </span>
                             </div>
 
-                            <OtherProjects projects={archive} />
+                            <OtherProjects projects={archive} stats={stats} />
                         </div>
                     </div>
                 </div>

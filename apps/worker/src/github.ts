@@ -10,6 +10,7 @@ import type { WorkerEnv } from "./env.ts";
 const ACTIVE_WINDOW_DAYS = 180;
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 const GITHUB_USER_AGENT = "hsin19-admin";
+const UPDATES_WINDOW_DAYS = 30;
 
 const ACTIVE_REPOS_QUERY = `
 query ActiveRepos($owner: String!) {
@@ -156,6 +157,51 @@ function emptyOverview(status: "unconfigured" | "error", message: string): GitHu
     };
 }
 
+function askGitHub(
+    token: string,
+    fetchImpl: typeof fetch,
+    query: string,
+    variables: Record<string, string>,
+): Promise<Response> {
+    return fetchImpl("https://api.github.com/graphql", {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "User-Agent": GITHUB_USER_AGENT,
+        },
+        body: JSON.stringify({ query, variables }),
+        signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
+    });
+}
+
+/** How many of Dependabot's pull requests were merged in the last 30 days, private repositories included. Null when unknown. */
+export async function countDependencyUpdates(
+    env: WorkerEnv,
+    options: { fetchImpl: typeof fetch; nowMs: number },
+): Promise<number | null> {
+    const token = env.GITHUB_TOKEN?.trim();
+    if (!token) return null;
+    const owner = env.GITHUB_OWNER?.trim() || "hsin19";
+    const since = new Date(options.nowMs - UPDATES_WINDOW_DAYS * 86_400_000);
+    const search = `user:${owner} author:app/dependabot is:pr is:merged merged:>=${since.toISOString().slice(0, 10)}`;
+    try {
+        const res = await askGitHub(
+            token,
+            options.fetchImpl,
+            "query Updates($search: String!) { search(type: ISSUE, first: 1, query: $search) { issueCount } }",
+            { search },
+        );
+        if (!res.ok) return null;
+        const body: { data?: { search?: { issueCount?: number } | null } | null } =
+            await res.json();
+        return body.data?.search?.issueCount ?? null;
+    } catch {
+        return null;
+    }
+}
+
 export async function fetchGitHubOverview(
     env: WorkerEnv,
     options?: { fetchImpl?: typeof fetch; nowMs?: number },
@@ -174,17 +220,7 @@ export async function fetchGitHubOverview(
     const fetchImpl = options?.fetchImpl ?? fetch;
     let graphBody: GraphQlResponse;
     try {
-        const res = await fetchImpl("https://api.github.com/graphql", {
-            method: "POST",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                Accept: "application/vnd.github+json",
-                "Content-Type": "application/json",
-                "User-Agent": GITHUB_USER_AGENT,
-            },
-            body: JSON.stringify({ query: ACTIVE_REPOS_QUERY, variables: { owner } }),
-            signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
-        });
+        const res = await askGitHub(token, fetchImpl, ACTIVE_REPOS_QUERY, { owner });
         if (!res.ok) {
             return emptyOverview("error", `GitHub GraphQL returned HTTP ${res.status}`);
         }

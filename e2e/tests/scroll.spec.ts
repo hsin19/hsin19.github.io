@@ -250,8 +250,14 @@ test.describe("scrolling the home page on a small phone", () => {
         await rows.first().click();
         const lastProject = rows.last();
         await expect(lastProject).not.toBeInViewport({ ratio: 1 });
-        await dragFinger(page, 420);
-        await page.waitForTimeout(1500);
+        // As often as it takes, because that depends on the copy. The last one goes past the end, and must stop there.
+        const nextPageTop = async () => (await page.locator("#contact").boundingBox())!.y;
+        const screenHeight = page.viewportSize()!.height;
+        while ((await nextPageTop()) > screenHeight + 1) {
+            await dragFinger(page, 420);
+            await page.waitForTimeout(1500);
+        }
+        expect(await nextPageTop(), "the next page shows").toBeGreaterThan(screenHeight - 2);
         await expect(lastProject).toBeInViewport({ ratio: 1 });
 
         await dragFinger(page, 200);
@@ -275,7 +281,7 @@ test.describe("scrolling the home page on a small phone", () => {
         };
 
         await rows.first().click();
-        await expect(page.locator("#work-other").getByRole("link").first()).toBeInViewport();
+        await expect(page.locator("#work-other ul li").first()).toBeInViewport();
         await page.waitForTimeout(1000);
         await toEnd();
         await rows.nth(1).click();

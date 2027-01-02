@@ -14,15 +14,21 @@
     "stack": ["Go", "SvelteKit", "Python", "gRPC", "PostgreSQL", "Cloudflare Workers"],
     "year": 2026,
     "links": [
-      { "label": "GitHub", "href": "https://github.com/hsin19/finchie" },
-      { "label": "ADRs", "href": "https://github.com/hsin19/finchie/tree/main/docs/adr" }
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/finchie"
+      },
+      {
+        "label": "ADRs",
+        "href": "https://github.com/hsin19/finchie/tree/main/docs/adr"
+      }
     ],
+    "status": ["{finchieJobs} jobs/week", "{finchieFailures} failed attempts"],
     "featured": {
       "icon": "finchie",
       "tint": "#ffb020",
       "visual": "finchie",
-      "proves": ["Data integrity", "Full-stack system design", "Architecture discipline"],
-      "status": ["{finchieJobs} jobs/week", "{finchieFailures} failed attempts"]
+      "proves": ["Data integrity", "Full-stack system design", "Architecture discipline"]
     },
     "resume": true
   },
@@ -35,22 +41,31 @@
       "Reverse-engineered Teams' Trouter channel into a single-writer .NET gateway that serves one event log over REST, replayable SSE, and SSRF-guarded HMAC webhooks.",
       "Built-in MCP server lets AI agents such as Claude Code list chats, read history, open images, and send messages.",
       "Two-way Teams ↔ Slack relay in a chiseled, non-root Native AOT container (edit/delete sync).",
-      "Python client for scripts and long-running subscribers, with Aspire and OpenTelemetry instrumentation across services.",
+      "API keys can be read-only or limited to certain chats, and both services send OpenTelemetry logs, traces, and metrics.",
       "Three test layers: faked-socket unit, SQLite + Postgres functional, and daily live canary."
     ],
     "stack": ["C#", ".NET", "Aspire", "Native AOT", "MCP", "OpenTelemetry"],
     "year": 2026,
     "links": [
-      { "label": "GitHub", "href": "https://github.com/hsin19/teams-gateway" },
-      { "label": "ADRs", "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr" },
-      { "label": "API Docs", "href": "https://teams.hsin19.com" }
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/teams-gateway"
+      },
+      {
+        "label": "ADRs",
+        "href": "https://github.com/hsin19/teams-gateway/tree/main/docs/adr"
+      },
+      {
+        "label": "API Docs",
+        "href": "https://teams.hsin19.com"
+      }
     ],
+    "status": ["{teamsPushSeconds}s median latency", "{teamsMessages} messages/week"],
     "featured": {
       "icon": "teams-gateway",
       "tint": "#6e70c4",
       "visual": "teams-gateway",
-      "proves": ["API & event design", "Test architecture", ".NET depth"],
-      "status": ["{teamsPushSeconds}s median latency", "{teamsMessages} messages/week"]
+      "proves": ["API & event design", "Test architecture", ".NET depth"]
     },
     "resume": true
   },
@@ -74,18 +89,23 @@
       "Grafana Alloy"
     ],
     "year": 2026,
-    "links": [{ "label": "Read the tour", "href": "https://hsin19.com/homelab" }],
+    "links": [
+      {
+        "label": "Read the tour",
+        "href": "https://hsin19.com/homelab"
+      }
+    ],
     "private": true,
+    "status": [
+      "{appsOnline}/{appsTotal} apps online",
+      "backup {backupHours}h ago",
+      "up {uptimeDays}d"
+    ],
     "featured": {
       "icon": "homelab",
       "tint": "#2dd4bf",
       "visual": "homelab",
-      "proves": ["GitOps & SRE in practice", "Zero-trust networking", "Secrets & DR"],
-      "status": [
-        "{appsOnline}/{appsTotal} apps online",
-        "backup {backupHours}h ago",
-        "up {uptimeDays}d"
-      ]
+      "proves": ["GitOps & SRE in practice", "Zero-trust networking", "Secrets & DR"]
     },
     "resume": true
   },
@@ -103,8 +123,14 @@
     "stack": ["Svelte 5", "TypeScript", "Vite", "Tailwind v4", "PWA", "Google Drive API"],
     "year": 2026,
     "links": [
-      { "label": "Open App", "href": "https://trip.hsin19.com" },
-      { "label": "GitHub", "href": "https://github.com/hsin19/show-me-way" }
+      {
+        "label": "Open App",
+        "href": "https://trip.hsin19.com"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/show-me-way"
+      }
     ],
     "featured": {
       "icon": "show-me-way",
@@ -115,17 +141,52 @@
     "resume": false
   },
   {
-    "id": "actions",
-    "name": "Shared Actions",
-    "category": "Reusable CI/CD Workflows",
-    "kicker": "Reusable Dependabot auto-merge for 5 repos, 100+ PRs a month.",
+    "id": "site",
+    "name": "hsin19.com",
+    "category": "Personal Site",
+    "kicker": "The site you are on: one JSON source feeds the pages, search engines, AI agents, a PDF resume, and my admin page.",
     "highlights": [
-      "Blocks merges when the base branch moved after checks ran, rebasing instead of landing untested lockfile trees.",
-      "Pins squash merges to the verified head SHA, triggers post-merge deploys via fine-grained PAT, and holds -manual groups for human review."
+      "React, Typst, and a Cloudflare Worker all read the same files, so the pages, the resume, and the admin page can't tell different stories.",
+      "Checks keep it the only source: a sentence written into a component fails the lint, and an edit that pushes the resume past two pages fails a test.",
+      "The world behind it is painted in layers and moves with GSAP and WebGL. Visitors who prefer reduced motion get a still page."
     ],
-    "stack": ["GitHub Actions", "Dependabot", "CI/CD"],
+    "stack": ["React", "TypeScript", "GSAP", "WebGL", "Cloudflare Workers", "Typst"],
     "year": 2026,
-    "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/actions" }],
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/hsin19.github.io"
+      },
+      {
+        "label": "Admin demo",
+        "href": "https://hsin19.com/demo"
+      }
+    ],
+    "resume": false
+  },
+  {
+    "id": "actions",
+    "name": "Repo Automation",
+    "category": "Shared CI & Linting",
+    "kicker": "My repositories update themselves and are all held to one standard.",
+    "highlights": [
+      "A shared workflow merges Dependabot's pull requests once a repository's own checks are green. If the base branch has moved in a way that could break one, it is rebased and checked again first.",
+      "Each merge is pinned to the commit that was checked. Updates that CI can't really test wait for me.",
+      "repolint, a linter I wrote, checks what language linters don't: scripts, workflows, documents, and whether two places that have to say the same still do. Its own updates arrive the same way."
+    ],
+    "stack": ["GitHub Actions", "Dependabot", "Python"],
+    "year": 2026,
+    "links": [
+      {
+        "label": "Auto-merge",
+        "href": "https://github.com/hsin19/actions"
+      },
+      {
+        "label": "repolint",
+        "href": "https://github.com/hsin19/repolint"
+      }
+    ],
+    "status": ["{dependencyUpdates} updates merged in 30 days"],
     "resume": false
   },
   {
@@ -139,21 +200,12 @@
     ],
     "stack": ["TypeScript", "Hono", "Cloudflare Workers", "KV"],
     "year": 2026,
-    "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/hop" }],
-    "resume": false
-  },
-  {
-    "id": "dotfiles",
-    "name": "Dotfiles",
-    "category": "Developer Tooling",
-    "kicker": "One-command macOS and Ubuntu environment bootstrap.",
-    "highlights": [
-      "Tracks files in place in $HOME with a bare Git repository, so there are no symlinks to manage.",
-      "Safe to re-run: the same command sets up a new machine or updates an existing one."
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/hop"
+      }
     ],
-    "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
-    "year": 2026,
-    "links": [{ "label": "GitHub", "href": "https://github.com/hsin19/dotfiles" }],
     "resume": false
   },
   {
@@ -167,8 +219,33 @@
     "stack": ["C#", "EF Core", "LINQ Expressions", "NuGet"],
     "year": 2022,
     "links": [
-      { "label": "NuGet", "href": "https://www.nuget.org/packages/H.EFCore.Extensions" },
-      { "label": "GitHub", "href": "https://github.com/hsin19/H.EFCore.Extensions" }
+      {
+        "label": "NuGet",
+        "href": "https://www.nuget.org/packages/H.EFCore.Extensions"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/H.EFCore.Extensions"
+      }
+    ],
+    "resume": false
+  },
+  {
+    "id": "dotfiles",
+    "name": "Dotfiles",
+    "category": "Developer Tooling",
+    "kicker": "One-command macOS and Ubuntu environment bootstrap.",
+    "highlights": [
+      "Tracks files in place in $HOME with a bare Git repository, so there are no symlinks to manage.",
+      "Safe to re-run: the same command sets up a new machine or updates an existing one."
+    ],
+    "stack": ["Shell", "Zsh", "macOS", "Ubuntu"],
+    "year": 2026,
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/hsin19/dotfiles"
+      }
     ],
     "resume": false
   }

@@ -11,7 +11,7 @@ function fillIn(part: string, stats: Stats): string | null {
 }
 
 interface ProjectStatusProps {
-    /** `featured.status` in projects.json. */
+    /** `status` in projects.json. */
     parts: string[];
     /** Null while they are being looked up. */
     stats: Stats | null;

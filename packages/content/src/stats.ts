@@ -1,4 +1,4 @@
-/** The numbers a project's `featured.status` can use as `{name}`. The Worker looks them up and gives them to anyone. */
+/** The numbers a project's `status` can use as `{name}`. The Worker looks them up and gives them to anyone. */
 export const STAT_NAMES = [
     "appsOnline",
     "appsTotal",
@@ -8,6 +8,7 @@ export const STAT_NAMES = [
     "teamsMessages",
     "finchieJobs",
     "finchieFailures",
+    "dependencyUpdates",
 ] as const;
 
 export type StatName = (typeof STAT_NAMES)[number];

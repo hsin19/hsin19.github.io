@@ -12,7 +12,7 @@ import { fetchTelemetryOverview } from "./telemetry.ts";
 const GITHUB_CACHE_TTL_SECONDS = 60;
 const METRICS_CACHE_TTL_SECONDS = 60;
 const STATS_CACHE_TTL_SECONDS = 300;
-/** Short, but not zero: anyone can ask, and Grafana should not get every one of those requests while it is failing. */
+/** Short, but not zero: anyone can ask, and whoever is failing should not get every one of those requests. */
 const INCOMPLETE_STATS_CACHE_TTL_SECONDS = 60;
 const STATS_BROWSER_CACHE_TTL_SECONDS = 60;
 

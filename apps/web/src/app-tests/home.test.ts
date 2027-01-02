@@ -80,11 +80,18 @@ describe("home page", () => {
             within(screen.getByRole("heading", { level: 3, name }).closest("article")!);
         const app = createApp();
         app.api("/stats.json", () =>
-            json({ appsOnline: 3, appsTotal: 4, uptimeDays: 33, finchieJobs: 1284 }),
+            json({
+                appsOnline: 3,
+                appsTotal: 4,
+                uptimeDays: 33,
+                finchieJobs: 1284,
+                dependencyUpdates: 212,
+            }),
         );
         await app.open("/");
 
         expect(await screen.findByText(/3\/4 apps online · up 33d/)).toBeTruthy();
+        expect(screen.getByText(/212 updates merged/)).toBeTruthy();
         expect(card("Homelab").queryByText(/backup/)).toBeNull();
         expect(card("Finchie").getByText(/1,284 jobs/)).toBeTruthy();
         expect(card("Teams Gateway").queryByText("Live")).toBeNull();
