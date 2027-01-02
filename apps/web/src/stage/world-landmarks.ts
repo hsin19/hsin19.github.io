@@ -33,23 +33,9 @@ export const SPIRE_LIGHT = { x: 3102, core: 754, tip: 260 };
 
 /**
  * Geographic camera route across world-ground.avif:
- * lower-left harbor bay & sailboat -> mid-left golden Treasury Vault -> eastern silver beacon spire -> center-bottom cyan crystal root core.
+ * mid-left golden Treasury Vault -> eastern silver beacon spire -> lower-left harbor bay & sailboat -> center-bottom cyan crystal root core.
  */
 export const REALM_LANDMARKS: readonly RealmLandmark[] = [
-    {
-        id: "show-me-way",
-        cardSide: "right",
-        fx: 0.215,
-        // Upright screens follow the boat between the pier and the open sea; the lighthouse does not fit as well.
-        uprightFx: 0.268,
-        fy: 0.855,
-        sx: 0.3,
-        sy: 0.56,
-        uprightSy: 0.4,
-        scale: 2.15,
-        uprightScale: 1.62,
-        abyssOpacity: 0.12,
-    },
     {
         id: "finchie",
         cardSide: "right",
@@ -69,6 +55,20 @@ export const REALM_LANDMARKS: readonly RealmLandmark[] = [
         sy: 0.6,
         scale: 2.15,
         abyssOpacity: 0.2,
+    },
+    {
+        id: "show-me-way",
+        cardSide: "right",
+        fx: 0.215,
+        // Upright screens follow the boat between the pier and the open sea; the lighthouse does not fit as well.
+        uprightFx: 0.268,
+        fy: 0.855,
+        sx: 0.3,
+        sy: 0.56,
+        uprightSy: 0.4,
+        scale: 2.15,
+        uprightScale: 1.62,
+        abyssOpacity: 0.12,
     },
     {
         id: "homelab",

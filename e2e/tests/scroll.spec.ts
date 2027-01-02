@@ -205,17 +205,20 @@ test.describe("reading about an experience beside the list", () => {
         page,
     }) => {
         await openHome(page);
-        await goTo(page, "path");
         const entry = (org: string) => page.locator("#path").getByRole("button", { name: org });
         const details = (org: string) => page.getByRole("region", { name: org });
+        await expect(details("AscentisTech")).toBeHidden();
+
+        await goTo(page, "path");
+        await expect(details("AscentisTech")).toBeVisible();
 
         // While it is still coming in, Playwright scrolls the page to get at it.
-        await expect(entry("Chroma ATE")).not.toHaveAttribute("style", /opacity/);
-        await entry("Chroma ATE").click();
-        await expect(details("Chroma ATE")).toBeVisible();
+        await expect(entry("ONElab")).not.toHaveAttribute("style", /opacity/);
+        await entry("ONElab").click();
+        await expect(details("ONElab")).toBeVisible();
         await entry("AscentisTech").click();
         await expect(details("AscentisTech")).toBeVisible();
-        await expect(details("Chroma ATE")).toHaveCount(0);
+        await expect(details("ONElab")).toHaveCount(0);
 
         const lastTag = details("AscentisTech").getByText("ELK", { exact: true });
         await expect(lastTag).not.toBeInViewport();

@@ -90,6 +90,14 @@ export default function WorldTreeStage() {
     const world = useArrival(stageRef, '[data-art="world"] img', wantsWorld, loadEffectPictures);
 
     useEffect(() => {
+        const root = document.documentElement;
+        root.toggleAttribute("data-world", world);
+        return () => {
+            root.toggleAttribute("data-world", false);
+        };
+    }, [world]);
+
+    useEffect(() => {
         if (wantsWorld) return;
         const onScroll = () => {
             if (window.scrollY > 0) setLeftCover(true);
@@ -100,7 +108,7 @@ export default function WorldTreeStage() {
     }, [wantsWorld]);
 
     useEffect(() => {
-        // From when a project's text comes up to the middle of the screen until it is nearly gone at the top.
+        // From when a project's text or the career list comes up to the middle of the screen until it is nearly gone at the top.
         const shown = new Set<HTMLElement>();
         const observer = new IntersectionObserver(
             (entries) => {
@@ -111,9 +119,12 @@ export default function WorldTreeStage() {
                 const sides = new Set([...shown].map((page) => page.dataset.side));
                 shadeRef.current?.toggleAttribute("data-left", sides.has("left"));
                 shadeRef.current?.toggleAttribute("data-right", sides.has("right"));
+                shadeRef.current?.toggleAttribute("data-path", sides.has("path"));
             },
             { rootMargin: "-15% 0px -50%" },
         );
+        const pathEl = document.getElementById("path");
+        if (pathEl) observer.observe(pathEl);
         for (const page of document.querySelectorAll("[data-realm]")) observer.observe(page);
         return () => observer.disconnect();
     }, []);
@@ -142,16 +153,16 @@ export default function WorldTreeStage() {
                 stageRect && isUpright
                     ? (stageRect.bottom - window.innerHeight + 12.5 * rem) / stageRect.height
                     : 0;
-            // Act 2 stays locked on the upper/mid braided trunk so roots never float into view during long timeline scrolling.
+            // Act 2 descends along the braided trunk as the visitor reads down the timeline, keeping roots below frame until Act 3.
             const trunkStart = {
-                scale: isWide ? 3.65 : 3.25,
-                xPercent: isWide ? 18 : 0,
-                yPercent: isWide ? 42 : 36,
+                scale: isWide ? 3.7 : 3.3,
+                xPercent: isWide ? 14 : 0,
+                yPercent: isWide ? 48 : 42,
             };
             const trunkHold = {
-                scale: isWide ? 3.55 : 3.18,
-                xPercent: isWide ? 17.5 : 0,
-                yPercent: isWide ? 38 : 33,
+                scale: isWide ? 3.35 : 3.0,
+                xPercent: isWide ? 12 : 0,
+                yPercent: isWide ? 24 : 20,
             };
             const worldBase = {
                 scale: 1.56,
@@ -376,7 +387,7 @@ export default function WorldTreeStage() {
                     0.22,
                 );
 
-            // Projects Intro -> First ground project: Pan smoothly from the trunk base to the coastal harbor & sailboat.
+            // Projects Intro -> First ground project: Pan smoothly from the trunk base to the golden Treasury Vault.
             if (firstRealmEl) {
                 const landTl = gsap.timeline({
                     scrollTrigger: {
@@ -662,8 +673,9 @@ export default function WorldTreeStage() {
                     {/* Ambient leaves / sun motes / cyan root spores */}
                     <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-                    {/* Behind a project's text. Here and not on the page, where their edges would scroll past. */}
+                    {/* Behind a project's text or the career list. Here and not on the page, where their edges would scroll past. */}
                     <div ref={shadeRef}>
+                        <div className="realm-shade path-shade" />
                         <div className="realm-shade realm-shade-bottom" />
                         <div className="realm-shade realm-shade-left" />
                         <div className="realm-shade realm-shade-right" />

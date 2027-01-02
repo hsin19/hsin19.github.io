@@ -12,14 +12,14 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 export function riseIntoView(motion: typeof gsap, cards: HTMLElement[]): void {
     motion.delayedCall(0, () => {
         for (const card of cards) {
-            if (card.getBoundingClientRect().top <= window.innerHeight * 0.95) continue;
+            if (card.getBoundingClientRect().top < window.innerHeight) continue;
             motion.from(card, {
                 y: 24,
                 opacity: 0,
                 duration: 0.7,
                 ease: "power3.out",
                 clearProps: "transform,opacity",
-                scrollTrigger: { trigger: card, start: "top 88%", once: true },
+                scrollTrigger: { trigger: card, start: "top 96%", once: true },
             });
         }
     });
