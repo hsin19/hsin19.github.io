@@ -176,7 +176,10 @@ function askGitHub(
     });
 }
 
-/** How many of Dependabot's pull requests were merged in the last 30 days, private repositories included. Null when unknown. */
+/**
+ * How many of Dependabot's pull requests hsin19/actions merged in the last 30 days, private repositories included. Null
+ * when unknown. It labels them, because GitHub names me as the one who merged, whether I did or the workflow.
+ */
 export async function countDependencyUpdates(
     env: WorkerEnv,
     options: { fetchImpl: typeof fetch; nowMs: number },
@@ -185,7 +188,7 @@ export async function countDependencyUpdates(
     if (!token) return null;
     const owner = env.GITHUB_OWNER?.trim() || "hsin19";
     const since = new Date(options.nowMs - UPDATES_WINDOW_DAYS * 86_400_000);
-    const search = `user:${owner} author:app/dependabot is:pr is:merged merged:>=${since.toISOString().slice(0, 10)}`;
+    const search = `user:${owner} author:app/dependabot is:pr is:merged label:auto-merged merged:>=${since.toISOString().slice(0, 10)}`;
     try {
         const res = await askGitHub(
             token,

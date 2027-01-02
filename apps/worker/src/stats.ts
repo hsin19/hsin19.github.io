@@ -44,6 +44,8 @@ export async function fetchStats(
         countDependencyUpdates(env, { fetchImpl, nowMs }),
     ]);
     if (dependencyUpdates === null) return { ...homelab, complete: false };
+    // A project that has updated nothing lately has nothing to show for it.
+    if (dependencyUpdates === 0) return homelab;
     return { ...homelab, stats: { ...homelab.stats, dependencyUpdates } };
 }
 

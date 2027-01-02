@@ -17,8 +17,10 @@ const check = (job: string, value: 0 | 1) => sample(value, { job });
 
 /** What Grafana and GitHub say when all is well, by a part of the query only that one has. */
 const HEALTHY = {
-    // The last 30 days, in all of my repositories.
-    "user:hsin19 author:app/dependabot is:pr is:merged merged:>=2026-11-13": [212],
+    // The last 30 days, in all of my repositories, without those I merged myself.
+    "user:hsin19 author:app/dependabot is:pr is:merged label:auto-merged merged:>=2026-11-13": [
+        212,
+    ],
     probe_success: [
         check("teams-gateway-health", 1),
         check("finchie-health", 1),
@@ -107,10 +109,13 @@ describe("numbers about the projects that anyone can see", () => {
     });
 
     it("still come from one of Grafana and GitHub when the other has nothing to say", async () => {
-        const github = "user:hsin19 author:app/dependabot is:pr is:merged merged:>=2026-11-13";
+        const github =
+            "user:hsin19 author:app/dependabot is:pr is:merged label:auto-merged merged:>=2026-11-13";
         const withoutGitHub = await statsFor({ [github]: "fail" });
         expect(withoutGitHub).toMatchObject({ appsOnline: 3, finchieJobs: 429 });
         expect(withoutGitHub).not.toHaveProperty("dependencyUpdates");
+
+        expect(await statsFor({ [github]: [0] })).not.toHaveProperty("dependencyUpdates");
 
         const onlyGitHub = await createSite(HEALTHY).get("/stats.json", {
             GITHUB_TOKEN: env.GITHUB_TOKEN,
