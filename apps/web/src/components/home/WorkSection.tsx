@@ -3,11 +3,12 @@ import { ArrowRight, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS } from "../../lib/icons.ts";
 import { goTo } from "../../lib/page-turns.ts";
+import { useFadeAtTop } from "../../lib/use-fade-at-top.ts";
 import { riseIntoView, useMotion } from "../../lib/use-motion.ts";
 import { fetchStats } from "../../services/stats.ts";
 import { REALM_LANDMARKS } from "../../stage/world-landmarks.ts";
 import ContentLink from "../ContentLink.tsx";
-import ProjectDetails, { ProjectLinkIcon } from "./ProjectDetails.tsx";
+import ProjectDetails, { LinkLabel } from "./ProjectDetails.tsx";
 import ProjectHeading from "./ProjectHeading.tsx";
 import ProjectStatus from "./ProjectStatus.tsx";
 import SectionLabel from "./SectionLabel.tsx";
@@ -31,6 +32,8 @@ export default function WorkSection() {
         return project?.featured ? [{ project, featuredMeta: project.featured, landmark }] : [];
     });
     const archive = projects.filter((project) => project.featured === undefined);
+
+    useFadeAtTop(sectionRef);
 
     useMotion(sectionRef, (gsap) => {
         // Gone by the time the next page stops: on a phone the text would still show behind the status bar above it.
@@ -150,11 +153,7 @@ export default function WorkSection() {
                                             link={project.links[0]}
                                             className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 font-mono text-xs tracking-[0.08em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/10"
                                         >
-                                            <ProjectLinkIcon
-                                                link={project.links[0]}
-                                                className="h-3.5 w-3.5 shrink-0"
-                                            />
-                                            <span>{project.links[0].label}</span>
+                                            <LinkLabel link={project.links[0]} />
                                         </ContentLink>
                                     )}
                                 </div>
@@ -176,7 +175,10 @@ export default function WorkSection() {
                     className="flex min-h-[100svh] items-center py-20 sm:py-24"
                 >
                     <div className="mx-auto w-full max-w-5xl px-5 sm:px-8">
-                        <div className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8">
+                        <div
+                            data-fades-at-top
+                            className="realm-card world-glass rounded-2xl border border-white/20 p-6 sm:p-8"
+                        >
                             <div className="mb-5 flex items-center justify-between font-mono text-xs tracking-[0.18em] text-sunlit uppercase">
                                 <span>Other Open Source</span>
                                 <span className="text-white/75">{archive.length} Utilities</span>
@@ -197,18 +199,15 @@ export default function WorkSection() {
                                             <span className="font-sans text-lg font-semibold tracking-tight text-white sm:col-span-3">
                                                 {project.name}
                                             </span>
-                                            <span className="text-sm text-white/80 sm:col-span-5">
+                                            <span className="text-sm text-white/80 sm:col-span-4">
                                                 {project.kicker}
                                             </span>
                                             <span className="font-mono text-xs text-white/75 sm:col-span-2">
                                                 {project.stack.slice(0, 2).join(" / ")}
                                             </span>
-                                            <span className="flex items-center justify-start sm:col-span-1 sm:justify-end">
+                                            <span className="flex items-center gap-2 font-mono text-xs text-white/90 transition-colors group-hover:text-aether sm:col-span-2 sm:justify-end">
                                                 {project.links[0] && (
-                                                    <ProjectLinkIcon
-                                                        link={project.links[0]}
-                                                        className="h-4 w-4 text-white/55 transition-colors group-hover:text-aether"
-                                                    />
+                                                    <LinkLabel link={project.links[0]} />
                                                 )}
                                             </span>
                                         </a>

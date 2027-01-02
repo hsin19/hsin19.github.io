@@ -26,6 +26,17 @@ describe("home page", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
+    it("says on a project's link where it leads, with an arrow when that is away from the site", async () => {
+        await createApp().open("/");
+        const row = await screen.findByRole("link", { name: /Short links/ });
+        expect(within(row).getByText("GitHub")).toBeTruthy();
+
+        const leaves = (link: HTMLElement) => link.querySelector(".lucide-arrow-up-right") !== null;
+        expect(leaves(row)).toBe(true);
+        expect(leaves(screen.getByRole("link", { name: "Open App" }))).toBe(true);
+        expect(leaves(screen.getByRole("link", { name: "Read the tour" }))).toBe(false);
+    });
+
     it("opens an experience's details from the list, or lists all of it when there is little to say", async () => {
         const app = createApp();
         await app.open("/");
